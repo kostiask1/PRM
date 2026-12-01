@@ -1,14 +1,3 @@
-import {
-	forceCollide,
-	forceLink,
-	forceManyBody,
-	forceSimulation,
-	forceX,
-	forceY,
-	type SimulationLinkDatum,
-	type SimulationNodeDatum,
-} from "d3-force";
-
 export interface GraphPosition {
 	x: number;
 	y: number;
@@ -38,30 +27,12 @@ export interface CampaignGraphLayoutEdge {
 	relation?: string;
 }
 
-interface SimulationGraphNode extends SimulationNodeDatum {
-	id: string;
-	type: string;
-	x: number;
-	y: number;
-}
-
-interface SimulationGraphEdge extends SimulationLinkDatum<SimulationGraphNode> {
-	id?: unknown;
-	source: string | SimulationGraphNode;
-	target: string | SimulationGraphNode;
-	relation?: string;
-}
-
 interface CollisionPeer {
 	position: GraphPosition;
 	size: GraphNodeSize;
 }
 
-interface NormalizedCampaignGraphLayoutNode extends CampaignGraphLayoutNode {
-	id: string;
-}
-
-export type CampaignGraphPositions = Record<string, GraphPosition>;
+export type CampaignGraphPositions = Record<string, GraphPosition & { group?: string }>;
 
 const DEFAULT_NODE_SIZE = Object.freeze({ width: 176, height: 64 });
 
@@ -78,37 +49,6 @@ export const CAMPAIGN_GRAPH_NODE_SIZES: Readonly<Record<string, GraphNodeSize>> 
 	unresolved: Object.freeze({ width: 168, height: 60 }),
 });
 
-const TYPE_ANCHORS: Readonly<Record<string, GraphPosition>> = Object.freeze({
-	campaign: Object.freeze({ x: 0, y: 0 }),
-	"campaign-note": Object.freeze({ x: -330, y: -250 }),
-	"session-note": Object.freeze({ x: -245, y: -365 }),
-	"scene-note": Object.freeze({ x: -70, y: -410 }),
-	character: Object.freeze({ x: 300, y: -265 }),
-	npc: Object.freeze({ x: 420, y: -30 }),
-	location: Object.freeze({ x: 300, y: 285 }),
-	session: Object.freeze({ x: -285, y: 270 }),
-	scene: Object.freeze({ x: -430, y: 35 }),
-	unresolved: Object.freeze({ x: 35, y: 420 }),
-});
-
-const RELATION_FORCES: Readonly<
-	Record<string, { distance: number; strength: number }>
-> = Object.freeze({
-	contains: Object.freeze({ distance: 225, strength: 0.72 }),
-	sequence: Object.freeze({ distance: 215, strength: 0.68 }),
-	mentions: Object.freeze({ distance: 305, strength: 0.42 }),
-	related: Object.freeze({ distance: 270, strength: 0.3 }),
-});
-
-const DEFAULT_RELATION_FORCE = Object.freeze({
-	distance: 285,
-	strength: 0.34,
-});
-
-const LAYOUT_COLLISION_MARGIN = 14;
-const LAYOUT_TICKS = 360;
-const POSITION_PRECISION = 1000;
-
 export function getCampaignGraphNodeSize(type: string): GraphNodeSize {
 	return CAMPAIGN_GRAPH_NODE_SIZES[type] || DEFAULT_NODE_SIZE;
 }
@@ -117,62 +57,11 @@ function getNodeType(node: CampaignGraphLayoutNode = {}): string {
 	return node.type || node.data?.graphNode?.type || "unresolved";
 }
 
-function getNodeAnchor(node: CampaignGraphLayoutNode): GraphPosition {
-	return TYPE_ANCHORS[getNodeType(node)] || TYPE_ANCHORS.unresolved;
-}
-
-function stableHash(value: unknown): number {
-	let hash = 2166136261;
-	for (const character of String(value || "")) {
-		hash ^= character.codePointAt(0) ?? 0;
-		hash = Math.imul(hash, 16777619);
-	}
-	return hash >>> 0;
-}
-
-function createSeededRandom(seed = 0x2f6e2b1): () => number {
-	let state = seed >>> 0;
-	return () => {
-		state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-		return state / 4294967296;
-	};
-}
-
-function getInitialPosition(
-	node: CampaignGraphLayoutNode,
-	index: number,
-): GraphPosition {
-	if (getNodeType(node) === "campaign") return { x: 0, y: 0 };
-
-	const anchor = getNodeAnchor(node);
-	const hash = stableHash(node.id);
-	const angle = ((hash % 4096) / 4096) * Math.PI * 2;
-	const ring = 34 + ((hash >>> 12) % 5) * 23 + (index % 3) * 7;
-	return {
-		x: anchor.x + Math.cos(angle) * ring,
-		y: anchor.y + Math.sin(angle) * ring,
-	};
-}
-
-function getRelationForce(edge: CampaignGraphLayoutEdge = {}) {
-	return (edge.relation && RELATION_FORCES[edge.relation]) || DEFAULT_RELATION_FORCE;
-}
-
-function getCollisionRadius(node: CampaignGraphLayoutNode): number {
-	const size = getCampaignGraphNodeSize(getNodeType(node));
-	return Math.hypot(size.width, size.height) / 2 + LAYOUT_COLLISION_MARGIN;
-}
-
 function getEdgeNodeId(value: unknown): string {
 	if (value && typeof value === "object") {
 		return String((value as { id?: unknown }).id ?? "");
 	}
 	return String(value ?? "");
-}
-
-function roundPosition(value: number | undefined): number {
-	if (!Number.isFinite(value)) return 0;
-	return Math.round((value ?? 0) * POSITION_PRECISION) / POSITION_PRECISION;
 }
 
 function toPositiveNumber(value: unknown): number | null {
@@ -370,186 +259,111 @@ function getFreeCampaignGraphPosition(
 	) ?? origin;
 }
 
-function resolveRemainingLayoutCollisions(
-	nodes: SimulationGraphNode[],
-	campaignNodeId?: string,
-): CampaignGraphPositions {
-	let flowNodes = nodes.map((node) => ({
-		id: node.id,
-		position: { x: roundPosition(node.x), y: roundPosition(node.y) },
-		data: { graphNode: { type: node.type } },
-	}));
-
-	flowNodes.forEach((node) => {
-		if (node.id === campaignNodeId) return;
-		const position = resolveCampaignGraphNodeCollision(
-			flowNodes,
-			node.id,
-			LAYOUT_COLLISION_MARGIN,
-		);
-		flowNodes = flowNodes.map((currentNode) =>
-			currentNode.id === node.id
-				? { ...currentNode, position }
-				: currentNode,
-		);
-	});
-
-	return Object.fromEntries(
-		flowNodes.map((node) => [
-			node.id,
-			{
-				x: roundPosition(node.position.x),
-				y: roundPosition(node.position.y),
-			},
-		]),
-	);
-}
 
 export function layoutCampaignGraph(
 	nodes: CampaignGraphLayoutNode[],
 	edges: CampaignGraphLayoutEdge[],
 ): CampaignGraphPositions {
-	const graphNodes = normalizeCampaignGraphLayoutNodes(nodes);
-	if (graphNodes.length === 0) return {};
-	const nodeIds = new Set(graphNodes.map((node) => node.id));
-	const graphEdges = normalizeCampaignGraphLayoutEdges(edges, nodeIds);
-	const campaignNode = graphNodes.find((node) => node.type === "campaign");
-	const simulationNodes = createCampaignGraphSimulationNodes(graphNodes, campaignNode?.id);
-	const simulation = createCampaignGraphSimulation(simulationNodes, graphEdges);
-	runCampaignGraphSimulation(simulation);
-	return resolveRemainingLayoutCollisions(simulationNodes, campaignNode?.id);
-}
-
-function normalizeCampaignGraphLayoutNodes(
-	nodes: CampaignGraphLayoutNode[],
-): NormalizedCampaignGraphLayoutNode[] {
-	return getCampaignGraphLayoutCollection(nodes)
-		.filter(hasCampaignGraphLayoutNodeId)
-		.map((node) => ({ ...node, id: String(node.id) }))
-		.sort((left, right) => left.id.localeCompare(right.id));
-}
-
-function hasCampaignGraphLayoutNodeId(
-	node: CampaignGraphLayoutNode | undefined,
-): node is CampaignGraphLayoutNode & { id: unknown } {
-	return node?.id !== undefined && node.id !== null;
-}
-
-function normalizeCampaignGraphLayoutEdges(
-	edges: CampaignGraphLayoutEdge[],
-	nodeIds: ReadonlySet<string>,
-): SimulationGraphEdge[] {
-	return (Array.isArray(edges) ? edges : [])
-		.map(normalizeCampaignGraphLayoutEdge)
-		.filter((edge) => isCampaignGraphLayoutEdgeValid(edge, nodeIds))
-		.sort(compareCampaignGraphLayoutEdges);
-}
-
-function normalizeCampaignGraphLayoutEdge(edge: CampaignGraphLayoutEdge): SimulationGraphEdge {
-	return {
-		...edge,
-		source: getEdgeNodeId(edge?.source),
-		target: getEdgeNodeId(edge?.target),
-	};
-}
-
-function isCampaignGraphLayoutEdgeValid(
-	edge: SimulationGraphEdge,
-	nodeIds: ReadonlySet<string>,
-): boolean {
-	return [
-		edge.source !== edge.target,
-		nodeIds.has(String(edge.source)),
-		nodeIds.has(String(edge.target)),
-	].every(Boolean);
-}
-
-function compareCampaignGraphLayoutEdges(
-	left: SimulationGraphEdge,
-	right: SimulationGraphEdge,
-): number {
-	return getCampaignGraphLayoutEdgeSortKey(left).localeCompare(
-		getCampaignGraphLayoutEdgeSortKey(right),
-	);
-}
-
-function getCampaignGraphLayoutEdgeSortKey(edge: SimulationGraphEdge): string {
-	return String(edge.id || `${getEdgeNodeId(edge.source)}->${getEdgeNodeId(edge.target)}`);
-}
-
-function createCampaignGraphSimulationNodes(
-	nodes: NormalizedCampaignGraphLayoutNode[],
-	campaignNodeId?: string,
-): SimulationGraphNode[] {
-	return nodes.map((node, index) => createCampaignGraphSimulationNode(node, index, campaignNodeId));
-}
-
-function createCampaignGraphSimulationNode(
-	node: NormalizedCampaignGraphLayoutNode,
-	index: number,
-	campaignNodeId?: string,
-): SimulationGraphNode {
-	const initialPosition = getInitialPosition(node, index);
-	return {
-		id: node.id,
-		type: getNodeType(node),
-		x: initialPosition.x,
-		y: initialPosition.y,
-		...(node.id === campaignNodeId ? { fx: 0, fy: 0 } : {}),
-	};
-}
-
-function createCampaignGraphSimulation(
-	simulationNodes: SimulationGraphNode[],
-	graphEdges: SimulationGraphEdge[],
-) {
-	return forceSimulation(simulationNodes)
-		.randomSource(createSeededRandom())
-		.force(
-			"links",
-			forceLink<SimulationGraphNode, SimulationGraphEdge>(graphEdges)
-				.id((node) => node.id)
-				.distance((edge) => getRelationForce(edge).distance)
-				.strength((edge) => getRelationForce(edge).strength)
-				.iterations(2),
-		)
-		.force(
-			"charge",
-			forceManyBody<SimulationGraphNode>()
-				.strength((node) => (node.type === "campaign" ? -300 : -175))
-				.distanceMin(48)
-				.distanceMax(950),
-		)
-		.force(
-			"collision",
-			forceCollide<SimulationGraphNode>(getCollisionRadius)
-				.strength(1)
-				.iterations(4),
-		)
-		.force(
-			"x",
-			forceX<SimulationGraphNode>((node) => getNodeAnchor(node).x).strength((node) =>
-				node.type === "campaign" ? 1 : 0.075,
-			),
-		)
-		.force(
-			"y",
-			forceY<SimulationGraphNode>((node) => getNodeAnchor(node).y).strength((node) =>
-				node.type === "campaign" ? 1 : 0.075,
-			),
-		)
-		.alpha(1)
-		.alphaMin(0.001)
-		.alphaDecay(0.025)
-		.velocityDecay(0.46)
-		.stop();
-}
-
-function runCampaignGraphSimulation(
-	simulation: ReturnType<typeof createCampaignGraphSimulation>,
-): void {
-	for (let index = 0; index < LAYOUT_TICKS; index += 1) {
-		simulation.tick();
+	const types = new Map<string, string>();
+	for (const node of nodes || []) {
+		if (node?.id != null) types.set(String(node.id), getNodeType(node));
 	}
-	simulation.stop();
+	const positions: CampaignGraphPositions = Object.create(null);
+	const children = new Map<string, string[]>();
+	const neighbors = new Map<string, Map<string, number>>();
+	for (const id of types.keys()) neighbors.set(id, new Map());
+	for (const edge of edges || []) {
+		const source = getEdgeNodeId(edge?.source);
+		const target = getEdgeNodeId(edge?.target);
+		if (source === target || !types.has(source) || !types.has(target)) continue;
+		if (edge.relation === "contains") {
+			const list = children.get(source) || [];
+			list.push(target);
+			children.set(source, list);
+		} else if (edge.relation === "mentions" || edge.relation === "related") {
+			const weight = edge.relation === "mentions" ? 3 : 1;
+			for (const [a, b] of [[source, target], [target, source]]) {
+				const links = neighbors.get(a)!;
+				links.set(b, (links.get(b) || 0) + weight);
+			}
+		}
+	}
+
+	const world = new Set(types.keys());
+	const sessionGroups: string[][] = [];
+	for (const [id, type] of types) {
+		if (type === "campaign") {
+			positions[id] = { x: 0, y: 0 };
+			world.delete(id);
+		}
+		if (type !== "session") continue;
+		const group = [id];
+		for (const child of children.get(id) || []) {
+			if (types.get(child) === "scene") {
+				group.push(child, ...(children.get(child) || []).filter(note => types.get(note) === "scene-note"));
+			} else if (types.get(child) === "session-note") group.push(child);
+		}
+		for (const member of group) world.delete(member);
+		sessionGroups.push(group);
+	}
+
+	// Grow each neighborhood from its most connected remaining member.
+	const score = (id: string) => [...neighbors.get(id)!.values()].reduce((sum, w) => sum + w, 0);
+	const seeds = [...world].map(id => ({ id, score: score(id) }))
+		.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+	const groups: string[][] = [];
+	const isolated: string[] = [];
+	for (const { id } of seeds) {
+		if (!world.delete(id)) continue;
+		const links = [...neighbors.get(id)!].filter(([other]) => world.has(other))
+			.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+		const group = [id];
+		for (const [other] of links) {
+			if (group.length >= 8) break;
+			group.push(other);
+			world.delete(other);
+		}
+		if (group.length > 1) groups.push(group);
+		else isolated.push(id);
+	}
+	const laneWidth = 800;
+	const lanes = Array.from({ length: Math.max(1, Math.ceil(Math.sqrt(groups.length / 2))) }, () => 0);
+	const campaign = [...types].find(([, type]) => type === "campaign")?.[0];
+	function placeGroup(group: string[], shaded: boolean) {
+		const lane = lanes.indexOf(Math.min(...lanes));
+		const columns = Math.min(3, Math.ceil(Math.sqrt(group.length)));
+		const top = lanes[lane] + (campaign && children.get(campaign)?.includes(group[0]) ? 160 : 220);
+		group.forEach((id, index) => {
+			positions[id] = {
+				x: lane * laneWidth + index % columns * 240,
+				y: top + Math.floor(index / columns) * 115,
+				...(shaded ? { group: group[0] } : {}),
+			};
+		});
+		lanes[lane] = top + Math.ceil(group.length / columns) * 115;
+	}
+	for (const group of groups) placeGroup(group, true);
+	for (let offset = 0; offset < isolated.length; offset += 9) placeGroup(isolated.slice(offset, offset + 9), false);
+
+	let row = 0;
+	const sessionX = lanes.length * laneWidth;
+	for (const group of sessionGroups) {
+		let noteColumn = 0;
+		for (const id of group) {
+			const type = types.get(id);
+			if (type === "session" || type === "scene") {
+				row++;
+				noteColumn = 0;
+			} else {
+				if (noteColumn === 2) {
+					row++;
+					noteColumn = 0;
+				}
+				noteColumn++;
+			}
+			positions[id] = { x: sessionX + noteColumn * 240, y: row * 130, group: group[0] };
+		}
+		row++;
+	}
+	return { ...positions };
 }

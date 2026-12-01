@@ -3,6 +3,7 @@ import {
 	Background,
 	BackgroundVariant,
 	Controls,
+	ViewportPortal,
 	ReactFlow,
 	useReactFlow,
 	useStore,
@@ -30,7 +31,10 @@ export type CampaignGraphFlowNode<
 
 export type CampaignGraphFlowEdge = Edge;
 
+type GroupPositions = Record<string, { group?: string }>;
+
 interface CampaignGraphCanvasProps<Data extends CampaignGraphCanvasNodeData> {
+	layoutPositions: GroupPositions;
 	error: string;
 	isLoading: boolean;
 	visibleNodeCount: number;
@@ -147,7 +151,30 @@ function CampaignGraphMiniMap<Data extends CampaignGraphCanvasNodeData>({
 	);
 }
 
+function GroupBackgrounds({ nodes, positions }: { nodes: CampaignGraphFlowNode[]; positions: GroupPositions }) {
+	const groups = new Map<string, { left: number; top: number; right: number; bottom: number }>();
+	for (const node of nodes) {
+		const group = (node.position as { group?: string }).group ?? positions[node.id]?.group;
+		if (!group || node.hidden) continue;
+		const { width, height } = getCampaignGraphMiniMapNodeSize(node);
+		const { x, y } = node.position;
+		const previous = groups.get(group);
+		groups.set(group, {
+			left: Math.min(previous?.left ?? Infinity, x - width / 2 - 22),
+			top: Math.min(previous?.top ?? Infinity, y - height / 2 - 22),
+			right: Math.max(previous?.right ?? -Infinity, x + width / 2 + 22),
+			bottom: Math.max(previous?.bottom ?? -Infinity, y + height / 2 + 22),
+		});
+	}
+	return <ViewportPortal>{[...groups].map(([id, bounds]) => (
+		<div key={id} aria-hidden="true" className="CampaignNotesGraph__groupBackground"
+			style={{ left: bounds.left, top: bounds.top, width: bounds.right - bounds.left,
+				height: bounds.bottom - bounds.top }} />
+	))}</ViewportPortal>;
+}
+
 export function CampaignGraphCanvas<Data extends CampaignGraphCanvasNodeData>({
+	layoutPositions,
 	error,
 	isLoading,
 	visibleNodeCount,
@@ -204,6 +231,7 @@ export function CampaignGraphCanvas<Data extends CampaignGraphCanvasNodeData>({
 				attributionPosition="top-right"
 				colorMode={colorMode}
 			>
+				<GroupBackgrounds nodes={flowNodes} positions={layoutPositions} />
 				<Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
 				<Controls
 					position="bottom-left"

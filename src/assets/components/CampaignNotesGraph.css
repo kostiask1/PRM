@@ -888,3 +888,15 @@
 		animation-iteration-count: 1 !important;
 	}
 }
+
+.CampaignNotesGraph__groupBackground {
+	position: absolute;
+	pointer-events: none;
+	border-radius: 32px;
+	background: color-mix(in srgb, var(--muted, #628978) 9%, transparent);
+}
+
+.CampaignNotesGraph__canvasWrap .react-flow__viewport-portal {
+	pointer-events: none;
+	z-index: -1;
+}

@@ -27501,7 +27501,7 @@ await run("campaign graph scene projection preserves text identity and mention s
 	});
 	const scene = graph.nodes.find((node) => node.id === "scene:projection.json:0");
 	assert.equal(scene?.label, "Сесія: Scene 1");
-	assert.equal(scene?.summary, "Коротко [Ціль у texts] Знайти браму Старий ліс Висока ціна");
+	assert.equal(scene?.summary, "Коротко Ціль у texts Знайти браму Старий ліс Висока ціна");
 	assert.equal(
 		scene?.detailText,
 		"Коротко [Ціль у texts]\n\nЗнайти браму\n\nСтарий ліс\n\nВисока ціна\n\nДодаткова деталь",
@@ -29876,6 +29876,25 @@ await run("campaign graph layout is deterministic, finite, and collision free", 
 			{ id: "edge", source: "0", target: "npc", relation: "contains" },
 		]),
 	);
+});
+
+await run("campaign graph groups mentions and arranges sessions in scene order", () => {
+	const nodes = [
+		["s", "session"], ["b", "scene"], ["a", "scene"], ["n", "scene-note"],
+		["place", "location"], ["person", "npc"], ["lore", "campaign-note"],
+	].map(([id, type]) => ({ id, type }));
+	const edges = [
+		["s", "b", "contains"], ["s", "a", "contains"], ["b", "n", "contains"],
+		["lore", "place", "mentions"], ["lore", "person", "mentions"],
+	].map(([source, target, relation]) => ({ source, target, relation }));
+	const layout = layoutCampaignGraph(nodes, edges);
+	assert.ok(layout.lore.group);
+	assert.equal(layout.place.group, layout.person.group);
+	assert.equal(layout.lore.group, layout.person.group);
+	assert.equal(layout.n.group, "s");
+	assert.equal(layout.b.y, layout.n.y);
+	assert.ok(layout.s.x > layout.place.x);
+	assert.ok(layout.b.y < layout.a.y);
 });
 
 await run("campaign graph drag collision moves only the visible dragged node", () => {

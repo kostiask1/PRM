@@ -194,6 +194,12 @@ function stripMarkdownForGraphText(value: unknown): string {
 		.join(" ");
 }
 
+function graphDisplayText(value: unknown): string {
+	return splitEntityMentions(value)
+		.map((part) => typeof part === "string" ? part : part.text)
+		.join("");
+}
+
 function excerpt(
 	value: unknown,
 	maxLength = 160,
@@ -202,7 +208,7 @@ function excerpt(
 	const text = String(value || "")
 		.replace(/\s+/g, " ")
 		.trim();
-	const normalizedText = (
+	const normalizedText = graphDisplayText(
 		stripMarkdown ? stripMarkdownForGraphText(text) : text
 	)
 		.replace(/\s+/g, " ")
@@ -939,7 +945,7 @@ function createCampaignGraphNode(
 ): CampaignGraphNode {
 	const nextNode: CampaignGraphNode = {
 		...node,
-		label: String(node.label || "").trim() || "Untitled",
+		label: graphDisplayText(node.label).trim() || "Untitled",
 		meta: node.meta || {},
 		searchText: "",
 		degree: 0,

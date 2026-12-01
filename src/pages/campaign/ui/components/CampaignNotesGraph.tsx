@@ -376,6 +376,7 @@ export default function CampaignNotesGraph({
 					isLoading={isLoading}
 					visibleNodeCount={visibleNonCampaignNodes}
 					query={query}
+					layoutPositions={layoutPositions}
 					flowNodes={flowNodes}
 					flowEdges={flowEdges}
 					nodeTypes={NODE_TYPES}
