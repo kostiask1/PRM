@@ -74512,6 +74512,154 @@ await run("AI chat plan journal recovers after the writer process exits mid-comm
 	}
 });
 
+await run("AI chat plan journal rolls back only written resources on mid-apply conflict and unblocks recovery", async () => {
+	const { createChatPlanJournal } = require("../server/modules/ai/infrastructure/chatPlanJournal.js");
+	const os = await import("node:os");
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), "prm-ai-plan-midconflict-"));
+	try {
+		const values = new Map([["first", { v: 1 }], ["second", { v: 1 }]]);
+		const resources = [
+			{ id: "first", label: "first", before: { v: 1 }, after: { v: 2 } },
+			{ id: "second", label: "second", before: { v: 1 }, after: { v: 2 } },
+		];
+		const journal = createChatPlanJournal({
+			root,
+			storage,
+			readResource: async ({ id }) => {
+				const current = values.get(id);
+				if (id === "second" && values.get("first")?.v === 2) {
+					values.set("second", { v: 99 });
+					return { v: 99 };
+				}
+				return current;
+			},
+			writeResource: async ({ id }, value) => {
+				values.set(id, value);
+			},
+			isCommitted: async () => false,
+		});
+		await assert.rejects(
+			journal.execute({
+				id: "mid-conflict",
+				campaign: "test",
+				destination: "after",
+				resources,
+				prepare: async () => null,
+				commit: async () => ({ ok: true }),
+			}),
+			{ status: 409, code: "AI_PLAN_CONFLICT", message: /second changed while applying/ },
+		);
+		assert.deepEqual(values.get("first"), { v: 1 });
+		assert.deepEqual(values.get("second"), { v: 99 });
+		assert.deepEqual(await fs.readdir(root), []);
+		await journal.recoverAll((error) => { throw error; });
+		let afterCalled = false;
+		await journal.afterRecovery("mid-conflict", async () => {
+			afterCalled = true;
+		});
+		assert.equal(afterCalled, true);
+	} finally {
+		await fs.rm(root, { recursive: true, force: true });
+	}
+});
+
+await run("AI chat typed plan custom-monster batch handles external collisions and same-plan name reuse", async () => {
+	const { resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.js");
+	const { prepareChatActionCards } = require("../server/modules/ai/application/chatActionExecutor.js");
+	await withTestSlug("ai-custom-monster-batch", async (slug) => {
+		await storage.writeJson(storage.campaignMetaPath(slug), { id: "c1", slug, name: "Бестіарій тест" });
+		const dependencies = {
+			storage,
+			historyWriter: new AiHistoryWriter(),
+			applyAiOperations: aiPatchService.applyAiOperations,
+			restoreAiResponseSnapshot: aiResponseHistoryService.restoreAiResponseSnapshot,
+			buildCustomMonsterChangeResources: aiResponseHistoryService.buildCustomMonsterChangeResources,
+			fillCurrentTargetIds,
+			applyMentionsToGeneratedContent: mentionProcessing.applyMentionsToGeneratedContent,
+			validateAiGeneratedContent: aiPayloadSchemas.validateAiGeneratedContent,
+		};
+		await storage.withCampaignPreview(slug, async () => {
+			await storage.writeCustomBestiaryMonsters([
+				{ id: "m-goblin", name: "Goblin", hp: { average: 7 } },
+				{ id: "m-wolf", name: "Wolf", hp: { average: 11 } },
+			]);
+
+			const renamePlan = await prepareChatActionCards(dependencies, {
+				rawActions: [{
+					kind: "diff",
+					typedPlan: true,
+					operations: [
+						resolveChatToolCall({ name: "update_monster", args: { id: "m-goblin", stats: { name: "Hobgoblin" } } }).operation,
+					],
+				}],
+				campaignSlug: slug,
+			});
+			const renameEntry = await storage.getAiResponse(slug, renamePlan.actionCards[0].aiResponseId);
+			await storage.writeCustomBestiaryMonsters([
+				{ id: "m-goblin", name: "Goblin", hp: { average: 7 } },
+				{ id: "m-wolf", name: "Wolf", hp: { average: 11 } },
+				{ id: "m-ext-hobgoblin", name: "Hobgoblin", hp: { average: 15 } },
+			]);
+			await assert.rejects(
+				aiResponseHistoryService.restoreAiResponseSnapshot(renameEntry, "after"),
+				{ status: 409, code: "AI_PLAN_CONFLICT" },
+			);
+			const afterRejectedCollision = await storage.readCustomBestiaryMonsters();
+			assert.equal(afterRejectedCollision.some((m) => m.id === "m-ext-hobgoblin" && m.name === "Hobgoblin"), true);
+			assert.equal(afterRejectedCollision.some((m) => m.id === "m-goblin" && m.name === "Goblin"), true);
+
+			await storage.writeCustomBestiaryMonsters([
+				{ id: "m-goblin", name: "Goblin", hp: { average: 7 } },
+				{ id: "m-wolf", name: "Wolf", hp: { average: 11 } },
+			]);
+			const reusePlan = await prepareChatActionCards(dependencies, {
+				rawActions: [{
+					kind: "diff",
+					typedPlan: true,
+					operations: [
+						resolveChatToolCall({ name: "delete_monster", args: { id: "m-goblin" } }).operation,
+						resolveChatToolCall({ name: "create_monster", args: { stats: { name: "Goblin", hp: { average: 18 } } } }).operation,
+					],
+				}],
+				campaignSlug: slug,
+			});
+			const reuseEntry = await storage.getAiResponse(slug, reusePlan.actionCards[0].aiResponseId);
+			const appliedReuse = await aiResponseHistoryService.restoreAiResponseSnapshot(reuseEntry, "after");
+			assert.equal(appliedReuse.response.applyState, "applied");
+			const liveAfterReuse = await storage.readCustomBestiaryMonsters();
+			assert.equal(liveAfterReuse.find((m) => m.name === "Goblin")?.hp?.average, 18);
+			const undoneReuse = await aiResponseHistoryService.restoreAiResponseSnapshot(appliedReuse.response, "before");
+			assert.equal(undoneReuse.response.applyState, "undone");
+			const liveAfterReuseUndo = await storage.readCustomBestiaryMonsters();
+			assert.equal(liveAfterReuseUndo.find((m) => m.name === "Goblin")?.id, "m-goblin");
+			assert.equal(liveAfterReuseUndo.find((m) => m.name === "Goblin")?.hp?.average, 7);
+
+			const swapPlan = await prepareChatActionCards(dependencies, {
+				rawActions: [{
+					kind: "diff",
+					typedPlan: true,
+					operations: [
+						resolveChatToolCall({ name: "update_monster", args: { id: "m-goblin", stats: { name: "Orc" } } }).operation,
+						resolveChatToolCall({ name: "update_monster", args: { id: "m-wolf", stats: { name: "Goblin" } } }).operation,
+					],
+				}],
+				campaignSlug: slug,
+			});
+			const swapEntry = await storage.getAiResponse(slug, swapPlan.actionCards[0].aiResponseId);
+			const appliedSwap = await aiResponseHistoryService.restoreAiResponseSnapshot(swapEntry, "after");
+			assert.equal(appliedSwap.response.applyState, "applied");
+			const liveAfterSwap = await storage.readCustomBestiaryMonsters();
+			assert.equal(liveAfterSwap.find((m) => m.id === "m-goblin")?.name, "Orc");
+			assert.equal(liveAfterSwap.find((m) => m.id === "m-wolf")?.name, "Goblin");
+			const undoneSwap = await aiResponseHistoryService.restoreAiResponseSnapshot(appliedSwap.response, "before");
+			assert.equal(undoneSwap.response.applyState, "undone");
+			const liveAfterSwapUndo = await storage.readCustomBestiaryMonsters();
+			assert.equal(liveAfterSwapUndo.find((m) => m.id === "m-goblin")?.name, "Goblin");
+			assert.equal(liveAfterSwapUndo.find((m) => m.id === "m-wolf")?.name, "Wolf");
+		});
+	});
+});
+
 await run("AI chat typed tools validate arguments and stage dependent commands as one plan", async () => {
 	const { getChatToolDeclarations, resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.js");
 	const { runChatToolTurn } = require("../server/modules/ai/application/chatToolTurn.js");
@@ -75239,7 +75387,10 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 		assert.equal(rejectedPlan.actionCard.status, "rejected");
 		await assert.rejects(battleCommands.applyAction(battleArgs), { status: 409, code: "AI_PLAN_CONFLICT" });
 		const rejectedEntry = await storage.getAiResponse(slug, rejectedPlan.actionCard.aiResponseId);
-		await assert.rejects(aiResponseHistoryService.restoreAiResponseSnapshot(rejectedEntry, "after"), /plan was rejected/);
+		await assert.rejects(
+			aiResponseHistoryService.restoreAiResponseSnapshot(rejectedEntry, "after"),
+			{ status: 409, code: "AI_PLAN_CONFLICT", message: /plan was rejected/ },
+		);
 
 		battleRounds.push(
 			[{ functionCall: { name: "appendNote_campaign", args: { note: { title: "Конкурентна дія" } } } }],

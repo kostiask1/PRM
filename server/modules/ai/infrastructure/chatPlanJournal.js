@@ -16,9 +16,10 @@ function createChatPlanJournal({ root, storage, readResource, writeResource, isC
 		return next;
 	}
 
-	async function rollback(file, journal) {
+	async function rollback(file, journal, writtenCount = journal.resources.length) {
+		const candidates = journal.resources.slice(0, writtenCount);
 		const pending = [];
-		for (const resource of [...journal.resources].reverse()) {
+		for (const resource of [...candidates].reverse()) {
 			const current = await readResource(resource);
 			if (isDeepStrictEqual(current, resource[journal.source])) continue;
 			if (!isDeepStrictEqual(current, resource[journal.destination])) {
@@ -28,19 +29,19 @@ function createChatPlanJournal({ root, storage, readResource, writeResource, isC
 			await writeResource(resource, resource[journal.source] ?? null);
 		}
 		if (pending.length) {
-			await storage.writeJson(file, { ...journal, recoveryConflicts: pending });
+			await storage.writeJson(file, { ...journal, resources: candidates, recoveryConflicts: pending });
 			throw conflict("Campaign changes prevent automatic recovery of the AI plan.");
 		}
 		await fs.rm(file, { force: true });
 	}
 
-	async function recover(file) {
+	async function recover(file, writtenCount) {
 		if (!(await storage.exists(file))) return;
 		const journal = await storage.readJson(file);
 		if (await isCommitted(journal)) {
 			await fs.rm(file, { force: true });
 		} else {
-			await rollback(file, journal);
+			await rollback(file, journal, writtenCount);
 		}
 	}
 
@@ -58,16 +59,18 @@ function createChatPlanJournal({ root, storage, readResource, writeResource, isC
 			}
 			const journal = { id, campaign, source, destination, resources };
 			await storage.writeJson(file, journal);
+			let attemptedCount = 0;
 			try {
 				for (const resource of resources) {
 					if (!isDeepStrictEqual(await readResource(resource), resource[source])) {
 						throw conflict(`The resource ${resource.label || resource.id} changed while applying the AI plan.`);
 					}
+					attemptedCount += 1;
 					await writeResource(resource, resource[destination] ?? null);
 				}
 				return await commit();
 			} finally {
-				await recover(file);
+				await recover(file, attemptedCount);
 			}
 		});
 	}

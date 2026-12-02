@@ -694,8 +694,48 @@ async function writeAiResourceSnapshot(resource, snapshotValue) {
 	await command({ resource, campaignSlug, snapshotValue });
 }
 
+function comparePlanMonsters(first, second) {
+	const firstKey = `${normalizeSnapshotIdentityPart(first?.id)}\0${normalizeSnapshotNameKey(first?.name)}`;
+	const secondKey = `${normalizeSnapshotIdentityPart(second?.id)}\0${normalizeSnapshotNameKey(second?.name)}`;
+	return firstKey.localeCompare(secondKey);
+}
+
+function buildPlanJournalResources(resources) {
+	const customMonsterResources = [];
+	const otherResources = [];
+	for (const resource of resources) {
+		if (resource?.kind === "custom-monster") customMonsterResources.push(resource);
+		else otherResources.push(resource);
+	}
+	if (customMonsterResources.length === 0) return resources;
+	const ids = Array.from(new Set(customMonsterResources.flatMap((resource) => getCustomMonsterSnapshotTargetIds(resource))));
+	const names = Array.from(new Set(customMonsterResources.flatMap((resource) => getCustomMonsterSnapshotTargetNames(resource))));
+	return [
+		...otherResources,
+		{
+			id: "custom-monsters:batch",
+			kind: "custom-monster-batch",
+			label: customMonsterResources.length === 1 ? customMonsterResources[0].label : "data/custom-bestiary.json",
+			ids,
+			names,
+			before: customMonsterResources.map((resource) => resource.before).filter(Boolean).sort(comparePlanMonsters),
+			after: customMonsterResources.map((resource) => resource.after).filter(Boolean).sort(comparePlanMonsters),
+		},
+	];
+}
+
 async function readPlanResource(resource) {
 	if (resource.kind === "custom-bestiary") return storage.readCustomBestiaryMonsters();
+	if (resource.kind === "custom-monster-batch") {
+		const idSet = new Set(resource.ids || []);
+		const nameSet = new Set(resource.names || []);
+		const monsters = await storage.readCustomBestiaryMonsters();
+		return monsters
+			.filter((monster) =>
+				idSet.has(normalizeSnapshotIdentityPart(monster?.id)) ||
+				nameSet.has(normalizeSnapshotNameKey(monster?.name)))
+			.sort(comparePlanMonsters);
+	}
 	if (resource.kind === "custom-monster") {
 		const ids = getCustomMonsterSnapshotTargetIds(resource);
 		const names = getCustomMonsterSnapshotTargetNames(resource);
@@ -718,11 +758,23 @@ async function readPlanResource(resource) {
 	return await storage.exists(file) ? storage.readJson(file) : null;
 }
 
+async function writePlanResource(resource, snapshotValue) {
+	if (resource.kind === "custom-monster-batch") {
+		const idSet = new Set(resource.ids || []);
+		const current = await storage.readCustomBestiaryMonsters();
+		const next = current.filter((monster) => !idSet.has(normalizeSnapshotIdentityPart(monster?.id)));
+		if (Array.isArray(snapshotValue)) next.push(...snapshotValue);
+		await storage.writeCustomBestiaryMonsters(next);
+		return;
+	}
+	await writeAiResourceSnapshot(resource, snapshotValue);
+}
+
 const chatPlanJournal = createChatPlanJournal({
 	root: path.join(storage.DATA_DIR, "_ai-plan-pending"),
 	storage,
 	readResource: readPlanResource,
-	writeResource: writeAiResourceSnapshot,
+	writeResource: writePlanResource,
 	async isCommitted({ id, campaign, destination }) {
 		const entry = await storage.getAiResponse(campaign, id);
 		return entry?.applyState === getAiRestoreState(destination);
@@ -1000,11 +1052,13 @@ async function restoreAiResponseSnapshot(entry, snapshotKey, options = {}) {
 			id: entry.id,
 			campaign: campaignSlug,
 			destination: snapshotKey,
-			resources: selectedResources,
+			resources: buildPlanJournalResources(selectedResources),
 			async prepare() {
 				const current = await storage.getAiResponse(campaignSlug, entry.id);
 				if (!current) throw createRestoreSelectionError("AI plan history entry no longer exists.");
-				if (current.retryPayload?.rejected) throw createRestoreSelectionError("This AI plan was rejected.");
+				if (current.retryPayload?.rejected) {
+					throw Object.assign(new Error("This AI plan was rejected."), { status: 409, code: "AI_PLAN_CONFLICT" });
+				}
 				if (snapshotKey === "before" && current.applyState === "draft") {
 					throw createRestoreSelectionError("Apply the AI plan before undoing it.");
 				}
