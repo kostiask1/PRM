@@ -2242,10 +2242,23 @@ function registerCreatedEncounter(state, clientId, encounter) {
 function resolveTypedEncounterParticipants(context, input, previous = []) {
 	if (!Array.isArray(input)) return input;
 	const { state, bestiaryIndex } = context;
+	const seenInstanceIds = new Set();
 	return input.map((entry) => {
 		if (entry.instanceId !== undefined) {
-			if (!previous.some((participant) => asText(participant.instanceId) === entry.instanceId)) {
+			const matched = previous.find((participant) => asText(participant.instanceId) === asText(entry.instanceId));
+			if (!matched) {
 				throw invalidAiPlan("The participant instance does not belong to this encounter.");
+			}
+			const key = asText(matched.instanceId);
+			if (seenInstanceIds.has(key)) {
+				throw invalidAiPlan("Duplicate participant instanceId in encounter update.");
+			}
+			seenInstanceIds.add(key);
+			if (entry.npcClientId !== undefined) {
+				throw invalidAiPlan("Existing encounter participants cannot rebind npcClientId.");
+			}
+			if (entry.npcId !== undefined && asText(entry.npcId) !== asText(matched.npcId)) {
+				throw invalidAiPlan("Existing encounter participants cannot change npcId.");
 			}
 			return entry;
 		}
@@ -2327,6 +2340,7 @@ function getMonsterMatchingPredicates() {
 
 const ENCOUNTER_COMPOSITION_META_KEYS = new Set([
 	"npcClientId",
+	"npcId",
 	"id",
 	"instanceId",
 	"monsterName",
@@ -2558,7 +2572,7 @@ function buildEditedEncounterCreature(monster, patch) {
 		currentHp: getEncounterCreatureCurrentHp(monster, nextMaxHp),
 		hit_points: nextMaxHp,
 	};
-	for (const key of ["id", "participantType", "imageUrl"]) {
+	for (const key of ["id", "participantType", "imageUrl", "npcId"]) {
 		if (hasOwn(monster, key)) editedMonster[key] = monster[key];
 	}
 	return editedMonster;
@@ -2926,7 +2940,10 @@ function applyMonsterCreate(state, operation) {
 	const data = { ...operationData(operation) };
 	delete data.id;
 	const normalized = normalizeCustomMonster(data);
-	if (!normalized) return;
+	if (!normalized) {
+		if (state.typedPlan) throw invalidAiPlan("A valid custom monster name is required.");
+		return;
+	}
 	const nameKey = getMonsterNameKey(normalized);
 	if (state.typedPlan && findMonsterIndexByName(state.monsters, nameKey) !== -1) {
 		throw invalidAiPlan("A custom monster with this name already exists.");
@@ -2943,13 +2960,19 @@ function applyMonsterUpdate(state, operation) {
 	if (index < 0) return;
 	const existing = state.monsters[index];
 	const patch = operationPatch(operation);
+	if (state.typedPlan && hasOwn(patch, "name") && !asText(patch.name)) {
+		throw invalidAiPlan("A valid custom monster name is required.");
+	}
 	const normalized = normalizeCustomMonster({
 		...existing,
 		...patch,
 		id: existing.id,
 		name: patch.name || existing.name,
 	});
-	if (!normalized) return;
+	if (!normalized) {
+		if (state.typedPlan) throw invalidAiPlan("A valid custom monster name is required.");
+		return;
+	}
 	if (state.typedPlan && state.monsters.some((monster, position) =>
 		position !== index && getMonsterNameKey(monster) === getMonsterNameKey(normalized))) {
 		throw invalidAiPlan("A custom monster with this name already exists.");

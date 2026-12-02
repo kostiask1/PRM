@@ -160,13 +160,13 @@ mutation("create", "monster", "Create a custom monster with a structured D&D sta
 	});
 mutation("update", "monster", "Update a custom monster by ID with the changed stat block fields.",
 	object({ id: string, stats: object(statBlock) }, ["id", "stats"]),
-	({ id, stats }) => ({ id, patch: projectChatStatBlock(nonempty(stats, "stats")) }));
+	({ id, stats }) => ({ id, patch: nonempty(projectChatStatBlock(nonempty(stats, "stats")), "stats") }));
 mutation("delete", "monster", "Delete a custom monster by ID.", object({ id: string }, ["id"]), ({ id }) => ({ id }));
 mutation("update", "encounter-creature", "Update an encounter creature by its instance ID with the changed stat block fields.",
 	object({ id: string, encounterId: string, stats: object(statBlock) }, ["id", "stats"]),
 	({ id, encounterId, stats }) => ({
 		id, ...(encounterId !== undefined ? { encounterId } : {}),
-		patch: projectChatStatBlock(nonempty(stats, "stats")),
+		patch: nonempty(projectChatStatBlock(nonempty(stats, "stats")), "stats"),
 	}));
 
 function isObject(value) {

@@ -74692,6 +74692,12 @@ await run("AI chat typed tools validate arguments and stage dependent commands a
 	assert.throws(() => resolveChatToolCall({
 		name: "update_monster", args: { id: "known", stats: { name: "Example", imageUrl: "invalid" } },
 	}), /stats.imageUrl is unsupported/);
+	assert.throws(() => resolveChatToolCall({
+		name: "update_monster", args: { id: "known", stats: { typeTags: [] } },
+	}), /stats must include a field/);
+	assert.throws(() => resolveChatToolCall({
+		name: "update_encounter_creature", args: { id: "inst-1", stats: { typeTags: [] } },
+	}), /stats must include a field/);
 	const call = (name, args) => ({ functionCall: { name, args } });
 	const rounds = [
 		[call("read_workspace", { section: "campaign" }), call("search_notes", { scope: "campaign", query: "варта" })],
@@ -74973,6 +74979,226 @@ await run("AI chat HTTP tools search and rename a note through a saved plan", as
 			if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
 			else process.env.GEMINI_API_KEY = originalKey;
 		}
+	});
+});
+
+await run("AI chat typed encounter NPC links and custom monster stat-block fields are preserved and validated", async () => {
+	const { resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.js");
+	await withTestSlug("ai-typed-npc-statblock", async (slug) => {
+		const sessionFile = "encounter-npc.json";
+		await storage.writeJson(storage.campaignMetaPath(slug), { id: "c1", slug, name: "Кампанія" });
+		await storage.writeJson(storage.sessionPath(slug, sessionFile), {
+			id: "sess-1",
+			name: "Бій",
+			data: {
+				notes: [],
+				npcs: [{ id: "npc-1", firstName: "Капітан", lastName: "Варти" }],
+				locations: [],
+				scenes: [{ id: "sc-1", texts: { summary: "Брама" }, encounterId: "enc-1" }],
+				encounters: [{
+					id: "enc-1",
+					name: "Засідка",
+					monsters: [{
+						id: "guard",
+						instanceId: "inst-npc",
+						name: "Капітан Варти",
+						originalBestiaryName: "Guard",
+						source: "MM",
+						npcId: "npc-1",
+						hp: { average: 11, formula: "2d8+2" },
+						currentHp: 11,
+						hit_points: 11,
+						armor_class: 16,
+					}],
+				}],
+			},
+		});
+
+		await storage.withCampaignPreview(slug, async () => {
+			const keepNpcRes = await aiPatchService.applyAiOperations({
+				payload: {
+					version: 2,
+					chatPlanVersion: 1,
+					operations: [
+						resolveChatToolCall({
+							name: "update_encounter",
+							args: {
+								id: "enc-1",
+								patch: {
+									monsters: [
+										{ instanceId: "inst-npc", npcId: "npc-1" },
+										{ monsterName: "Guard" },
+									],
+								},
+							},
+						}).operation,
+					],
+				},
+				campaignSlug: slug,
+				sessionFile,
+				typedPlan: true,
+			});
+			const retainedNpc = keepNpcRes.updated.data.encounters[0].monsters[0];
+			assert.equal(retainedNpc.npcId, "npc-1");
+			assert.equal(retainedNpc._localOverride, undefined);
+
+			const editNpcCreatureRes = await aiPatchService.applyAiOperations({
+				payload: {
+					version: 2,
+					chatPlanVersion: 1,
+					operations: [
+						resolveChatToolCall({
+							name: "update_encounter_creature",
+							args: { id: "inst-npc", encounterId: "enc-1", stats: { hp: { average: 25 } } },
+						}).operation,
+					],
+				},
+				campaignSlug: slug,
+				sessionFile,
+				permissions: { allowEncounterCreatureEditing: true },
+				typedPlan: true,
+			});
+			const editedNpc = editNpcCreatureRes.updated.data.encounters[0].monsters[0];
+			assert.equal(editedNpc.npcId, "npc-1");
+			assert.equal(editedNpc._localOverride, true);
+			assert.equal(editedNpc.hit_points, 25);
+
+			for (const invalidParticipant of [
+				{ instanceId: "inst-npc", npcId: "npc-other" },
+				{ instanceId: "inst-npc", npcClientId: "npc-client" },
+			]) {
+				await assert.rejects(
+					aiPatchService.applyAiOperations({
+						payload: {
+							version: 2,
+							chatPlanVersion: 1,
+							operations: [
+								resolveChatToolCall({
+									name: "update_encounter",
+									args: { id: "enc-1", patch: { monsters: [invalidParticipant] } },
+								}).operation,
+							],
+						},
+						campaignSlug: slug,
+						sessionFile,
+						typedPlan: true,
+					}),
+					{ code: "AI_PLAN_INVALID" },
+				);
+			}
+
+			await assert.rejects(
+				aiPatchService.applyAiOperations({
+					payload: {
+						version: 2,
+						chatPlanVersion: 1,
+						operations: [
+							resolveChatToolCall({
+								name: "update_encounter",
+								args: {
+									id: "enc-1",
+									patch: { monsters: [{ instanceId: "inst-npc" }, { instanceId: "inst-npc" }] },
+								},
+							}).operation,
+						],
+					},
+					campaignSlug: slug,
+					sessionFile,
+					typedPlan: true,
+				}),
+				{ code: "AI_PLAN_INVALID", message: /Duplicate participant instanceId/ },
+			);
+
+			await storage.writeCustomBestiaryMonsters([]);
+			const fullFields = {
+				passive: 17,
+				mythic: [{ name: "Awakened Fury", entries: ["Regains 10 hit points."] }],
+				legendaryActions: 3,
+				legendaryGroup: { name: "Shadow Dragon", source: "MM" },
+				environment: ["underdark", "ruins"],
+				damageTags: ["N", "S"],
+			};
+			const createdMonsterRes = await aiPatchService.applyAiOperations({
+				payload: {
+					version: 2,
+					chatPlanVersion: 1,
+					operations: [
+						resolveChatToolCall({
+							name: "create_monster",
+							args: { stats: { name: "Тіньовий Страж", hp: { average: 40 }, ...fullFields } },
+						}).operation,
+					],
+				},
+				campaignSlug: slug,
+				typedPlan: true,
+			});
+			const createdMonster = createdMonsterRes.changedMonsters[0];
+			assert.equal(createdMonster.passive, 17);
+			assert.deepEqual(createdMonster.mythic, fullFields.mythic);
+			assert.equal(createdMonster.legendaryActions, 3);
+			assert.deepEqual(createdMonster.legendaryGroup, fullFields.legendaryGroup);
+			assert.deepEqual(createdMonster.environment, fullFields.environment);
+			assert.deepEqual(createdMonster.damageTags, fullFields.damageTags);
+
+			const updatedMonsterRes = await aiPatchService.applyAiOperations({
+				payload: {
+					version: 2,
+					chatPlanVersion: 1,
+					operations: [
+						resolveChatToolCall({
+							name: "update_monster",
+							args: {
+								id: createdMonster.id,
+								stats: {
+									passive: 19,
+									legendaryActions: 4,
+									environment: ["swamp"],
+									mythic: [{ name: "Second Wind", entries: ["Clears conditions."] }],
+									legendaryGroup: { name: "Lich", source: "MM" },
+									damageTags: ["F"],
+								},
+							},
+						}).operation,
+					],
+				},
+				campaignSlug: slug,
+				typedPlan: true,
+			});
+			const updatedMonster = updatedMonsterRes.changedMonsters[0];
+			assert.equal(updatedMonster.passive, 19);
+			assert.equal(updatedMonster.legendaryActions, 4);
+			assert.deepEqual(updatedMonster.environment, ["swamp"]);
+			assert.deepEqual(updatedMonster.mythic, [{ name: "Second Wind", entries: ["Clears conditions."] }]);
+			assert.deepEqual(updatedMonster.legendaryGroup, { name: "Lich", source: "MM" });
+			assert.deepEqual(updatedMonster.damageTags, ["F"]);
+
+			for (const badName of ["   ", "[   ]", "[[]]"]) {
+				await assert.rejects(
+					aiPatchService.applyAiOperations({
+						payload: {
+							version: 2,
+							chatPlanVersion: 1,
+							operations: [{ op: "create", entity: "monster", data: { name: badName, source: "CUSTOM" } }],
+						},
+						campaignSlug: slug,
+						typedPlan: true,
+					}),
+					{ status: 422, code: "AI_PLAN_INVALID" },
+				);
+				await assert.rejects(
+					aiPatchService.applyAiOperations({
+						payload: {
+							version: 2,
+							chatPlanVersion: 1,
+							operations: [{ op: "update", entity: "monster", id: createdMonster.id, patch: { name: badName } }],
+						},
+						campaignSlug: slug,
+						typedPlan: true,
+					}),
+					{ status: 422, code: "AI_PLAN_INVALID" },
+				);
+			}
+		});
 	});
 });
 

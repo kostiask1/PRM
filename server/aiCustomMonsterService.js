@@ -168,10 +168,12 @@ const CUSTOM_MONSTER_OBJECT_FIELDS = Object.freeze([
 	"save",
 	"skill",
 	"spellcasting",
+	"legendaryGroup",
 	"traitTags",
 	"actionTags",
 	"languageTags",
 	"senseTags",
+	"damageTags",
 	"miscTags",
 ]);
 const CUSTOM_MONSTER_STRING_LIST_FIELDS = Object.freeze([
@@ -181,6 +183,7 @@ const CUSTOM_MONSTER_STRING_LIST_FIELDS = Object.freeze([
 	"immune",
 	"vulnerable",
 	"conditionImmune",
+	"environment",
 ]);
 const CUSTOM_MONSTER_ENTRY_FIELDS = Object.freeze([
 	"trait",
@@ -188,6 +191,11 @@ const CUSTOM_MONSTER_ENTRY_FIELDS = Object.freeze([
 	"bonus",
 	"reaction",
 	"legendary",
+	"mythic",
+]);
+const CUSTOM_MONSTER_NUMERIC_FIELDS = Object.freeze([
+	"passive",
+	"legendaryActions",
 ]);
 
 function isCustomMonsterInput(raw) {
@@ -289,11 +297,20 @@ function projectCustomMonsterEntries(monster, raw) {
 	}
 }
 
+function projectCustomMonsterNumericFields(monster, raw) {
+	for (const key of CUSTOM_MONSTER_NUMERIC_FIELDS) {
+		if (!hasOwn(raw, key) || raw[key] === undefined || raw[key] === null || raw[key] === "") continue;
+		const parsed = normalizeMonsterNumber(raw[key], NaN);
+		if (Number.isFinite(parsed)) monster[key] = parsed;
+	}
+}
+
 const CUSTOM_MONSTER_PROJECTORS = Object.freeze([
 	projectCustomMonsterIdentity,
 	projectCustomMonsterObjectFields,
 	projectCustomMonsterStringLists,
 	projectCustomMonsterEntries,
+	projectCustomMonsterNumericFields,
 ]);
 
 function normalizeCustomMonster(raw) {
