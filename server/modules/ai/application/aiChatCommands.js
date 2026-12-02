@@ -587,7 +587,7 @@ function createAiChatCommands({
 			contextPayload,
 			userMessage: rawContent,
 			diceRolls,
-			needsTitle,
+			needsTitle: needsTitle && !useTools,
 			attachments: attachmentList,
 		});
 
@@ -718,6 +718,9 @@ function createAiChatCommands({
 			uniqueWarnings.length > 0
 				? `${processedBaseReply}${processedBaseReply ? "\n\n" : ""}> ⚠️ **${warningHeading}** ${uniqueWarnings.join(" ")}`
 				: processedBaseReply;
+		if (useTools && parsed.actions.length > 0 && processedReply) {
+			onStreamEvent?.({ type: "delta", text: processedReply, replyComplete: true });
+		}
 
 		const now = Date.now();
 		const userMessage = {

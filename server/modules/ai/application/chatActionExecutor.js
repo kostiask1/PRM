@@ -324,6 +324,7 @@ function normalizeActionOperationsForExecution(
 	const rawCloned = (Array.isArray(operations) ? operations : []).map((op) =>
 		isObject(op) ? JSON.parse(JSON.stringify(op)) : op,
 	);
+	const createdSessionOp = rawCloned.find(isSessionCreateOperation);
 	const hoistedSessionOps = [];
 	const remainingOps = [];
 	for (const op of rawCloned) {
@@ -343,8 +344,14 @@ function normalizeActionOperationsForExecution(
 					asText(op.name) ||
 					asText(op.targetClientId),
 			);
-			if (!hasIdentity && (sessionData?.id || sessionData?.name)) {
-				op.id = sessionData.id || sessionData.name;
+			if (!hasIdentity) {
+				if (sessionData?.id !== undefined && sessionData?.id !== null && sessionData?.id !== "") {
+					op.id = sessionData.id;
+				} else if (sessionData?.name) {
+					op.id = sessionData.name;
+				} else if (createdSessionOp) {
+					op.id = createdSessionOp.clientId || createdSessionOp.data?.name || "new-session";
+				}
 			}
 		}
 		if (isSessionCreateOperation(op)) {
@@ -1101,15 +1108,24 @@ async function prepareChatActionCards(
 			(Boolean(autoApply) || mutationPermission === "direct_mutation") &&
 			!isDestructiveOperationList(generatedPayload.operations);
 		let previewBundle;
-		const applied = raw.typedPlan
-			? await storage.withCampaignPreview(campaignSlug, async () => {
-					signal?.throwIfAborted();
-					const result = await executeOperations();
-					signal?.throwIfAborted();
-					previewBundle = campaignSlug === "bestiary" ? beforeApplyBundle : await storage.exportCampaignBundle(campaignSlug);
-					return result;
-				})
-			: await executeOperations();
+		let applied;
+		try {
+			applied = raw.typedPlan
+				? await storage.withCampaignPreview(campaignSlug, async () => {
+						signal?.throwIfAborted();
+						const result = await executeOperations();
+						signal?.throwIfAborted();
+						previewBundle = campaignSlug === "bestiary" ? beforeApplyBundle : await storage.exportCampaignBundle(campaignSlug);
+						return result;
+					})
+				: await executeOperations();
+		} catch (error) {
+			if (raw.typedPlan && error?.code === "AI_PLAN_INVALID") {
+				warnings.push(error.message);
+				continue;
+			}
+			throw error;
+		}
 		if (previewBundle && applied.warnings?.length) {
 			warnings.push(...applied.warnings);
 			continue;

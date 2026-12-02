@@ -74777,6 +74777,46 @@ await run("AI chat typed tools validate arguments and stage dependent commands a
 	});
 	assert.deepEqual(foreignSelection.actions, []);
 	assert.match(foreignSelection.reply, /outside the available workspace/);
+
+	const sceneNoteRounds = [
+		[call("search_notes", { scope: "scene", query: "брама" })],
+		[{ text: "Знайшов нотатку сцени." }],
+	];
+	const sceneNotesTurn = await runChatToolTurn({
+		...request,
+		workspace: {
+			currentSession: {
+				fileName: "s1.json",
+				data: { scenes: [{ id: 0, notes: [{ id: 0, title: "Брама", text: "Варта" }] }] },
+			},
+		},
+		gateway: {
+			async generateChatToolTurn({ contents }) {
+				if (sceneNoteRounds.length === 1) {
+					const found = contents.at(-1).parts[0].functionResponse.response.notes[0];
+					assert.strictEqual(found.ownerId, "0");
+					assert.strictEqual(found.noteId, "0");
+				}
+				return { role: "model", parts: sceneNoteRounds.shift() };
+			},
+		},
+	});
+	assert.equal(sceneNotesTurn.reply, "Знайшов нотатку сцени.");
+
+	const mixedSessionTurn = await runChatToolTurn({
+		...request,
+		gateway: {
+			generateChatToolTurn: async () => ({
+				role: "model",
+				parts: [
+					call("appendNote_session", { note: { title: "Існуюча сесія" } }),
+					call("create_session", { clientId: "new-s", data: { name: "Нова сесія" } }),
+				],
+			}),
+		},
+	});
+	assert.deepEqual(mixedSessionTurn.actions, []);
+	assert.match(mixedSessionTurn.reply, /do not mix it with an existing session/);
 });
 
 await run("AI Gemini tool streams retain call metadata and reject incomplete turns", async () => {
@@ -75635,6 +75675,72 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 		assert.equal(persistedChat.messages.at(-1).actionCards[0].status, accepted.actionCard.status);
 		const exists = (await storage.readCampaign(slug)).notes.some(({ title }) => title === "Конкурентна дія");
 		assert.equal(exists, accepted.actionCard.status === "applied");
+
+		let observedFirstToolPrompt = "";
+		const titleAndUpdateSessionRounds = [
+			[
+				{ functionCall: { name: "create_session", args: { clientId: "s-next", data: { name: "Початкова назва" } } } },
+				{ functionCall: { name: "update_session", args: { patch: { name: "Фінальна назва", result_text: "Підсумок" } } } },
+			],
+			[{ text: "Сесію створено та оновлено." }],
+		];
+		const sessionComboCommands = makeCommands(true, {
+			generateChatToolTurn: async ({ contents }) => {
+				if (!observedFirstToolPrompt) {
+					observedFirstToolPrompt = contents[0].parts[0].text;
+				}
+				return { role: "model", parts: titleAndUpdateSessionRounds.shift() };
+			},
+		});
+		const sessionComboTurn = await sessionComboCommands.sendMessage({
+			campaignSlug: slug,
+			chatId: "new",
+			payload: { content: "Створи та онови нову сесію", autoApply: false },
+		});
+		assert.doesNotMatch(observedFirstToolPrompt, /TITLE REQUIREMENT|"chatTitle"/);
+		assert.ok(sessionComboTurn.chat.title);
+		assert.equal(sessionComboTurn.assistantMessage.actionCards?.length, 1);
+		const comboArgs = {
+			campaignSlug: slug,
+			chatId: sessionComboTurn.chat.id,
+			actionId: sessionComboTurn.assistantMessage.actionCards[0].id,
+		};
+		const comboApplied = await sessionComboCommands.applyAction(comboArgs);
+		assert.equal(comboApplied.actionCard.status, "applied");
+		const comboFile = comboApplied.actionCard.targetSessionFileName;
+		const comboSession = await storage.readSession(slug, comboFile);
+		assert.equal(comboSession.name, "Фінальна назва");
+		assert.equal(comboSession.data.result_text, "Підсумок");
+		await sessionComboCommands.undoAction(comboArgs);
+		assert.equal(await storage.exists(storage.sessionPath(slug, comboFile)), false);
+
+		const invalidPreviewRounds = [
+			[
+				{ functionCall: { name: "create_session", args: { clientId: "s-bad", data: { name: "Хибна сесія" } } } },
+				{ functionCall: { name: "create_scene", args: { clientId: "sc-bad", sessionClientId: "s-bad", data: { name: "Сцена" } } } },
+				{ functionCall: { name: "create_encounter", args: { clientId: "enc-bad", sessionClientId: "s-bad", data: { sceneClientId: "sc-bad", name: "Бій", monsters: [{ monsterName: "Неіснуючий Монстр XYZ" }] } } } },
+			],
+			[{ text: "Ось запропонований бій." }],
+		];
+		const streamEvents = [];
+		const invalidPreviewCommands = makeCommands(true, {
+			generateChatToolTurn: async () => ({ role: "model", parts: invalidPreviewRounds.shift() }),
+		});
+		const invalidPreviewTurn = await invalidPreviewCommands.sendMessage({
+			campaignSlug: slug,
+			chatId: "new",
+			payload: { content: "Створи бій з неіснуючим монстром", autoApply: false },
+			onStreamEvent: (ev) => streamEvents.push(ev),
+		});
+		assert.equal(invalidPreviewTurn.assistantMessage.actionCards, undefined);
+		assert.match(invalidPreviewTurn.assistantMessage.content, /Зміни не були підготовлені/);
+		assert.match(invalidPreviewTurn.assistantMessage.content, /Bestiary stat block not found/);
+		const deltaIdx = streamEvents.findIndex((ev) => ev.type === "delta");
+		const prepIdx = streamEvents.map((ev) => ev.type === "status" && ev.phase === "preparing_actions").lastIndexOf(true);
+		assert.ok(prepIdx >= 0 && deltaIdx > prepIdx);
+		assert.equal(streamEvents.filter((ev) => ev.type === "delta").length, 1);
+		assert.match(streamEvents[deltaIdx].text, /Зміни не були підготовлені/);
+		assert.match(streamEvents[deltaIdx].text, /Bestiary stat block not found/);
 	});
 });
 

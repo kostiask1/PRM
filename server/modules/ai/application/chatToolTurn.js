@@ -19,7 +19,10 @@ function searchVisibleNotes(workspace, { query, scope }) {
 		? [{ notes: workspace.campaign?.notes }]
 		: scope === "session"
 			? [{ notes: workspace.currentSession?.data?.notes, ownerId: workspace.currentSession?.fileName }]
-			: (workspace.currentSession?.data?.scenes || []).map((scene) => ({ notes: scene.notes, ownerId: scene.id }));
+			: (workspace.currentSession?.data?.scenes || []).map((scene) => ({
+				notes: scene.notes,
+				ownerId: scene?.id == null ? undefined : String(scene.id),
+			}));
 	const needle = query.trim().toLocaleLowerCase();
 	const results = [];
 	for (const { notes, ownerId } of groups) {
@@ -33,6 +36,17 @@ function searchVisibleNotes(workspace, { query, scope }) {
 		}
 	}
 	return results;
+}
+
+function targetsExistingSession(operation) {
+	if ((operation.op === "create" && operation.entity === "session") || operation.sessionClientId) {
+		return false;
+	}
+	if (["session", "scene", "encounter", "encounter-creature"].includes(operation.entity)) {
+		return true;
+	}
+	if (operation.scope === "session") return true;
+	return operation.op === "moveScope" && (operation.from === "session" || operation.to === "session");
 }
 
 function validateReferences(operation, created) {
@@ -95,7 +109,7 @@ async function runChatToolTurn({
 		const calls = parts.flatMap((part) => part.functionCall ? [part.functionCall] : []);
 		if (calls.length === 0) {
 			const reply = parts.filter((part) => !part.thought).map((part) => part.text || "").join("").trim();
-			if (reply) onStreamEvent?.({ type: "delta", text: reply, replyComplete: true });
+			if (reply && operations.length === 0) onStreamEvent?.({ type: "delta", text: reply, replyComplete: true });
 			return {
 				chatTitle: "",
 				reply: reply || (operations.length && (isUk ? "План змін передано на перевірку." : "The proposed changes were sent for validation.")) || "",
@@ -130,8 +144,8 @@ async function runChatToolTurn({
 				}
 				if (operations.length >= MAX_PLAN_STEPS) throw new Error("Too many plan steps.");
 				if (operation.entity === "session" && operation.op === "create" &&
-					(targetSessionFileName || operations.some((step) => step.entity === "session" && step.op === "create"))) {
-					throw new Error("One plan can create one new session.");
+					(targetSessionFileName || operations.some((step) => step.entity === "session" && step.op === "create") || operations.some(targetsExistingSession))) {
+					throw new Error("Create a new session before proposing its changes, and do not mix it with an existing session.");
 				}
 				validateReferences(operation, created);
 				operations.push(operation);
