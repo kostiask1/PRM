@@ -37,6 +37,12 @@ function preserveExistingIds(before, after) {
 }
 
 function assertDraftEntry(entry) {
+	if (entry?.retryPayload?.chatPlanVersion === 1) {
+		const error = new Error("Change a typed AI plan by preparing a new proposal in the chat.");
+		error.status = 409;
+		error.code = "AI_PLAN_CONFLICT";
+		throw error;
+	}
 	if (entry?.applyState !== "draft") {
 		const error = new Error("Only draft AI responses can be edited.");
 		error.status = 400;

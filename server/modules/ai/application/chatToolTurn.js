@@ -1,0 +1,152 @@
+const { getChatToolDeclarations, resolveChatToolCall } = require("../domain/chatToolContracts");
+
+const MAX_TOOL_ROUNDS = 8;
+const MAX_PLAN_STEPS = 64;
+
+function readWorkspaceSection(workspace, section) {
+	switch (section) {
+		case "session": return workspace.currentSession;
+		case "characters": return workspace.campaign?.characters;
+		case "npcs": return workspace.campaign?.npcs;
+		case "locations": return workspace.campaign?.locations;
+		case "bestiary": return workspace.customBestiary;
+		default: return workspace[section];
+	}
+}
+
+function searchVisibleNotes(workspace, { query, scope }) {
+	const groups = scope === "campaign"
+		? [{ notes: workspace.campaign?.notes }]
+		: scope === "session"
+			? [{ notes: workspace.currentSession?.data?.notes, ownerId: workspace.currentSession?.fileName }]
+			: (workspace.currentSession?.data?.scenes || []).map((scene) => ({ notes: scene.notes, ownerId: scene.id }));
+	const needle = query.trim().toLocaleLowerCase();
+	const results = [];
+	for (const { notes, ownerId } of groups) {
+		for (const note of Array.isArray(notes) ? notes : []) {
+			if (note?.id == null || note._aiIgnored) continue;
+			const title = String(note.title ?? "");
+			const text = String(note.text ?? "");
+			if (!title.toLocaleLowerCase().includes(needle) && !text.toLocaleLowerCase().includes(needle)) continue;
+			results.push({ scope, ownerId, noteId: String(note.id), title, text });
+			if (results.length === 20) return results;
+		}
+	}
+	return results;
+}
+
+function validateReferences(operation, created) {
+	const { clientId, targetClientId, sessionClientId, entity, scope } = operation;
+	if (sessionClientId && (scope === "campaign" || created.get(sessionClientId)?.entity !== "session")) {
+		throw new Error(`Invalid session reference to ${sessionClientId}.`);
+	}
+	if (targetClientId) {
+		const target = created.get(targetClientId);
+		if (!target || target.entity !== entity || (scope && scope !== target.scope)) {
+			throw new Error(`Invalid reference to ${targetClientId}.`);
+		}
+	}
+	const { encounterId, encounterClientId } = operation.data || operation.patch || {};
+	if (encounterId && encounterClientId) throw new Error("Supply one scene encounter reference.");
+	if (encounterClientId && created.get(encounterClientId)?.entity !== "encounter") {
+		throw new Error(`Invalid encounter reference to ${encounterClientId}.`);
+	}
+	const { sceneId, sceneClientId } = operation.data || {};
+	if (sceneId || sceneClientId) {
+		if (!clientId || (sceneId && sceneClientId)) throw new Error("A linked encounter needs a clientId and one scene reference.");
+		if (sceneClientId && created.get(sceneClientId)?.entity !== "scene") {
+			throw new Error(`Invalid scene reference to ${sceneClientId}.`);
+		}
+	}
+	for (const participant of (operation.data || operation.patch)?.monsters || []) {
+		const { npcId, npcClientId, monsterName } = participant;
+		if ((npcId || npcClientId) && (!monsterName?.trim() || (npcId && npcClientId))) {
+			throw new Error("An NPC participant needs one NPC reference and a Bestiary stat block.");
+		}
+		if (npcClientId) {
+			const npc = created.get(npcClientId);
+			if (npc?.entity !== "npc" || npc.scope !== "session") throw new Error(`Invalid NPC reference to ${npcClientId}.`);
+		}
+	}
+	if (clientId) {
+		if (created.has(clientId)) throw new Error(`Duplicate result reference ${clientId}.`);
+		created.set(clientId, { entity, scope });
+	}
+}
+
+async function runChatToolTurn({
+	gateway, modelName, systemInstruction, userPrompt, attachmentParts, workspace,
+	bestiaryOnly, signal, onStreamEvent, language, readSelectedSession,
+}) {
+	const declarations = getChatToolDeclarations(bestiaryOnly);
+	const contents = [{ role: "user", parts: [{ text: userPrompt }, ...attachmentParts] }];
+	const operations = [];
+	const created = new Map();
+	let targetSessionFileName = "";
+	let selectedWorkspace = workspace;
+	const isUk = String(language).toLowerCase().startsWith("uk");
+	for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
+		signal?.throwIfAborted();
+		const content = await gateway.generateChatToolTurn({
+			modelName, systemInstruction, declarations, contents, signal,
+			stream: typeof onStreamEvent === "function",
+		});
+		const parts = content.parts || [];
+		const calls = parts.flatMap((part) => part.functionCall ? [part.functionCall] : []);
+		if (calls.length === 0) {
+			const reply = parts.filter((part) => !part.thought).map((part) => part.text || "").join("").trim();
+			if (reply) onStreamEvent?.({ type: "delta", text: reply, replyComplete: true });
+			return {
+				chatTitle: "",
+				reply: reply || (operations.length && (isUk ? "План змін передано на перевірку." : "The proposed changes were sent for validation.")) || "",
+				actions: operations.length ? [{ kind: "diff", typedPlan: true, operations, targetSessionFileName }] : [],
+			};
+		}
+		try {
+			if (round === MAX_TOOL_ROUNDS) throw new Error("Too many tool rounds.");
+			const responses = [];
+			for (const call of calls) {
+				const { operation, section, searchNotes, sessionFileName } = resolveChatToolCall(call, bestiaryOnly);
+				if (searchNotes) {
+					responses.push({ notes: searchVisibleNotes(selectedWorkspace, searchNotes) });
+					continue;
+				}
+				if (sessionFileName !== undefined) {
+					if (operations.length || targetSessionFileName) throw new Error("Select a session once, before proposing changes.");
+					const knownSession = workspace.workspace?.sessionFileName === sessionFileName ||
+						workspace.workspace?.availableSessions?.some(({ fileName }) => fileName === sessionFileName);
+					if (!sessionFileName || !knownSession) throw new Error("This session is outside the available workspace.");
+					targetSessionFileName = sessionFileName;
+					if (workspace.currentSession?.fileName !== sessionFileName) {
+						const currentSession = await readSelectedSession?.(sessionFileName);
+						selectedWorkspace = { ...workspace, currentSession, currentScene: undefined, currentEncounter: undefined };
+					}
+					responses.push({ sessionFileName });
+					continue;
+				}
+				if (!operation) {
+					responses.push({ section, data: readWorkspaceSection(selectedWorkspace, section) ?? null });
+					continue;
+				}
+				if (operations.length >= MAX_PLAN_STEPS) throw new Error("Too many plan steps.");
+				if (operation.entity === "session" && operation.op === "create" &&
+					(targetSessionFileName || operations.some((step) => step.entity === "session" && step.op === "create"))) {
+					throw new Error("One plan can create one new session.");
+				}
+				validateReferences(operation, created);
+				operations.push(operation);
+				responses.push({ status: "proposed" });
+			}
+			contents.push(content, {
+				role: "user",
+				parts: responses.map((response, index) => ({ functionResponse: { name: calls[index].name, response } })),
+			});
+			if (operations.length) onStreamEvent?.({ type: "status", phase: "preparing_actions" });
+		} catch (error) {
+			const message = isUk ? "Команди відхилено через некоректні аргументи або зв’язки." : "Tool calls were rejected because of invalid arguments or references.";
+			return { chatTitle: "", reply: `${message} ${error.message}`, actions: [] };
+		}
+	}
+}
+
+module.exports = { runChatToolTurn };

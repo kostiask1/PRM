@@ -1,4 +1,6 @@
 const storage = require("./storage");
+const { createSessionCommands } = require("./modules/session/application/sessionCommands");
+const { createFileSessionRepository } = require("./modules/session/infrastructure/fileSessionRepository");
 const { normalizeCustomMonster } = require("./aiCustomMonsterService");
 const {
 	coerceAiText: asText,
@@ -12,6 +14,14 @@ const {
 function makeId() {
 	return storage.createId();
 }
+
+function invalidAiPlan(message) {
+	return Object.assign(new Error(message), { status: 422, code: "AI_PLAN_INVALID" });
+}
+
+const TYPED_BESTIARY_SOURCE = Symbol("typed Bestiary source");
+const typedSessionRepository = createFileSessionRepository(storage);
+const typedSessionCommands = createSessionCommands(typedSessionRepository);
 
 function hasOwn(value, key) {
 	return Boolean(
@@ -685,10 +695,16 @@ function projectMonsterCombatStats(resolved) {
 function buildMonsterInstance(monster, bestiaryIndex) {
 	const monsterName = getMonsterLookupName(monster);
 	if (!monsterName) return null;
-	const resolved = findBestiaryMonsterByName(bestiaryIndex, monsterName);
+	const resolved = monster[TYPED_BESTIARY_SOURCE]
+		? bestiaryIndex.get(`${monsterName.toLowerCase()}|${String(monster.source).toUpperCase()}`)
+		: findBestiaryMonsterByName(bestiaryIndex, monsterName);
+	if (monster[TYPED_BESTIARY_SOURCE] && !resolved) {
+		throw invalidAiPlan(`Bestiary stat block not found for ${monsterName}.`);
+	}
 	return {
 		...projectMonsterIdentity(monster, resolved, monsterName),
 		...projectMonsterCombatStats(resolved),
+		...(monster[TYPED_BESTIARY_SOURCE] && monster.npcId !== undefined ? { npcId: monster.npcId } : {}),
 	};
 }
 
@@ -1018,6 +1034,14 @@ function updateNote(target, noteId, patch = {}, options) {
 	const notes = getNoteList(target);
 	const index = notes.findIndex((note) => asText(note?.id) === asText(noteId));
 	if (index < 0) return null;
+	if (options?.typedPlan) {
+		notes[index] = {
+			...notes[index],
+			...(hasOwn(patch, "title") ? { title: asText(patch.title) } : {}),
+			...(hasOwn(patch, "text") ? { text: String(patch.text) } : {}),
+		};
+		return notes[index];
+	}
 	const normalized = normalizeNote(
 		{ ...notes[index], ...patch, id: notes[index].id },
 		options,
@@ -1385,6 +1409,7 @@ async function applyCampaignEntityDelete(context) {
 }
 
 function buildCampaignEntityUpdatePayload(context) {
+	if (context.state.typedPlan) return buildTypedEntityUpdate(context);
 	const raw = mergeEntityPatch(
 		context.existing,
 		operationPatch(context.operation),
@@ -1403,6 +1428,23 @@ function buildCampaignEntityUpdatePayload(context) {
 		imageUrl:
 			context.existing.imageUrl ?? normalized.imageUrl ?? null,
 	};
+}
+
+function buildTypedEntityUpdate(context) {
+	const { existing, type, operation, options } = context;
+	const patch = operationPatch(operation);
+	const normalized = normalizeEntityPayload(type, patch, existing, options);
+	const next = { ...existing };
+	for (const field of Object.keys(patch)) {
+		if (type !== "locations" && ["firstName", "lastName"].includes(field)) {
+			next[field] = sanitizeEntityName(patch[field]);
+		} else if (type !== "locations" && field === "name") {
+			Object.assign(next, parseNameParts(patch));
+		} else if (hasOwn(normalized, field) && field !== "id") {
+			next[field] = normalized[field];
+		}
+	}
+	return next;
 }
 
 async function updateCampaignEntityMentionReferences(
@@ -1667,7 +1709,7 @@ function buildSessionEntityUpdate(context) {
 
 function applySessionEntityUpdate(context) {
 	if (!context.existing) return null;
-	const saved = buildSessionEntityUpdate(context);
+	const saved = context.state.typedPlan ? buildTypedEntityUpdate(context) : buildSessionEntityUpdate(context);
 	const index = context.list.indexOf(context.existing);
 	context.list[index] = saved;
 	return { type: context.type, scope: "session", saved };
@@ -2005,6 +2047,7 @@ function applySceneCreate(context) {
 		operationData(operation),
 		state.permissions,
 	);
+	if (state.typedPlan) validateTypedSceneEncounter(state, safeData);
 	const saved = normalizeScene(
 		safeData,
 		null,
@@ -2049,18 +2092,41 @@ function replaceScene(scenes, existing, saved) {
 	scenes[index] = saved;
 }
 
+function validateTypedSceneEncounter(state, data) {
+	const id = asText(data.encounterId);
+	if (id && !findEncounterById(getSessionEncounters(state.sessionData), id)) {
+		throw invalidAiPlan("The encounter does not belong to the selected session.");
+	}
+}
+
+function projectTypedSceneUpdate(existing, patch, normalized) {
+	const next = { ...existing };
+	if (patch.texts) {
+		const texts = Object.keys(patch.texts).map((field) => [field, normalized.texts[field]]);
+		next.texts = { ...existing.texts, ...Object.fromEntries(texts) };
+	}
+	for (const field of ["notes", "npcs"]) {
+		if (hasOwn(patch, field)) next[field] = normalized[field];
+	}
+	if (hasOwn(patch, "encounterId") || hasOwn(patch, "encounterClientId")) next.encounterId = normalized.encounterId;
+	return next;
+}
+
 function applySceneUpdate(context) {
 	const { state, operation, options, sessionData, scenes } = context;
+	const patch = operationPatch(operation);
+	if (state.typedPlan) validateTypedSceneEncounter(state, patch);
 	const existing = findScene(sessionData, operation, state.clientIdMap);
 	if (!existing) return null;
-	const raw = buildSceneUpdateData(existing, operationPatch(operation));
+	const raw = buildSceneUpdateData(existing, patch);
 	const safeRaw = sanitizeSceneUpdateData(raw, existing, state.permissions);
-	const saved = normalizeScene(
+	const normalized = normalizeScene(
 		safeRaw,
 		existing,
 		state.clientIdMap,
 		options,
 	);
+	const saved = state.typedPlan ? projectTypedSceneUpdate(existing, patch, normalized) : normalized;
 	replaceScene(scenes, existing, saved);
 	queuePendingSceneEncounterLink(state, saved, safeRaw);
 	return { type: "scene", saved };
@@ -2101,6 +2167,9 @@ function canApplyEncounterOperation(state, operation) {
 }
 
 function getEncounterOperationTargetId(state, operation) {
+	if (state.typedPlan && operation.targetClientId) {
+		return asText(state.clientIdMap.get(operation.targetClientId)?.id);
+	}
 	return asText(operation.id || operation.targetId || state.encounterId);
 }
 
@@ -2136,6 +2205,14 @@ function getEncounterCreateRequest(context) {
 	const { state, operation, encounters } = context;
 	const clientId = asText(operation.clientId);
 	const data = operationData(operation);
+	if (state.typedPlan && (data.sceneId || data.sceneClientId)) {
+		const scene = findScene(state.sessionData, {
+			id: data.sceneId,
+			targetClientId: data.sceneClientId,
+		}, state.clientIdMap);
+		if (!scene) throw invalidAiPlan("The scene does not belong to the selected session.");
+		if (asText(scene.encounterId)) throw invalidAiPlan("The scene already has a linked encounter.");
+	}
 	const fallbackName = `Encounter ${encounters.length + 1}`;
 	const name = asText(data.name) || fallbackName;
 	if (!clientId) {
@@ -2162,11 +2239,38 @@ function registerCreatedEncounter(state, clientId, encounter) {
 	});
 }
 
+function resolveTypedEncounterParticipants(context, input, previous = []) {
+	if (!Array.isArray(input)) return input;
+	const { state, bestiaryIndex } = context;
+	return input.map((entry) => {
+		if (entry.instanceId !== undefined) {
+			if (!previous.some((participant) => asText(participant.instanceId) === entry.instanceId)) {
+				throw invalidAiPlan("The participant instance does not belong to this encounter.");
+			}
+			return entry;
+		}
+		const name = asText(entry.monsterName || entry.name);
+		const bestiaryEntry = entry.source ? bestiaryIndex.get(`${name.toLowerCase()}|${entry.source.trim().toUpperCase()}`)
+			: findBestiaryMonsterByName(bestiaryIndex, name);
+		if (!bestiaryEntry) throw invalidAiPlan(`Bestiary stat block not found for ${name}.`);
+		if (entry.npcClientId === undefined && entry.npcId === undefined) {
+			return { ...entry, source: bestiaryEntry.source, monsterName: bestiaryEntry.name, [TYPED_BESTIARY_SOURCE]: true };
+		}
+		const id = entry.npcClientId === undefined ? entry.npcId : state.clientIdMap.get(entry.npcClientId)?.id;
+		const npcs = state.sessionData?.data?.npcs;
+		const npc = id === undefined ? null : findByIdentity(npcs, { id }, "npc");
+		if (!npc) throw invalidAiPlan("The encounter NPC does not belong to this session.");
+		return { ...entry, source: bestiaryEntry.source, monsterName: bestiaryEntry.name, npcId: npc.id, name: entry.name || getCharacterDisplayName(npc), [TYPED_BESTIARY_SOURCE]: true };
+	});
+}
+
 function applyEncounterCreate(context) {
 	const request = getEncounterCreateRequest(context);
 	if (!request) return null;
 	const normalized = normalizeEncounterFromAi(
-		request.data,
+		context.state.typedPlan
+			? { ...request.data, monsters: resolveTypedEncounterParticipants(context, request.data.monsters) }
+			: request.data,
 		context.bestiaryIndex,
 		request.fallbackName,
 	);
@@ -2222,6 +2326,7 @@ function getMonsterMatchingPredicates() {
 }
 
 const ENCOUNTER_COMPOSITION_META_KEYS = new Set([
+	"npcClientId",
 	"id",
 	"instanceId",
 	"monsterName",
@@ -2257,13 +2362,14 @@ function reconcileEncounterMonsters(
 	requestedMonsters,
 	existingMonsters,
 	bestiaryIndex,
-	{ allowEncounterCreatureEditing = false } = {},
+	{ allowEncounterCreatureEditing = false, requireInstanceId = false } = {},
 ) {
 	const existingList = Array.isArray(existingMonsters) ? existingMonsters : [];
 	const usedExistingIndices = new Set();
 	const matchedByRequestIndex = new Array(requestedMonsters.length).fill(null);
 
-	for (const predicate of getMonsterMatchingPredicates()) {
+	const predicates = getMonsterMatchingPredicates();
+	for (const predicate of requireInstanceId ? predicates.slice(0, 1) : predicates) {
 		for (let reqIndex = 0; reqIndex < requestedMonsters.length; reqIndex += 1) {
 			if (matchedByRequestIndex[reqIndex]) continue;
 			const entry = requestedMonsters[reqIndex];
@@ -2316,12 +2422,15 @@ function applyEncounterUpdate(context) {
 	context.existing.name = nextName;
 	if (Array.isArray(patch.monsters)) {
 		context.existing.monsters = reconcileEncounterMonsters(
-			patch.monsters,
+			context.state.typedPlan
+				? resolveTypedEncounterParticipants(context, patch.monsters, context.existing.monsters || [])
+				: patch.monsters,
 			context.existing.monsters,
 			context.bestiaryIndex,
 			{
 				allowEncounterCreatureEditing:
 					context.state.permissions.allowEncounterCreatureEditing !== false,
+				requireInstanceId: context.state.typedPlan,
 			},
 		);
 	}
@@ -2366,7 +2475,7 @@ function canApplyEncounterCreatureOperation(state, operation) {
 		);
 		return false;
 	}
-	if (!asText(state.encounterId)) {
+	if (!asText((state.typedPlan && operation.encounterId) || state.encounterId)) {
 		state.warnings.push(
 			`Skipped encounter creature ${operation.op}; no encounter target.`,
 		);
@@ -2455,11 +2564,11 @@ function buildEditedEncounterCreature(monster, patch) {
 	return editedMonster;
 }
 
-function replaceEncounterCreatureTargets(monsters, targetId, patch) {
+function replaceEncounterCreatureTargets(monsters, targetId, patch, requireInstanceId = false) {
 	const hasInstanceMatch = monsters.some((monster) =>
 		isEncounterCreatureTarget(monster, targetId),
 	);
-	const isMatch = hasInstanceMatch
+	const isMatch = requireInstanceId || hasInstanceMatch
 		? isEncounterCreatureTarget
 		: isEncounterCreatureIdFallbackTarget;
 	let saved = null;
@@ -2475,7 +2584,7 @@ function replaceEncounterCreatureTargets(monsters, targetId, patch) {
 
 function applyEncounterCreatureUpdate(state, operation) {
 	const encounters = getSessionEncounters(state.sessionData);
-	const encounter = findEncounterById(encounters, asText(state.encounterId));
+	const encounter = findEncounterById(encounters, asText((state.typedPlan && operation.encounterId) || state.encounterId));
 	const targetId = getEncounterCreatureTargetId(operation);
 	const patch = getEncounterCreaturePatch(operation);
 	if (!encounter || !targetId || Object.keys(patch).length === 0) return null;
@@ -2484,6 +2593,7 @@ function applyEncounterCreatureUpdate(state, operation) {
 		monsters,
 		targetId,
 		patch,
+		state.typedPlan,
 	);
 	if (!replacement.saved) return null;
 	encounter.monsters = replacement.nextMonsters;
@@ -2641,10 +2751,47 @@ function buildCreatedSessionNotes(rawNotes, options) {
 	return notes;
 }
 
+function buildCreatedSessionContent(data, options) {
+	return {
+		notes: buildCreatedSessionNotes(data.notes, options),
+		scenes: [],
+		npcs: [],
+		locations: [],
+		encounters: [],
+		...(hasOwn(data, "result_text")
+			? { result_text: String(data.result_text ?? "") }
+			: {}),
+	};
+}
+
+function registerCreatedSession(state, operation, fileName, session) {
+	state.sessionFile = fileName;
+	state.sessionData = session;
+	state.createdSessionFile = fileName;
+	state.defaultEntityScope = "session";
+	if (operation.clientId) {
+		state.clientIdMap.set(asText(operation.clientId), {
+			entity: "session",
+			scope: "session",
+			id: session.id,
+			fileName,
+		});
+	}
+	return { type: "session", fileName, saved: session };
+}
+
 async function applySessionCreate(state, operation, options) {
 	if (!state.campaignSlug || state.campaignSlug === "bestiary") {
 		state.warnings.push("Skipped session create; no campaign target.");
 		return null;
+	}
+	if (state.typedPlan) {
+		const data = operationData(operation);
+		const { fileName, ...session } = await typedSessionCommands.create({
+			campaignSlug: state.campaignSlug,
+			payload: { name: data.name, data: buildCreatedSessionContent(data, options) },
+		});
+		return registerCreatedSession(state, operation, fileName, session);
 	}
 	const existingSessions = await storage
 		.listSessions(state.campaignSlug)
@@ -2659,33 +2806,12 @@ async function applySessionCreate(state, operation, options) {
 		new Date().toISOString().slice(0, 10);
 	const session = storage.makeDefaultSessionData(name);
 	session.order = maxOrder + 1;
-	session.data = {
-		notes: buildCreatedSessionNotes(data.notes, options),
-		scenes: [],
-		npcs: [],
-		locations: [],
-		encounters: [],
-		...(hasOwn(data, "result_text")
-			? { result_text: String(data.result_text ?? "") }
-			: {}),
-	};
+	session.data = buildCreatedSessionContent(data, options);
 	const fileName = await storage.ensureUniqueSessionFile(
 		state.campaignSlug,
 		session.name,
 	);
-	state.sessionFile = fileName;
-	state.sessionData = session;
-	state.createdSessionFile = fileName;
-	state.defaultEntityScope = "session";
-	if (operation.clientId) {
-		state.clientIdMap.set(asText(operation.clientId), {
-			entity: "session",
-			scope: "session",
-			id: session.id,
-			fileName,
-		});
-	}
-	return { type: "session", fileName, saved: session };
+	return registerCreatedSession(state, operation, fileName, session);
 }
 
 function applySessionUpdate(state, operation) {
@@ -2711,6 +2837,27 @@ function applySessionUpdate(state, operation) {
 		}
 	}
 	return changed ? { type: "session", saved: state.sessionData } : null;
+}
+
+async function applyTypedSessionUpdate(state, operation) {
+	if (!state.sessionData) return null;
+	const patch = operationPatch(operation);
+	if (!hasOwn(patch, "name")) return applySessionUpdate(state, operation);
+	const name = storage.sanitizeName(patch.name);
+	if (!name) throw invalidAiPlan("A session name is required.");
+	if (name === state.sessionData.name) return applySessionUpdate(state, operation);
+	const data = { ...state.sessionData.data };
+	if (hasOwn(patch, "result_text")) data.result_text = patch.result_text;
+	const { fileName, ...session } = await typedSessionCommands.update({
+		campaignSlug: state.campaignSlug,
+		fileName: state.sessionFile,
+		patch: { name, data },
+	});
+	state.sessionFile = fileName;
+	state.sessionData = session;
+	state.renamedSessionFile = fileName;
+	if (state.createdSessionFile) state.createdSessionFile = fileName;
+	return { type: "session", saved: session };
 }
 
 function hasMonstersWithoutIds(monsters) {
@@ -2757,8 +2904,15 @@ function markChangedMonster(state, monster) {
 	state.hasChanges = true;
 }
 
+function resolveMonsterMutationIndex(state, operation) {
+	if (!state.typedPlan) return findMonsterOperationIndex(state.monsters, operation);
+	const index = findMonsterIndexById(state.monsters, asText(operation.id));
+	if (index < 0) throw invalidAiPlan("The custom monster ID was not found.");
+	return index;
+}
+
 function applyMonsterDelete(state, operation) {
-	const index = findMonsterOperationIndex(state.monsters, operation);
+	const index = resolveMonsterMutationIndex(state, operation);
 	if (index < 0) return;
 	state.monsters.splice(index, 1);
 	state.hasChanges = true;
@@ -2774,6 +2928,9 @@ function applyMonsterCreate(state, operation) {
 	const normalized = normalizeCustomMonster(data);
 	if (!normalized) return;
 	const nameKey = getMonsterNameKey(normalized);
+	if (state.typedPlan && findMonsterIndexByName(state.monsters, nameKey) !== -1) {
+		throw invalidAiPlan("A custom monster with this name already exists.");
+	}
 	state.monsters = state.monsters.filter(
 		(monster) => getMonsterNameKey(monster) !== nameKey,
 	);
@@ -2782,7 +2939,7 @@ function applyMonsterCreate(state, operation) {
 }
 
 function applyMonsterUpdate(state, operation) {
-	const index = findMonsterOperationIndex(state.monsters, operation);
+	const index = resolveMonsterMutationIndex(state, operation);
 	if (index < 0) return;
 	const existing = state.monsters[index];
 	const patch = operationPatch(operation);
@@ -2793,6 +2950,10 @@ function applyMonsterUpdate(state, operation) {
 		name: patch.name || existing.name,
 	});
 	if (!normalized) return;
+	if (state.typedPlan && state.monsters.some((monster, position) =>
+		position !== index && getMonsterNameKey(monster) === getMonsterNameKey(normalized))) {
+		throw invalidAiPlan("A custom monster with this name already exists.");
+	}
 	state.monsters[index] = normalized;
 	markChangedMonster(state, normalized);
 }
@@ -2809,12 +2970,13 @@ function applyMonsterOperation(state, operation) {
 	MONSTER_OPERATION_HANDLERS.get(operationName)?.(state, operation);
 }
 
-async function applyMonsterOperations(operations) {
+async function applyMonsterOperations(operations, typedPlan) {
 	const before = await readMaterializedCustomMonsters();
 	const state = {
 		monsters: [...before],
 		changedMonsters: [],
 		hasChanges: false,
+		typedPlan,
 	};
 	for (const operation of operations) applyMonsterOperation(state, operation);
 	const after = await storage.writeCustomBestiaryMonsters(state.monsters);
@@ -2953,7 +3115,7 @@ async function dispatchSessionOperation(state, operation, options) {
 		op === "create"
 			? await applySessionCreate(state, operation, options)
 			: op === "update"
-				? applySessionUpdate(state, operation)
+				? await (state.typedPlan ? applyTypedSessionUpdate(state, operation) : applySessionUpdate(state, operation))
 				: null;
 	return operationOutcome(result, false, true);
 }
@@ -3052,6 +3214,7 @@ async function persistChangedCampaignMeta(state, changes) {
 async function persistChangedSession(state, changes, sessionFile) {
 	const effectiveFile = asText(state.sessionFile || sessionFile);
 	if (changes.sessionDataChanged && state.sessionData && effectiveFile) {
+		if (state.typedPlan) return typedSessionRepository.write(state.campaignSlug, effectiveFile, state.sessionData);
 		await storage.writeJson(
 			storage.sessionPath(state.campaignSlug, effectiveFile),
 			state.sessionData,
@@ -3098,6 +3261,9 @@ async function applyAndPersistRegularOperations(
 	try {
 		for (const operation of operations) {
 			const outcome = await dispatchAiOperation(state, operation, options);
+			if (state.typedPlan && !outcome.applied && !isMonsterOperation(operation)) {
+				throw invalidAiPlan(`Could not apply ${operation.op} to ${operation.entity}.`);
+			}
 			mergeOperationOutcome(changes, outcome);
 		}
 		mergeOperationOutcome(changes, applyPendingEncounterLinks(state));
@@ -3129,6 +3295,7 @@ async function applyAiOperations({
 	entityScope,
 	simplifiedNotes = false,
 	permissions = {},
+	typedPlan = false,
 }) {
 	const operations = getAiOperations(payload);
 	const targets = await loadAiOperationTargets(campaignSlug, sessionFile);
@@ -3141,7 +3308,8 @@ async function applyAiOperations({
 		permissions,
 		...targets,
 	});
-	const normalizerOptions = { simplifiedNotes };
+	state.typedPlan = typedPlan;
+	const normalizerOptions = { simplifiedNotes, ...(state.typedPlan ? { typedPlan: true } : {}) };
 	const changes = {
 		hasAppliedChanges: false,
 		campaignMetaChanged: false,
@@ -3151,7 +3319,7 @@ async function applyAiOperations({
 	let customBestiaryChange = null;
 
 	if (monsterOperations.length > 0) {
-		customBestiaryChange = await applyMonsterOperations(monsterOperations);
+		customBestiaryChange = await applyMonsterOperations(monsterOperations, state.typedPlan);
 	}
 
 	const persistedResource = await applyAndPersistRegularOperations(
@@ -3173,6 +3341,7 @@ async function applyAiOperations({
 		customBestiaryChange,
 		changedMonsters: customBestiaryChange?.changedMonsters || [],
 		createdSessionFile: state.createdSessionFile || null,
+		...(state.renamedSessionFile ? { renamedSessionFile: state.renamedSessionFile } : {}),
 	};
 }
 

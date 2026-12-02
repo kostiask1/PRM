@@ -17,6 +17,7 @@ const {
 const {
 	buildCustomMonsterChangeResources,
 	restoreAiResponseSnapshot,
+	rejectSavedChatPlan,
 } = require("../../../aiResponseHistoryService");
 const { applyAiOperations } = require("../../../aiPatchService");
 const {
@@ -109,6 +110,7 @@ const aiChatCommands = createAiChatCommands({
 	historyWriter: aiHistoryWriter,
 	applyAiOperations,
 	restoreAiResponseSnapshot,
+	rejectSavedChatPlan,
 	buildCustomMonsterChangeResources,
 	filterSessionDataForAiContext,
 	fillCurrentTargetIds,

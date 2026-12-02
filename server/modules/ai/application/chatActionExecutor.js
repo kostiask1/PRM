@@ -924,6 +924,21 @@ function buildGeneratedOperationPayload({
 	return payload;
 }
 
+function addExplicitEncounterSceneLinks(operations) {
+	return operations.flatMap((operation) => {
+		if (operation.op !== "create" || operation.entity !== "encounter") return [operation];
+		const { sceneId, sceneClientId } = operation.data || {};
+		if (!sceneId && !sceneClientId) return [operation];
+		return [operation, {
+			op: "update",
+			entity: "scene",
+			scope: "session",
+			...(sceneId ? { id: sceneId } : { targetClientId: sceneClientId }),
+			patch: { encounterClientId: operation.clientId },
+		}];
+	});
+}
+
 const FULL_PERMISSIONS = Object.freeze({
 	allowCharacters: true,
 	allowNpcs: true,
@@ -945,6 +960,7 @@ async function prepareChatActionCards(
 		fillCurrentTargetIds,
 		applyMentionsToGeneratedContent,
 		validateAiGeneratedContent,
+		restoreAiResponseSnapshot,
 		createId = storage.createId,
 	},
 	{
@@ -959,6 +975,7 @@ async function prepareChatActionCards(
 		autoApply = false,
 		mutationPermission = "diff_only",
 		mentionCandidateNames = [],
+		signal,
 	},
 ) {
 	const actionCards = [];
@@ -976,9 +993,10 @@ async function prepareChatActionCards(
 		}
 
 		const createsNewSession = hasCreateSessionOperation(raw.operations);
-		let effectiveSessionFileName = createsNewSession ? "" : asText(sessionFileName);
-		const effectiveEncounterId = createsNewSession ? null : encounterId;
-		const effectiveSceneId = createsNewSession ? null : sceneId;
+		let effectiveSessionFileName = createsNewSession ? "" : asText((raw.typedPlan && raw.targetSessionFileName) || sessionFileName);
+		const differentSession = effectiveSessionFileName !== asText(sessionFileName);
+		const effectiveEncounterId = createsNewSession || differentSession ? null : encounterId;
+		const effectiveSceneId = createsNewSession || differentSession ? null : sceneId;
 
 		if (
 			!createsNewSession &&
@@ -986,6 +1004,10 @@ async function prepareChatActionCards(
 			campaignSlug !== "bestiary" &&
 			operationsRequireSession(raw.operations)
 		) {
+			if (raw.typedPlan) {
+				warnings.push(isUkrainianLanguage(language) ? "Вкажіть сесію для цієї зміни." : "Select a session for this change.");
+				continue;
+			}
 			if (!cachedSessions) {
 				cachedSessions =
 					typeof storage.listSessions === "function"
@@ -1018,7 +1040,8 @@ async function prepareChatActionCards(
 			typeof storage.readSession === "function"
 				? await storage.readSession(campaignSlug, effectiveSessionFileName).catch(() => null)
 				: null;
-		const normalizedOperations = normalizeActionOperationsForExecution(raw.operations, {
+		const plannedOperations = raw.typedPlan ? addExplicitEncounterSceneLinks(raw.operations) : raw.operations;
+		const normalizedOperations = normalizeActionOperationsForExecution(plannedOperations, {
 			sessionData: targetSessionData,
 			sceneId: effectiveSceneId,
 			language,
@@ -1032,6 +1055,7 @@ async function prepareChatActionCards(
 			fillCurrentTargetIds,
 			applyMentionsToGeneratedContent,
 		});
+		if (raw.typedPlan) generatedPayload.chatPlanVersion = 1;
 		const validation = validateAiGeneratedContent(generatedPayload, {
 			type: "campaign",
 			requireExplicitEntityScope: false,
@@ -1058,8 +1082,9 @@ async function prepareChatActionCards(
 			campaignSlug === "bestiary"
 				? { meta: { slug: "bestiary", name: "Bestiary" }, sessions: [], entities: {}, aiResponses: [] }
 				: await storage.exportCampaignBundle(campaignSlug);
-		const applied = await applyAiOperations({
+		const executeOperations = () => applyAiOperations({
 			payload: generatedPayload,
+			...(raw.typedPlan ? { typedPlan: true } : {}),
 			campaignSlug,
 			sessionFile: effectiveSessionFileName || null,
 			encounterId: effectiveEncounterId ?? null,
@@ -1072,8 +1097,26 @@ async function prepareChatActionCards(
 			simplifiedNotes: Boolean(simplifiedNotes),
 			permissions: FULL_PERMISSIONS,
 		});
+		const shouldAutoApply =
+			(Boolean(autoApply) || mutationPermission === "direct_mutation") &&
+			!isDestructiveOperationList(generatedPayload.operations);
+		let previewBundle;
+		const applied = raw.typedPlan
+			? await storage.withCampaignPreview(campaignSlug, async () => {
+					signal?.throwIfAborted();
+					const result = await executeOperations();
+					signal?.throwIfAborted();
+					previewBundle = campaignSlug === "bestiary" ? beforeApplyBundle : await storage.exportCampaignBundle(campaignSlug);
+					return result;
+				})
+			: await executeOperations();
+		if (previewBundle && applied.warnings?.length) {
+			warnings.push(...applied.warnings);
+			continue;
+		}
+		if (raw.typedPlan) signal?.throwIfAborted();
 		const resolvedSessionFileName = asText(
-			applied.createdSessionFile || effectiveSessionFileName,
+			applied.renamedSessionFile || applied.createdSessionFile || effectiveSessionFileName,
 		);
 		const cardResponsePath = buildActionHistoryPath(
 			campaignSlug,
@@ -1086,9 +1129,6 @@ async function prepareChatActionCards(
 					applied.customBestiaryChange.after,
 				)
 			: [];
-		const shouldAutoApply =
-			(Boolean(autoApply) || mutationPermission === "direct_mutation") &&
-			!isDestructiveOperationList(generatedPayload.operations);
 		const historyContext = buildActionHistoryContext({
 			payload: generatedPayload,
 			responsePath: cardResponsePath,
@@ -1100,7 +1140,7 @@ async function prepareChatActionCards(
 			historyWriter,
 		});
 
-		const aiResponse = shouldAutoApply
+		let aiResponse = shouldAutoApply && !raw.typedPlan
 			? await historyWriter.saveParsed({
 					beforeApplyBundle,
 					generatedContent: generatedPayload,
@@ -1115,6 +1155,7 @@ async function prepareChatActionCards(
 				})
 			: await historyWriter.saveDraftParsed({
 					beforeApplyBundle,
+					...(previewBundle ? { previewBundle } : {}),
 					generatedContent: generatedPayload,
 					path: cardResponsePath,
 					type: "chat-action",
@@ -1139,6 +1180,12 @@ async function prepareChatActionCards(
 			}
 			continue;
 		}
+		let updated = applied.updated;
+		if (raw.typedPlan && shouldAutoApply) {
+			const restored = await restoreAiResponseSnapshot(aiResponse, "after");
+			aiResponse = restored.response;
+			updated = restored.updated;
+		}
 
 		const cardSessionFileName =
 			createsNewSession && !shouldAutoApply ? "" : resolvedSessionFileName;
@@ -1157,6 +1204,7 @@ async function prepareChatActionCards(
 			diffSnippet: preview.diffSnippet,
 			diffResources: resources,
 			operations: generatedPayload.operations,
+			...(raw.typedPlan ? { chatPlanVersion: 1 } : {}),
 			...(aiResponse?.id ? { aiResponseId: String(aiResponse.id) } : {}),
 			...(shouldAutoApply ? { appliedAt: Date.now() } : {}),
 		};
@@ -1164,7 +1212,7 @@ async function prepareChatActionCards(
 		actionCards.push(card);
 		if (shouldAutoApply) {
 			appliedActionIds.push(cardId);
-			if (applied.updated) lastUpdated = applied.updated;
+			if (updated) lastUpdated = updated;
 			for (const t of extractChangedEntityTypes(resources)) {
 				changedEntityTypesSet.add(t);
 			}
@@ -1205,7 +1253,7 @@ async function applyChatActionCard(
 	},
 ) {
 	if (
-		useDraftSnapshot &&
+		(useDraftSnapshot || actionCard?.chatPlanVersion === 1) &&
 		actionCard?.aiResponseId &&
 		typeof restoreAiResponseSnapshot === "function"
 	) {
@@ -1223,7 +1271,7 @@ async function applyChatActionCard(
 			const nextCard = {
 				...actionCard,
 				status: "applied",
-				appliedAt: Date.now(),
+				appliedAt: Date.parse(restored?.response?.appliedAt) || Date.now(),
 				...(entry?.path?.session
 					? { targetSessionFileName: String(entry.path.session) }
 					: {}),
@@ -1240,6 +1288,11 @@ async function applyChatActionCard(
 				changedEntityTypes: extractChangedEntityTypes(resources),
 			};
 		}
+	}
+	if (actionCard?.chatPlanVersion === 1) {
+		const error = new Error("The saved AI plan is unavailable.");
+		error.status = 409;
+		throw error;
 	}
 
 	if (!Array.isArray(actionCard?.operations) || actionCard.operations.length === 0) {

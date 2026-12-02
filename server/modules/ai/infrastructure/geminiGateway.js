@@ -124,7 +124,35 @@ function createGeminiGateway({
 		return { data: image.data, mimeType: image.mimeType, text: parts.map((part) => part.text || "").filter(Boolean).join("\n") };
 	}
 
-	return { generateText, generateTextStream, generateImage };
+	async function generateChatToolTurn({ modelName, systemInstruction, declarations, contents, signal, stream = false }) {
+		signal?.throwIfAborted();
+		const model = getClient().getGenerativeModel({
+			model: modelName,
+			systemInstruction,
+			tools: [{ functionDeclarations: declarations }],
+		});
+		const result = stream
+			? await model.generateContentStream({ contents }, { signal })
+			: await model.generateContent({ contents }, { signal });
+		const parts = [];
+		if (stream) {
+			void result.response.catch(() => {});
+			for await (const chunk of result.stream) {
+				signal?.throwIfAborted();
+				// Retain provider metadata, including signatures on function calls.
+				parts.push(...(chunk.candidates?.[0]?.content?.parts || []));
+			}
+		}
+		const response = await result.response;
+		signal?.throwIfAborted();
+		const candidate = response.candidates?.[0];
+		if (!candidate?.content || (candidate.finishReason && candidate.finishReason !== "STOP")) {
+			throw new Error("Gemini did not finish the tool turn.");
+		}
+		return parts.length ? { ...candidate.content, parts } : candidate.content;
+	}
+
+	return { generateText, generateTextStream, generateImage, generateChatToolTurn };
 }
 
 const geminiGateway = createGeminiGateway();

@@ -42,6 +42,7 @@ interface AiOperationBase extends AiOperationTarget {
 	entity: AiOperationEntity;
 	scope?: AiEntityScope;
 	clientId?: string;
+	sessionClientId?: string;
 }
 
 export type AiCreateOperation = AiOperationBase &
@@ -54,7 +55,7 @@ export type AiUpdateOperation = AiOperationBase &
 	(
 		| { op: "update"; patch: AiDataObject; data?: AiDataObject }
 		| { op: "update"; data: AiDataObject; patch?: AiDataObject }
-	);
+	) & { encounterId?: AiTargetId };
 
 export interface AiDeleteOperation extends AiOperationBase {
 	op: "delete";
@@ -71,6 +72,7 @@ export interface AiUpdateNoteOperation extends AiOperationBase {
 	noteId: string;
 	note?: string | AiDataObject;
 	data?: AiDataObject;
+	patch?: AiDataObject;
 }
 
 export interface AiDeleteNoteOperation extends AiOperationBase {
@@ -95,6 +97,7 @@ export type AiOperation =
 
 export interface AiGeneratedContent {
 	version: 2;
+	chatPlanVersion?: 1;
 	operations: AiOperation[];
 }
 

@@ -22,6 +22,15 @@ const COMMAND_INSTRUCTIONS = Object.freeze({
 	image: "@image: Craft ONE vivid, ready-to-use English image-generation prompt (suitable for Imagen / Gemini Image / Midjourney) based on the referenced [Entity], scene, creature, or user request. Include subject details, pose/composition, environment, lighting, mood, and any IMAGE BASE STYLE PROMPT if provided. Present the prompt cleanly inside a fenced text block or concise paragraph in reply, and return \"actions\": [].",
 });
 
+const TOOL_COMMAND_INSTRUCTIONS = Object.freeze({
+	session: "@session: Propose a new session and use its result reference for related NPCs, locations, scenes, fights and notes.",
+	encounter: "@encounter: Balance the fight against the party levels and use exact Bestiary names with one entry per participant. Link a new encounter to a scene in the same plan.",
+	bestiary: "@bestiary: Use the structured monster tools. Use 5eTools combat and spell tags in the stat block text.",
+	rules: "@rules: Explain the requested D&D rules with examples and relevant edge cases. Use a write tool if the user asks to save a note.",
+	dice: "@dice: Explain the provided server dice results in context and retain the rolled values exactly. Use a write tool if the user asks to save a note.",
+	image: "@image: Write one ready-to-use English image prompt with subject, composition, environment, lighting and mood. Include the supplied image style where applicable.",
+});
+
 function isUkrainianLanguage(language) {
 	return String(language ?? "uk").trim().toLowerCase().startsWith("uk");
 }
@@ -437,6 +446,7 @@ async function buildChatWorkspaceContext(
  * Builds the system instruction guiding the conversational D&D assistant JSON contract.
  */
 function buildChatSystemInstruction({
+	useTools = false,
 	responseLanguage = "uk",
 	responseTone = "narrative",
 	rulesEdition = "5.5e",
@@ -461,7 +471,7 @@ function buildChatSystemInstruction({
 			? `Prioritize exact ${editionLabel} mechanics, DCs, action economy, and official terminology.`
 			: TONE_GUIDANCE[responseTone] || TONE_GUIDANCE.narrative;
 	const commandHints = commands
-		.map((cmd) => COMMAND_INSTRUCTIONS[cmd])
+		.map((cmd) => (useTools && TOOL_COMMAND_INSTRUCTIONS[cmd]) || COMMAND_INSTRUCTIONS[cmd])
 		.filter(Boolean);
 
 	const parts = [
@@ -474,6 +484,13 @@ function buildChatSystemInstruction({
 		commands.includes("image") && imageBasePrompt
 			? `Image style base prompt to incorporate: ${imageBasePrompt}`
 			: "",
+		useTools ? [
+			"Use the declared tools for workspace reads and changes. A change tool stages one command. Group all dependent commands in the same turn, in dependency order. Use a unique clientId for a new record and targetClientId for a later command that targets it.",
+			"For a new session, create it with a clientId and use that as sessionClientId on its scenes, NPCs and encounters. For a linked fight, create the scene first with a clientId, then create the encounter with its own clientId and set data.sceneClientId to the scene reference. For an existing scene use data.sceneId. For an NPC combatant provide npcClientId or npcId, monsterName for the exact Bestiary stat block, and source if applicable.",
+			"Use exact IDs as strings. For NPCs and locations, set campaign or session scope explicitly. Existing encounter creatures use their instance IDs. Retained participants keep their instance IDs.",
+			"To target an existing session from campaign view, select it with select_plan_session before proposing the changes.",
+			"Use [Name]{display label} where the displayed form differs from the canonical entity name. Once tools are finished, respond in Markdown. Describe proposed changes as proposals. The application creates the cards and reports their actual status.",
+		].join("\n") : [
 		`OUTPUT FORMAT — Return ONE raw JSON object only (no Markdown fences around the outer JSON). Always output JSON keys in this exact order: ${needsTitle ? '"chatTitle", then ' : ""}"reply", then "actions":
 {
   ${needsTitle ? '"chatTitle": "3-6 word summary title in ' + langLabel + '",\n  ' : ""}"reply": "Helpful Markdown response for the DM. Reference existing campaign/session entities using [Exact Name].",
@@ -528,6 +545,7 @@ RULES FOR OPERATIONS:
 		workspaceViewType === "encounter"
 			? `ENCOUNTER VIEW REMINDER: Stat-block edits or translations for existing creatures in currentEncounter.monsters MUST use { "op": "update", "entity": "encounter-creature", "id": "<exact instanceId>", "patch": { ...changed fields only... } } (one op per creature). Use { "op": "update", "entity": "encounter" } only when adding/removing creatures or renaming the encounter (keeping exact "instanceId" on remaining creatures).`
 			: "",
+		].filter(Boolean).join("\n\n"),
 	];
 
 	if (commandHints.length > 0) {

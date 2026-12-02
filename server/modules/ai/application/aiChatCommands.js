@@ -1,6 +1,7 @@
 const fs = require("fs/promises");
 const path = require("path");
 const crypto = require("crypto");
+const { runChatToolTurn } = require("./chatToolTurn");
 const {
 	parseChatCommands,
 	extractMentionedEntityNames,
@@ -224,6 +225,33 @@ function replaceActionCardInMessages(messages, location, nextCard) {
 	});
 }
 
+async function projectSavedPlanCardStates(storage, campaignSlug, chat) {
+	const hasSavedPlans = chat.messages.some(({ actionCards }) =>
+		actionCards?.some((card) => card.chatPlanVersion === 1 && card.aiResponseId));
+	if (!hasSavedPlans) return chat;
+	const entries = new Map((await storage.readAiResponses(campaignSlug)).map((entry) => [entry.id, entry]));
+	const messages = chat.messages.map((message) => {
+		if (!message.actionCards?.length) return message;
+		const actionCards = message.actionCards.map((card) => {
+			if (card.chatPlanVersion !== 1) return card;
+			const entry = entries.get(card.aiResponseId);
+			if (!entry) return card;
+			if (entry.retryPayload?.rejected) return { ...card, status: "rejected", appliedAt: null };
+			if (entry.applyState === "applied") {
+				return {
+					...card,
+					status: "applied",
+					appliedAt: Date.parse(entry.appliedAt) || card.appliedAt,
+					...(entry.path?.session ? { targetSessionFileName: entry.path.session } : {}),
+				};
+			}
+			return { ...card, status: entry.applyState === "undone" ? "undone" : "pending", appliedAt: null };
+		});
+		return { ...message, actionCards };
+	});
+	return { ...chat, messages };
+}
+
 function buildUserMessageAttachments(attachedImages, attachedFiles) {
 	const items = [];
 	for (const img of Array.isArray(attachedImages) ? attachedImages.slice(0, 4) : []) {
@@ -255,6 +283,7 @@ function createAiChatCommands({
 	historyWriter,
 	applyAiOperations,
 	restoreAiResponseSnapshot,
+	rejectSavedChatPlan,
 	buildCustomMonsterChangeResources,
 	filterSessionDataForAiContext,
 	fillCurrentTargetIds,
@@ -277,7 +306,7 @@ function createAiChatCommands({
 	async function getChat({ campaignSlug, chatId }) {
 		const chat = await chatRepository.get(campaignSlug, chatId);
 		if (!chat) throw createHttpError("AI chat not found.", 404);
-		return chat;
+		return projectSavedPlanCardStates(storage, campaignSlug, chat);
 	}
 
 	async function createChat({ campaignSlug, payload = {} }) {
@@ -534,7 +563,9 @@ function createAiChatCommands({
 		const imageBasePrompt = asText(
 			settings?.campaignImagePromptBasePrompts?.[campaignSlug] || settings?.imagePromptBasePrompt,
 		);
+		const useTools = typeof geminiGateway.generateChatToolTurn === "function";
 		const systemInstruction = buildChatSystemInstruction({
+			useTools,
 			responseLanguage,
 			responseTone: effectiveSettings.responseTone,
 			rulesEdition: effectiveSettings.rulesEdition,
@@ -567,7 +598,24 @@ function createAiChatCommands({
 		onStreamEvent?.({ type: "status", phase: "thinking" });
 
 		let rawAiText = "";
-		if (
+		let parsed;
+		if (useTools) {
+			parsed = await runChatToolTurn({
+				gateway: geminiGateway, modelName: selectedModel, systemInstruction,
+				userPrompt, attachmentParts, workspace: contextPayload, bestiaryOnly: campaignSlug === "bestiary",
+				signal, onStreamEvent, language: responseLanguage,
+				async readSelectedSession(fileName) {
+					if (effectiveSettings.includeCurrentScene === false) return undefined;
+					const session = await storage.readSession(campaignSlug, fileName);
+					const data = filterSessionDataForAiContext(session.data || {});
+					if (Array.isArray(effectiveSettings.selectedSceneIds)) {
+						const ids = new Set(effectiveSettings.selectedSceneIds.map(String));
+						data.scenes = (data.scenes || []).filter((scene) => ids.has(String(scene.id)));
+					}
+					return { fileName, name: session.name, data };
+				},
+			});
+		} else if (
 			typeof onStreamEvent === "function" &&
 			typeof geminiGateway.generateTextStream === "function"
 		) {
@@ -606,11 +654,12 @@ function createAiChatCommands({
 			});
 		}
 
-		const parsed = parseAssistantJsonOutput({
+		parsed ??= parseAssistantJsonOutput({
 			rawText: rawAiText,
 			extractFirstJsonObject,
 			normalizeEscapedNewLines,
 		});
+		if (useTools) signal?.throwIfAborted();
 
 		if (parsed.actions.length > 0) {
 			onStreamEvent?.({ type: "status", phase: "preparing_actions" });
@@ -630,6 +679,7 @@ function createAiChatCommands({
 				fillCurrentTargetIds,
 				applyMentionsToGeneratedContent,
 				validateAiGeneratedContent,
+				restoreAiResponseSnapshot,
 			},
 			{
 				rawActions: parsed.actions,
@@ -643,6 +693,7 @@ function createAiChatCommands({
 				autoApply: effectiveAutoApply,
 				mutationPermission: effectiveSettings.mutationPermission,
 				mentionCandidateNames: allMentionCandidates,
+				signal,
 			},
 		);
 
@@ -837,7 +888,10 @@ function createAiChatCommands({
 		const chat = await getChat({ campaignSlug, chatId });
 		const location = findActionCardLocation(chat.messages, actionId);
 		if (!location) throw createHttpError("Action card not found.", 404);
-		if (location.card.status === "applied") {
+		if (location.card.chatPlanVersion === 1 && location.card.status === "rejected") {
+			throw createHttpError("This AI plan was rejected.", 409, "AI_PLAN_CONFLICT");
+		}
+		if (location.card.status === "applied" && location.card.chatPlanVersion !== 1) {
 			return {
 				chat,
 				actionCard: location.card,
@@ -901,7 +955,8 @@ function createAiChatCommands({
 		const chat = await getChat({ campaignSlug, chatId });
 		const location = findActionCardLocation(chat.messages, actionId);
 		if (!location) throw createHttpError("Action card not found.", 404);
-		if (location.card.status !== "applied") {
+		if (location.card.status !== "applied" &&
+			!(location.card.chatPlanVersion === 1 && location.card.status === "undone")) {
 			throw createHttpError("Action card is not currently applied.", 400);
 		}
 
@@ -930,6 +985,9 @@ function createAiChatCommands({
 		if (!location) throw createHttpError("Action card not found.", 404);
 		if (location.card.status === "applied") {
 			throw createHttpError("Applied action card must be undone instead of rejected.", 400);
+		}
+		if (location.card.chatPlanVersion === 1 && location.card.aiResponseId) {
+			await rejectSavedChatPlan(campaignSlug, location.card.aiResponseId);
 		}
 
 		const nextCard = {

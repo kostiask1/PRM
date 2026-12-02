@@ -198,6 +198,7 @@ function normalizeActionCard(card, createId) {
 			? { diffResources: card.diffResources }
 			: {}),
 		...(Array.isArray(card.operations) ? { operations: card.operations } : {}),
+		...(card.chatPlanVersion === 1 ? { chatPlanVersion: 1 } : {}),
 		...(card.aiResponseId !== undefined && card.aiResponseId !== null
 			? { aiResponseId: String(card.aiResponseId) }
 			: {}),

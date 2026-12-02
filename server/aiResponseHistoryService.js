@@ -2,6 +2,7 @@ const fs = require("fs/promises");
 const path = require("path");
 
 const storage = require("./storage");
+const { createChatPlanJournal } = require("./modules/ai/infrastructure/chatPlanJournal");
 const { formatGeneratedContentForHistory } = require("./aiHistoryService");
 const {
 	buildAiChangeSummary,
@@ -393,11 +394,12 @@ async function buildParsedAiChanges(
 	beforeApplyBundle,
 	responsePath,
 	extraChangeResources = [],
+	previewBundle,
 ) {
 	const afterApplyBundle =
-		responsePath?.campaign === "bestiary"
+		previewBundle ?? (responsePath?.campaign === "bestiary"
 			? beforeApplyBundle
-			: await storage.exportCampaignBundle(responsePath.campaign);
+			: await storage.exportCampaignBundle(responsePath.campaign));
 	const changes = buildAiChangeSet(
 		beforeApplyBundle,
 		afterApplyBundle,
@@ -479,6 +481,7 @@ async function saveParsedAiResponse({
 
 async function saveDraftParsedAiResponse({
 	beforeApplyBundle,
+	previewBundle,
 	generatedContent,
 	path: responsePath,
 	type,
@@ -493,6 +496,7 @@ async function saveDraftParsedAiResponse({
 		beforeApplyBundle,
 		responsePath,
 		extraChangeResources,
+		previewBundle,
 	);
 
 	const response = await storage.addAiResponse(
@@ -511,8 +515,10 @@ async function saveDraftParsedAiResponse({
 		}),
 	);
 
-	for (const resource of changes.resources) {
-		await writeAiResourceSnapshot(resource, resource.before ?? null);
+	if (previewBundle === undefined) {
+		for (const resource of changes.resources) {
+			await writeAiResourceSnapshot(resource, resource.before ?? null);
+		}
 	}
 
 	return response;
@@ -686,6 +692,59 @@ async function writeAiResourceSnapshot(resource, snapshotValue) {
 	const campaignSlug = requireSnapshotCampaign(resource);
 	const command = getCampaignSnapshotCommand(resource.kind);
 	await command({ resource, campaignSlug, snapshotValue });
+}
+
+async function readPlanResource(resource) {
+	if (resource.kind === "custom-bestiary") return storage.readCustomBestiaryMonsters();
+	if (resource.kind === "custom-monster") {
+		const ids = getCustomMonsterSnapshotTargetIds(resource);
+		const names = getCustomMonsterSnapshotTargetNames(resource);
+		const monsters = await storage.readCustomBestiaryMonsters();
+		return monsters.find((monster) => isCustomMonsterSnapshotTarget(monster, ids, names)) ?? null;
+	}
+	const campaign = requireSnapshotCampaign(resource);
+	let file;
+	switch (resource.kind) {
+		case "campaign": file = storage.campaignMetaPath(campaign); break;
+		case "session": file = storage.sessionPath(campaign, getSnapshotSessionFileName(resource)); break;
+		case "entity": {
+			const { type, slug } = getSnapshotEntityTarget(resource);
+			file = path.join(storage.campaignDir(campaign), type, slug, "info.json");
+			if (!(await storage.exists(file))) return null;
+			return { ...await storage.readJson(file), slug };
+		}
+		default: throw new Error("Unknown AI plan resource type.");
+	}
+	return await storage.exists(file) ? storage.readJson(file) : null;
+}
+
+const chatPlanJournal = createChatPlanJournal({
+	root: path.join(storage.DATA_DIR, "_ai-plan-pending"),
+	storage,
+	readResource: readPlanResource,
+	writeResource: writeAiResourceSnapshot,
+	async isCommitted({ id, campaign, destination }) {
+		const entry = await storage.getAiResponse(campaign, id);
+		return entry?.applyState === getAiRestoreState(destination);
+	},
+});
+
+function recoverPendingChatPlans(onConflict) {
+	return chatPlanJournal.recoverAll(onConflict);
+}
+
+function rejectSavedChatPlan(campaignSlug, responseId) {
+	return chatPlanJournal.afterRecovery(responseId, async () => {
+		const entry = await storage.getAiResponse(campaignSlug, responseId);
+		if (entry?.applyState === "applied") {
+			throw createRestoreSelectionError("Applied action card must be undone instead of rejected.");
+		}
+		if (entry?.retryPayload?.chatPlanVersion === 1 && !entry.retryPayload.rejected) {
+			await storage.updateAiResponse(campaignSlug, entry.id, {
+				retryPayload: { ...entry.retryPayload, rejected: true },
+			});
+		}
+	});
 }
 
 function getUpdatedObjectTargetPath(entry) {
@@ -931,17 +990,32 @@ async function restoreAiResponseSnapshot(entry, snapshotKey, options = {}) {
 	const resources = getAiRestoreResources(entry);
 	const resourceIds = getSelectedAiResourceIds(options);
 	const selectedResources = selectAiRestoreResources(resources, resourceIds);
-	await writeSelectedAiResourceSnapshots(selectedResources, snapshotKey);
 	const campaignSlug = entry?.path?.campaign;
-	const appliedAt = new Date().toISOString();
-	const patch = createAiRestorePatch({
-		entry,
-		resources,
-		resourceIds,
-		snapshotKey,
-		appliedAt,
-	});
-	return persistAiRestoreResult(entry, campaignSlug, patch);
+	const commit = () => persistAiRestoreResult(entry, campaignSlug, createAiRestorePatch({
+		entry, resources, resourceIds, snapshotKey, appliedAt: new Date().toISOString(),
+	}));
+	if (entry?.retryPayload?.chatPlanVersion === 1) {
+		if (resourceIds) throw createRestoreSelectionError("This AI plan must be applied or undone as a group.");
+		return chatPlanJournal.execute({
+			id: entry.id,
+			campaign: campaignSlug,
+			destination: snapshotKey,
+			resources: selectedResources,
+			async prepare() {
+				const current = await storage.getAiResponse(campaignSlug, entry.id);
+				if (!current) throw createRestoreSelectionError("AI plan history entry no longer exists.");
+				if (current.retryPayload?.rejected) throw createRestoreSelectionError("This AI plan was rejected.");
+				if (snapshotKey === "before" && current.applyState === "draft") {
+					throw createRestoreSelectionError("Apply the AI plan before undoing it.");
+				}
+				if (current.applyState !== getAiRestoreState(snapshotKey)) return null;
+				return { response: current, responses: await storage.readAiResponses(campaignSlug), updated: await readUpdatedObjectForAiResponse(current) };
+			},
+			commit,
+		});
+	}
+	await writeSelectedAiResourceSnapshots(selectedResources, snapshotKey);
+	return commit();
 }
 
 module.exports = {
@@ -949,4 +1023,6 @@ module.exports = {
 	restoreAiResponseSnapshot,
 	saveParsedAiResponse,
 	saveDraftParsedAiResponse,
+	recoverPendingChatPlans,
+	rejectSavedChatPlan,
 };

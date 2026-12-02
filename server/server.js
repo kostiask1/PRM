@@ -77,6 +77,7 @@ app.use((err, _req, res, _next) => {
 
 storage
 	.ensureDir(storage.CAMPAIGNS_DIR)
+	.then(() => require("./aiResponseHistoryService").recoverPendingChatPlans((error) => console.error(error.message)))
 	.then(() => {
 		const server = http.createServer(app);
 		setupRealtime(server);

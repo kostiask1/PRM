@@ -1,6 +1,8 @@
 const fs = require("fs/promises");
 const path = require("path");
 const crypto = require("crypto");
+const { AsyncLocalStorage } = require("node:async_hooks");
+const os = require("node:os");
 const {
 	calculateDiceFormulaAverage,
 	stripMentionBrackets,
@@ -22,6 +24,7 @@ const BESTIARY_DIR = path.join(ROOT_DIR, "database", "bestiary");
 const BESTIARY_TOKENS_DIR = path.join(BESTIARY_DIR, "tokens");
 const CUSTOM_BESTIARY_SOURCE = "CUSTOM";
 const CUSTOM_BESTIARY_PATH = path.join(DATA_DIR, "custom-bestiary.json");
+const previewStorage = new AsyncLocalStorage();
 const BESTIARY_AI_RESPONSES_PATH = path.join(
 	DATA_DIR,
 	"_aiResponses-bestiary.json",
@@ -97,7 +100,31 @@ function sessionFileName(name) {
 }
 
 function campaignDir(slug) {
-	return path.join(CAMPAIGNS_DIR, path.basename(slug));
+	return path.join(previewStorage.getStore()?.campaigns || CAMPAIGNS_DIR, path.basename(slug));
+}
+
+function customBestiaryPath() {
+	return previewStorage.getStore()?.bestiary || CUSTOM_BESTIARY_PATH;
+}
+
+async function withCampaignPreview(slug, action) {
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), "prm-ai-preview-"));
+	const preview = {
+		campaigns: path.join(root, "campaigns"),
+		bestiary: path.join(root, "custom-bestiary.json"),
+	};
+	try {
+		if (slug !== "bestiary") {
+			await fs.cp(campaignDir(slug), path.join(preview.campaigns, path.basename(slug)), {
+				recursive: true,
+				dereference: true,
+			});
+		}
+		if (await exists(customBestiaryPath())) await fs.copyFile(customBestiaryPath(), preview.bestiary);
+		return await previewStorage.run(preview, action);
+	} finally {
+		await fs.rm(root, { recursive: true, force: true });
+	}
 }
 
 function campaignMetaPath(slug) {
@@ -416,8 +443,9 @@ function projectCustomBestiary(data) {
 }
 
 async function readCustomBestiary() {
-	if (!(await exists(CUSTOM_BESTIARY_PATH))) return { monster: [] };
-	const data = await readJson(CUSTOM_BESTIARY_PATH);
+	const file = customBestiaryPath();
+	if (!(await exists(file))) return { monster: [] };
+	const data = await readJson(file);
 	return projectCustomBestiary(data);
 }
 
@@ -543,7 +571,7 @@ async function writeCustomBestiaryMonsters(monsters) {
 		})
 		.filter((monster) => monster.name)
 		.sort((a, b) => String(a.name).localeCompare(String(b.name)));
-	await writeJson(CUSTOM_BESTIARY_PATH, {
+	await writeJson(customBestiaryPath(), {
 		_meta: {
 			sources: [
 				{
@@ -3279,6 +3307,7 @@ module.exports = {
 	campaignSlug,
 	sessionFileName,
 	campaignDir,
+	withCampaignPreview,
 	campaignAiResponsesPath,
 	aiResponsesPath,
 	campaignImagesDir,
