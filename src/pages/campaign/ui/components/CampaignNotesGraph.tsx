@@ -1,4 +1,5 @@
 import {
+	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
@@ -15,9 +16,13 @@ import { EntityModal } from "../../../../features/entity-link/index.js";
 import {
 	buildCampaignGraph,
 	normalizeGraphName,
+	type CampaignGraphEdge,
+	type CampaignGraphGroupingMode,
+	type CampaignGraphLayoutOptions,
 } from "../../graph.js";
 import {
 	DEFAULT_CAMPAIGN_GRAPH_FILTERS,
+	canCenterCampaignGraphNode,
 	canOpenCampaignGraphNode,
 	formatCampaignGraphSourceList,
 	getCampaignGraphConnectionPresentation,
@@ -30,7 +35,6 @@ import {
 	type CampaignGraphFilterId,
 	type CampaignGraphConnectionMode,
 } from "../../model/campaignGraphPresentation.ts";
-import type { CampaignGraphEdge } from "../../graph.js";
 import type {
 	CampaignGraphNoteSave,
 	CampaignPageCampaign,
@@ -144,17 +148,26 @@ export default function CampaignNotesGraph({
 	const [query, setQuery] = useState("");
 	const [connectionMode, setConnectionMode] =
 		useState<CampaignGraphConnectionMode>("direct");
+	const [groupingMode, setGroupingMode] =
+		useState<CampaignGraphGroupingMode>("default");
+	const [centerNodeId, setCenterNodeId] = useState<string | null>(null);
 	const [flowInstance, setFlowInstance] =
 		useState<ReactFlowInstance<CampaignFlowNode, CampaignFlowEdge> | null>(null);
 	const [flowNodes, setFlowNodes, onFlowNodesChange] =
 		useNodesState<CampaignFlowNode>([]);
 	const hasManualPositionsRef = useRef(false);
+	const requestFilterRelayoutRef = useRef<() => void>(() => {});
 	const simplifiedNotesEnabled = useSimplifiedNotesEnabled();
 	const {
 		currentLanguage,
 		openModal,
 		theme: currentTheme,
 	} = useCampaignPageRuntime();
+
+	useEffect(() => {
+		setGroupingMode("default");
+		setCenterNodeId(null);
+	}, [campaign.slug]);
 
 	useEffect(() => {
 		void onLoadSessionDetails();
@@ -202,7 +215,20 @@ export default function CampaignNotesGraph({
 		() => getCampaignGraphTypeCounts(graph.nodes),
 		[graph.nodes],
 	);
-	const layoutPositions = useCampaignGraphLayout(activeGraph.nodes, activeGraph.edges);
+	const centeredNode = useMemo(() => {
+		if (groupingMode !== "planetary" || !centerNodeId) return null;
+		return visibleGraph.nodeById.get(centerNodeId) ?? null;
+	}, [centerNodeId, groupingMode, visibleGraph.nodeById]);
+	const activeGroupingMode: CampaignGraphGroupingMode =
+		groupingMode === "planetary" && !centeredNode ? "default" : groupingMode;
+	const layoutOptions = useMemo<CampaignGraphLayoutOptions>(
+		() => ({
+			mode: activeGroupingMode,
+			centerNodeId: centeredNode?.id ?? null,
+		}),
+		[activeGroupingMode, centeredNode],
+	);
+	const layoutPositions = useCampaignGraphLayout(activeGraph.nodes, activeGraph.edges, layoutOptions);
 	const nodeTopologyKey = getCampaignGraphNodeTopologyKey(activeGraph.nodes);
 	const flowNodeTopologyKey = getCampaignGraphNodeTopologyKey(flowNodes);
 	const {
@@ -218,6 +244,34 @@ export default function CampaignNotesGraph({
 		visibleGraph,
 		hasManualPositionsRef,
 	});
+	const canUsePlanetary = canCenterCampaignGraphNode(selectedNode);
+
+	useEffect(() => {
+		if (groupingMode !== "planetary") return;
+		if (centerNodeId && visibleGraph.visibleNodeIds.has(centerNodeId)) return;
+		hasManualPositionsRef.current = false;
+		requestFilterRelayoutRef.current();
+		setGroupingMode("default");
+		setCenterNodeId(null);
+	}, [centerNodeId, groupingMode, visibleGraph.visibleNodeIds]);
+
+	const toggleCenterNode = useCallback(
+		(nodeId: string) => {
+			const node = visibleGraph.nodeById.get(nodeId);
+			if (!canCenterCampaignGraphNode(node)) return;
+			hasManualPositionsRef.current = false;
+			requestFilterRelayoutRef.current();
+			if (groupingMode === "planetary" && centerNodeId === nodeId) {
+				setGroupingMode("default");
+				setCenterNodeId(null);
+				return;
+			}
+			setCenterNodeId(nodeId);
+			setSelectedNodeId(nodeId);
+			setGroupingMode("planetary");
+		},
+		[centerNodeId, groupingMode, setSelectedNodeId, visibleGraph.nodeById],
+	);
 
 	const { entityModalState, setEntityModalState, openNode } =
 		useCampaignGraphOpenActions({
@@ -237,6 +291,8 @@ export default function CampaignNotesGraph({
 		campaignSlug: campaign.slug,
 		graphNodes: activeGraph.nodes,
 		layoutPositions,
+		groupingMode: activeGroupingMode,
+		activeCenterNodeId: centeredNode?.id ?? null,
 		selectedNodeId,
 		focusedNodeId,
 		connectedIds,
@@ -245,6 +301,7 @@ export default function CampaignNotesGraph({
 		colors: NODE_COLOR_BY_TYPE,
 		typeLabels: TYPE_LABELS,
 		onOpen: openNode,
+		onCenterNode: toggleCenterNode,
 		setFlowNodes,
 		hasManualPositionsRef,
 	});
@@ -255,12 +312,14 @@ export default function CampaignNotesGraph({
 		setFlowNodes,
 		visibleNodes: visibleGraph.nodes,
 		visibleEdges: visibleGraph.edges,
+		layoutOptions,
 		flowNodeCount: flowNodes.length,
 		graphNodeCount: graph.nodes.length,
 		flowNodeTopologyKey,
 		nodeTopologyKey,
 		hasManualPositionsRef,
 	});
+	requestFilterRelayoutRef.current = requestFilterRelayout;
 
 	const flowEdges = useCampaignGraphFlowEdges({
 		flowNodes,
@@ -288,6 +347,21 @@ export default function CampaignNotesGraph({
 		if (mode === connectionMode) return;
 		requestFilterRelayout();
 		setConnectionMode(mode);
+	};
+	const changeGroupingMode = (mode: CampaignGraphGroupingMode) => {
+		if (mode === "planetary") {
+			if (!selectedNode || !canCenterCampaignGraphNode(selectedNode)) return;
+			hasManualPositionsRef.current = false;
+			requestFilterRelayout();
+			setCenterNodeId(selectedNode.id);
+			setGroupingMode("planetary");
+			return;
+		}
+		if (mode === groupingMode) return;
+		hasManualPositionsRef.current = false;
+		requestFilterRelayout();
+		setCenterNodeId(null);
+		setGroupingMode(mode);
 	};
 
 	const renderConnection = (edge: CampaignGraphEdge): ReactElement | null => {
@@ -366,6 +440,32 @@ export default function CampaignNotesGraph({
 					onRelayout={handleRelayout}
 					connectionMode={connectionMode}
 					onConnectionModeChange={changeConnectionMode}
+					groupingMode={activeGroupingMode}
+					onGroupingModeChange={changeGroupingMode}
+					canUsePlanetary={canUsePlanetary}
+					centeredNodeLabel={centeredNode?.label ?? null}
+					onExitPlanetary={() => changeGroupingMode("default")}
+					selectedNodeLabel={selectedNode ? selectedNode.label : null}
+					selectedNodeColor={
+						selectedNode
+							? NODE_COLOR_BY_TYPE[selectedNode.type] ||
+								"var(--graph-unresolved-ink)"
+							: null
+					}
+					isSelectedCentered={Boolean(
+						selectedNode &&
+							activeGroupingMode === "planetary" &&
+							centeredNode?.id === selectedNode.id,
+					)}
+					selectedCanOpen={selectedCanOpen}
+					onToggleSelectedPlanetary={
+						selectedNode && canUsePlanetary
+							? () => toggleCenterNode(selectedNode.id)
+							: undefined
+					}
+					onOpenSelected={
+						selectedNode && selectedCanOpen ? openSelectedNode : undefined
+					}
 					enabledFilters={enabledFilters}
 					typeCounts={typeCounts}
 					filterColors={FILTER_COLOR_BY_ID}
@@ -377,6 +477,7 @@ export default function CampaignNotesGraph({
 					visibleNodeCount={visibleNonCampaignNodes}
 					query={query}
 					layoutPositions={layoutPositions}
+					groupingMode={activeGroupingMode}
 					flowNodes={flowNodes}
 					flowEdges={flowEdges}
 					nodeTypes={NODE_TYPES}
@@ -396,6 +497,19 @@ export default function CampaignNotesGraph({
 				selectedEdges={selectedEdges}
 				selectedCanOpen={selectedCanOpen}
 				onOpenSelected={openSelectedNode}
+				isSelectedCentered={
+					Boolean(
+						selectedNode &&
+							activeGroupingMode === "planetary" &&
+							centeredNode?.id === selectedNode.id,
+					)
+				}
+				onCenterSelected={
+					selectedNode && canUsePlanetary
+						? () => toggleCenterNode(selectedNode.id)
+						: undefined
+				}
+				onExitPlanetary={() => changeGroupingMode("default")}
 				renderConnection={renderConnection}
 				graph={activeGraph}
 				typeLabels={TYPE_LABELS}

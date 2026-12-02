@@ -237,6 +237,16 @@ const icons = {
 			</svg>
 		</>
 	),
+	orbit: (
+		<>
+			<circle cx="12" cy="12" r="3" />
+			<circle cx="12" cy="12" r="8.5" strokeDasharray="3.5 3.5" />
+			<circle cx="18" cy="6" r="1.8" fill="currentColor" stroke="none" />
+		</>
+	),
+	filter: (
+		<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+	),
 	"bar-chart": (
 		<>
 			<line x1="3" y1="21" x2="21" y2="21" />

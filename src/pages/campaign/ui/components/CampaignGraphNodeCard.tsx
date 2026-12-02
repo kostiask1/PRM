@@ -38,9 +38,13 @@ export interface CampaignGraphFlowNodeData extends CampaignGraphCanvasNodeData {
 	connectionsLabel: string;
 	isSelected: boolean;
 	isMuted: boolean;
+	isCenter?: boolean;
+	isGroupAnchor?: boolean;
 	canOpen: boolean;
 	onOpen: (node: CampaignGraphNode) => void;
+	onCenter?: (nodeId: string) => void;
 	openLabel: string;
+	centerLabel?: string;
 }
 
 export type CampaignGraphFlowNode = CampaignGraphCanvasFlowNode<CampaignGraphFlowNodeData>;
@@ -56,6 +60,12 @@ export const CampaignGraphNodeCard = memo(function CampaignGraphNodeCard({
 		data.isSelected,
 		data.isMuted,
 		data.canOpen,
+		Boolean(data.isCenter),
+		Boolean(data.isGroupAnchor),
+	);
+
+	const showCenterAction = Boolean(
+		data.onCenter && (selected || data.isSelected || data.isCenter),
 	);
 
 	return (
@@ -84,19 +94,38 @@ export const CampaignGraphNodeCard = memo(function CampaignGraphNodeCard({
 					{graphNode.degree}
 				</span>
 			)}
-			{presentation.showOpen && (
-				<button
-					type="button"
-					className="CampaignNotesGraph__nodeOpen nodrag nopan"
-					onClick={(event) => {
-						event.stopPropagation();
-						data.onOpen(graphNode);
-					}}
-					title={data.openLabel}
-					aria-label={data.openLabel}
-				>
-					<Icon name="forward" size={14} />
-				</button>
+			{(showCenterAction || presentation.showOpen) && (
+				<span className="CampaignNotesGraph__nodeActions nodrag nopan">
+					{showCenterAction && (
+						<button
+							type="button"
+							className="CampaignNotesGraph__nodeCenter nodrag nopan"
+							onClick={(event) => {
+								event.stopPropagation();
+								data.onCenter?.(graphNode.id);
+							}}
+							aria-pressed={Boolean(data.isCenter)}
+							title={data.centerLabel}
+							aria-label={data.centerLabel}
+						>
+							<Icon name="orbit" size={14} />
+						</button>
+					)}
+					{presentation.showOpen && (
+						<button
+							type="button"
+							className="CampaignNotesGraph__nodeOpen nodrag nopan"
+							onClick={(event) => {
+								event.stopPropagation();
+								data.onOpen(graphNode);
+							}}
+							title={data.openLabel}
+							aria-label={data.openLabel}
+						>
+							<Icon name="forward" size={14} />
+						</button>
+					)}
+				</span>
 			)}
 		</div>
 	);

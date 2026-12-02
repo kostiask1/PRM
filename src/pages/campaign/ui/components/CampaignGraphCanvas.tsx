@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import type { CSSProperties } from "react";
 import {
 	Background,
 	BackgroundVariant,
@@ -17,7 +18,16 @@ import {
 	type ReactFlowInstance,
 } from "@xyflow/react";
 
-import { getCampaignGraphMiniMapBounds, getCampaignGraphMiniMapNodeSize } from "../../model/campaignGraphPresentation.ts";
+import type {
+	CampaignGraphGroupingMode,
+	CampaignGraphPositions,
+} from "../../graph.js";
+import {
+	getCampaignGraphMiniMapBounds,
+	getCampaignGraphMiniMapNodeSize,
+	getCampaignGraphOrbitRings,
+	type CampaignGraphOrbitRingPresentation,
+} from "../../model/campaignGraphPresentation.ts";
 import { lang } from "../../../../shared/lib/index.js";
 
 export interface CampaignGraphCanvasNodeData extends Record<string, unknown> {
@@ -31,10 +41,11 @@ export type CampaignGraphFlowNode<
 
 export type CampaignGraphFlowEdge = Edge;
 
-type GroupPositions = Record<string, { group?: string }>;
+type GraphCssProperties = CSSProperties & Record<`--${string}`, string | number>;
 
 interface CampaignGraphCanvasProps<Data extends CampaignGraphCanvasNodeData> {
-	layoutPositions: GroupPositions;
+	layoutPositions: CampaignGraphPositions;
+	groupingMode?: CampaignGraphGroupingMode;
 	error: string;
 	isLoading: boolean;
 	visibleNodeCount: number;
@@ -151,8 +162,25 @@ function CampaignGraphMiniMap<Data extends CampaignGraphCanvasNodeData>({
 	);
 }
 
-function GroupBackgrounds({ nodes, positions }: { nodes: CampaignGraphFlowNode[]; positions: GroupPositions }) {
-	const groups = new Map<string, { left: number; top: number; right: number; bottom: number }>();
+function GroupBackgrounds({
+	nodes,
+	positions,
+	groupingMode = "default",
+}: {
+	nodes: CampaignGraphFlowNode[];
+	positions: CampaignGraphPositions;
+	groupingMode?: CampaignGraphGroupingMode;
+}) {
+	if (groupingMode === "planetary") return null;
+	const isEntityGroup = ["locations", "npc", "characters"].includes(groupingMode);
+	const nodeColorById = new Map<string, string>();
+	for (const node of nodes) {
+		if (node.data?.color) nodeColorById.set(node.id, node.data.color);
+	}
+	const groups = new Map<
+		string,
+		{ left: number; top: number; right: number; bottom: number; color?: string }
+	>();
 	for (const node of nodes) {
 		const group = (node.position as { group?: string }).group ?? positions[node.id]?.group;
 		if (!group || node.hidden) continue;
@@ -164,17 +192,110 @@ function GroupBackgrounds({ nodes, positions }: { nodes: CampaignGraphFlowNode[]
 			top: Math.min(previous?.top ?? Infinity, y - height / 2 - 22),
 			right: Math.max(previous?.right ?? -Infinity, x + width / 2 + 22),
 			bottom: Math.max(previous?.bottom ?? -Infinity, y + height / 2 + 22),
+			color: previous?.color ?? nodeColorById.get(group),
 		});
 	}
-	return <ViewportPortal>{[...groups].map(([id, bounds]) => (
-		<div key={id} aria-hidden="true" className="CampaignNotesGraph__groupBackground"
-			style={{ left: bounds.left, top: bounds.top, width: bounds.right - bounds.left,
-				height: bounds.bottom - bounds.top }} />
-	))}</ViewportPortal>;
+	return (
+		<ViewportPortal>
+			{[...groups].map(([id, bounds]) => (
+				<div
+					key={id}
+					aria-hidden="true"
+					className={
+						isEntityGroup
+							? "CampaignNotesGraph__groupBackground is_entity_group"
+							: "CampaignNotesGraph__groupBackground"
+					}
+					style={
+						{
+							left: bounds.left,
+							top: bounds.top,
+							width: bounds.right - bounds.left,
+							height: bounds.bottom - bounds.top,
+							...(isEntityGroup && bounds.color
+								? { "--group-color": bounds.color }
+								: {}),
+						} as GraphCssProperties
+					}
+				/>
+			))}
+		</ViewportPortal>
+	);
+}
+
+function getOrbitRingLabel(ring: CampaignGraphOrbitRingPresentation): string {
+	if (ring.kind === "mentions") {
+		return ring.weight === 1
+			? lang.t("1 mention")
+			: lang.t("{count} mentions", { count: ring.weight });
+	}
+	if (ring.kind === "structural") return lang.t("Direct structure");
+	if (ring.kind === "indirect") return lang.t("Indirect links");
+	return lang.t("Other nodes");
+}
+
+function OrbitRings({
+	nodes,
+	positions,
+	groupingMode = "default",
+}: {
+	nodes: CampaignGraphFlowNode[];
+	positions: CampaignGraphPositions;
+	groupingMode?: CampaignGraphGroupingMode;
+}) {
+	const rings = useMemo(() => {
+		if (groupingMode !== "planetary") return [];
+		return getCampaignGraphOrbitRings(nodes, positions);
+	}, [groupingMode, nodes, positions]);
+
+	if (groupingMode !== "planetary") return null;
+
+	const maxRadius = rings.reduce((max, ring) => Math.max(max, ring.radius), 240) + 40;
+	const size = maxRadius * 2;
+
+	return (
+		<ViewportPortal>
+			<svg
+				aria-hidden="true"
+				className="CampaignNotesGraph__orbitSvg"
+				width={size}
+				height={size}
+				viewBox={`${-maxRadius} ${-maxRadius} ${size} ${size}`}
+				style={{ left: -maxRadius, top: -maxRadius }}
+			>
+				<circle
+					cx={0}
+					cy={0}
+					r={138}
+					className="CampaignNotesGraph__orbitCenterHalo"
+				/>
+				{rings.map((ring) => (
+					<circle
+						key={ring.ring}
+						cx={0}
+						cy={0}
+						r={ring.radius}
+						className={`CampaignNotesGraph__orbitCircle is_${ring.kind}`}
+					/>
+				))}
+			</svg>
+			{rings.map((ring) => (
+				<div
+					key={`label-${ring.ring}`}
+					aria-hidden="true"
+					className={`CampaignNotesGraph__orbitLabel is_${ring.kind}`}
+					style={{ left: 0, top: -ring.radius }}
+				>
+					{getOrbitRingLabel(ring)}
+				</div>
+			))}
+		</ViewportPortal>
+	);
 }
 
 export function CampaignGraphCanvas<Data extends CampaignGraphCanvasNodeData>({
 	layoutPositions,
+	groupingMode = "default",
 	error,
 	isLoading,
 	visibleNodeCount,
@@ -231,7 +352,16 @@ export function CampaignGraphCanvas<Data extends CampaignGraphCanvasNodeData>({
 				attributionPosition="top-right"
 				colorMode={colorMode}
 			>
-				<GroupBackgrounds nodes={flowNodes} positions={layoutPositions} />
+				<GroupBackgrounds
+					nodes={flowNodes}
+					positions={layoutPositions}
+					groupingMode={groupingMode}
+				/>
+				<OrbitRings
+					nodes={flowNodes}
+					positions={layoutPositions}
+					groupingMode={groupingMode}
+				/>
 				<Background variant={BackgroundVariant.Dots} gap={24} size={1.25} />
 				<Controls
 					position="bottom-left"

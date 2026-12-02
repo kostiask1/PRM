@@ -121,6 +121,9 @@ interface CampaignGraphSelectedDetailsProps {
 	hideTitle: boolean;
 	canOpen: boolean;
 	onOpen: () => void;
+	isCentered?: boolean;
+	onCenter?: () => void;
+	onExitPlanetary?: () => void;
 	renderConnection: (edge: CampaignGraphEdge) => ReactNode;
 	typeLabels: Readonly<Record<string, string>>;
 }
@@ -132,6 +135,9 @@ function CampaignGraphSelectedDetails({
 	hideTitle,
 	canOpen,
 	onOpen,
+	isCentered,
+	onCenter,
+	onExitPlanetary,
 	renderConnection,
 	typeLabels,
 }: CampaignGraphSelectedDetailsProps) {
@@ -142,6 +148,9 @@ function CampaignGraphSelectedDetails({
 				hideTitle={hideTitle}
 				canOpen={canOpen}
 				onOpen={onOpen}
+				isCentered={isCentered}
+				onCenter={onCenter}
+				onExitPlanetary={onExitPlanetary}
 				typeLabels={typeLabels}
 			/>
 			<ParsedGraphText text={detailText} onOpen={canOpen ? onOpen : undefined} />
@@ -156,10 +165,17 @@ function CampaignGraphSelectedHeader({
 	hideTitle,
 	canOpen,
 	onOpen,
+	isCentered,
+	onCenter,
+	onExitPlanetary,
 	typeLabels,
-}: Pick<CampaignGraphSelectedDetailsProps, "node" | "hideTitle" | "canOpen" | "onOpen"> & {
+}: Pick<
+	CampaignGraphSelectedDetailsProps,
+	"node" | "hideTitle" | "canOpen" | "onOpen" | "isCentered" | "onCenter" | "onExitPlanetary"
+> & {
 	typeLabels: Readonly<Record<string, string>>;
 }) {
+	const hasCenterAction = Boolean(isCentered ? onExitPlanetary : onCenter);
 	return (
 		<div className="CampaignNotesGraph__detailHeader">
 			<div>
@@ -169,9 +185,32 @@ function CampaignGraphSelectedHeader({
 				</div>
 				{!hideTitle && <h4>{node.label}</h4>}
 			</div>
-			{canOpen && (
-				<Button variant="ghost" size={Button.SIZES.SMALL} icon="forward" onClick={onOpen}
-					title={lang.t("Open {name}", { name: node.label })} />
+			{(hasCenterAction || canOpen) && (
+				<div className="CampaignNotesGraph__detailActions">
+					{hasCenterAction && (
+						<Button
+							variant={isCentered ? "primary" : "ghost"}
+							size={Button.SIZES.SMALL}
+							icon="orbit"
+							onClick={isCentered ? onExitPlanetary : onCenter}
+							aria-pressed={Boolean(isCentered)}
+							title={lang.t(
+								isCentered
+									? "Exit planetary view"
+									: "Center in planetary view",
+							)}
+						/>
+					)}
+					{canOpen && (
+						<Button
+							variant="ghost"
+							size={Button.SIZES.SMALL}
+							icon="forward"
+							onClick={onOpen}
+							title={lang.t("Open {name}", { name: node.label })}
+						/>
+					)}
+				</div>
 			)}
 		</div>
 	);
@@ -255,6 +294,9 @@ interface CampaignGraphDetailsProps {
 	selectedEdges: CampaignGraphEdge[];
 	selectedCanOpen: boolean;
 	onOpenSelected: () => void;
+	isSelectedCentered?: boolean;
+	onCenterSelected?: () => void;
+	onExitPlanetary?: () => void;
 	renderConnection: (edge: CampaignGraphEdge) => ReactNode;
 	graph: CampaignGraphResult;
 	typeLabels: Readonly<Record<string, string>>;
@@ -268,6 +310,9 @@ export function CampaignGraphDetails({
 	selectedEdges,
 	selectedCanOpen,
 	onOpenSelected,
+	isSelectedCentered,
+	onCenterSelected,
+	onExitPlanetary,
 	renderConnection,
 	graph,
 	typeLabels,
@@ -285,6 +330,9 @@ export function CampaignGraphDetails({
 					hideTitle={Boolean(selectedNode.meta.isSimplifiedNote)}
 					canOpen={selectedCanOpen}
 					onOpen={onOpenSelected}
+					isCentered={isSelectedCentered}
+					onCenter={onCenterSelected}
+					onExitPlanetary={onExitPlanetary}
 					renderConnection={renderConnection}
 					typeLabels={typeLabels}
 				/>

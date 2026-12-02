@@ -9,7 +9,11 @@ import {
 import type { ReactFlowInstance } from "@xyflow/react";
 
 import { layoutCampaignGraph } from "../../graph.js";
-import type { CampaignGraphEdge, CampaignGraphNode } from "../../graph.js";
+import type {
+	CampaignGraphEdge,
+	CampaignGraphLayoutOptions,
+	CampaignGraphNode,
+} from "../../graph.js";
 import { shouldFitCampaignGraphTopology } from "../../model/campaignGraphPresentation.ts";
 import type { CampaignGraphFlowEdge } from "./CampaignGraphCanvas.tsx";
 import type { CampaignGraphFlowNode } from "./CampaignGraphNodeCard.tsx";
@@ -20,6 +24,7 @@ interface UseCampaignGraphViewportOptions {
 	setFlowNodes: Dispatch<SetStateAction<CampaignGraphFlowNode[]>>;
 	visibleNodes: CampaignGraphNode[];
 	visibleEdges: CampaignGraphEdge[];
+	layoutOptions?: CampaignGraphLayoutOptions;
 	flowNodeCount: number;
 	graphNodeCount: number;
 	flowNodeTopologyKey: string;
@@ -38,6 +43,7 @@ export function useCampaignGraphViewport({
 	setFlowNodes,
 	visibleNodes,
 	visibleEdges,
+	layoutOptions,
 	flowNodeCount,
 	graphNodeCount,
 	flowNodeTopologyKey,
@@ -46,6 +52,8 @@ export function useCampaignGraphViewport({
 }: UseCampaignGraphViewportOptions): CampaignGraphViewportControls {
 	const fittedNodeTopologyRef = useRef<string | null>(null);
 	const shouldRelayoutForFilterRef = useRef(false);
+	const layoutMode = layoutOptions?.mode ?? "default";
+	const layoutCenterNodeId = layoutOptions?.centerNodeId ?? null;
 
 	useEffect(() => {
 		fittedNodeTopologyRef.current = null;
@@ -55,7 +63,10 @@ export function useCampaignGraphViewport({
 		if (!shouldRelayoutForFilterRef.current) return undefined;
 		shouldRelayoutForFilterRef.current = false;
 
-		const nextPositions = layoutCampaignGraph(visibleNodes, visibleEdges);
+		const nextPositions = layoutCampaignGraph(visibleNodes, visibleEdges, {
+			mode: layoutMode,
+			centerNodeId: layoutCenterNodeId,
+		});
 		setFlowNodes((currentNodes) =>
 			currentNodes.map((node) =>
 				nextPositions[node.id]
@@ -68,7 +79,7 @@ export function useCampaignGraphViewport({
 			flowInstance?.fitView({ padding: 0.16, duration: 360 });
 		});
 		return () => cancelAnimationFrame(frame);
-	}, [flowInstance, setFlowNodes, visibleEdges, visibleNodes]);
+	}, [flowInstance, layoutCenterNodeId, layoutMode, setFlowNodes, visibleEdges, visibleNodes]);
 
 	useEffect(() => {
 		if (!shouldFitCampaignGraphTopology({
@@ -102,7 +113,10 @@ export function useCampaignGraphViewport({
 
 	const handleRelayout = useCallback(() => {
 		hasManualPositionsRef.current = false;
-		const nextPositions = layoutCampaignGraph(visibleNodes, visibleEdges);
+		const nextPositions = layoutCampaignGraph(visibleNodes, visibleEdges, {
+			mode: layoutMode,
+			centerNodeId: layoutCenterNodeId,
+		});
 		setFlowNodes((currentNodes) =>
 			currentNodes.map((node) => ({
 				...node,
@@ -112,7 +126,15 @@ export function useCampaignGraphViewport({
 		requestAnimationFrame(() => {
 			flowInstance?.fitView({ padding: 0.16, duration: 520 });
 		});
-	}, [flowInstance, hasManualPositionsRef, setFlowNodes, visibleEdges, visibleNodes]);
+	}, [
+		flowInstance,
+		hasManualPositionsRef,
+		layoutCenterNodeId,
+		layoutMode,
+		setFlowNodes,
+		visibleEdges,
+		visibleNodes,
+	]);
 
 	return { requestFilterRelayout, handleRelayout };
 }

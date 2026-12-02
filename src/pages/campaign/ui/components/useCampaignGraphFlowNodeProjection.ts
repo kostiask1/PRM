@@ -7,9 +7,10 @@ import {
 } from "react";
 
 import { lang } from "../../../../shared/lib/index.js";
-import type { CampaignGraphNode } from "../../graph.js";
+import type { CampaignGraphGroupingMode, CampaignGraphNode } from "../../graph.js";
 import type { CampaignGraphPositions } from "../../model/campaignGraphLayout.ts";
 import {
+	canCenterCampaignGraphNode,
 	getCampaignGraphFlowNodePresentation,
 	getCampaignGraphFlowProjectionPlan,
 	resolveNewCampaignGraphNodeCollisions,
@@ -21,6 +22,8 @@ interface UseCampaignGraphFlowNodeProjectionOptions {
 	campaignSlug: string;
 	graphNodes: CampaignGraphNode[];
 	layoutPositions: CampaignGraphPositions;
+	groupingMode: CampaignGraphGroupingMode;
+	activeCenterNodeId: string | null;
 	selectedNodeId: string | null;
 	focusedNodeId: string | null;
 	connectedIds: ReadonlySet<string>;
@@ -29,6 +32,7 @@ interface UseCampaignGraphFlowNodeProjectionOptions {
 	colors: Readonly<Record<string, string>>;
 	typeLabels: Readonly<Record<string, string>>;
 	onOpen: (node: CampaignGraphNode) => void;
+	onCenterNode: (nodeId: string) => void;
 	setFlowNodes: Dispatch<SetStateAction<CampaignGraphFlowNode[]>>;
 	hasManualPositionsRef: MutableRefObject<boolean>;
 }
@@ -37,6 +41,8 @@ export function useCampaignGraphFlowNodeProjection({
 	campaignSlug,
 	graphNodes,
 	layoutPositions,
+	groupingMode,
+	activeCenterNodeId,
 	selectedNodeId,
 	focusedNodeId,
 	connectedIds,
@@ -45,6 +51,7 @@ export function useCampaignGraphFlowNodeProjection({
 	colors,
 	typeLabels,
 	onOpen,
+	onCenterNode,
 	setFlowNodes,
 	hasManualPositionsRef,
 }: UseCampaignGraphFlowNodeProjectionOptions): void {
@@ -61,16 +68,29 @@ export function useCampaignGraphFlowNodeProjection({
 				shouldPreservePositions,
 				hasManualPositionsRef.current,
 			);
+			const measuredById = new Map(
+				shouldPreservePositions
+					? currentNodes
+							.filter((node) => node.measured?.width && node.measured?.height)
+							.map((node) => [node.id, node.measured] as const)
+					: [],
+			);
 			const currentById = getCurrentCampaignFlowNodeMap(
 				currentNodes,
 				projection.shouldUseFreshLayout,
 			);
 			const projectedNodes = graphNodes.map<CampaignGraphFlowNode>((graphNode) => {
 				const currentNode = currentById.get(graphNode.id);
+				const preservedMeasured = currentNode?.measured ?? measuredById.get(graphNode.id);
+				const layoutPosition = layoutPositions[graphNode.id];
+				const isCenter =
+					groupingMode === "planetary" && activeCenterNodeId === graphNode.id;
+				const isGroupAnchor = Boolean(layoutPosition?.isGroupAnchor);
+				const canCenter = canCenterCampaignGraphNode(graphNode);
 				const presentation = getCampaignGraphFlowNodePresentation({
 					graphNode,
 					currentNode,
-					layoutPosition: layoutPositions[graphNode.id],
+					layoutPosition,
 					selectedNodeId,
 					focusedNodeId,
 					connectedIds,
@@ -85,7 +105,10 @@ export function useCampaignGraphFlowNodeProjection({
 					type: "campaignGraphNode",
 					position: presentation.position,
 					origin: [0.5, 0.5] as const,
-					zIndex: presentation.isSelected ? 3 : 2,
+					zIndex: presentation.isSelected ? 4 : isCenter ? 3 : 2,
+					initialWidth: presentation.size.width,
+					initialHeight: presentation.size.height,
+					...(preservedMeasured ? { measured: preservedMeasured } : {}),
 					style: { width: presentation.size.width, height: presentation.size.height },
 					data: {
 						graphNode,
@@ -94,9 +117,17 @@ export function useCampaignGraphFlowNodeProjection({
 						connectionsLabel: lang.t("Connections"),
 						isSelected: presentation.isSelected,
 						isMuted: presentation.isMuted,
+						isCenter,
+						isGroupAnchor,
 						canOpen: presentation.canOpen,
 						onOpen,
+						onCenter: canCenter ? onCenterNode : undefined,
 						openLabel: lang.t("Open {name}", { name: graphNode.label }),
+						centerLabel: isCenter
+							? lang.t("Exit planetary view")
+							: lang.t("Center {name} in planetary view", {
+									name: graphNode.label,
+								}),
 					},
 					hidden: presentation.hidden,
 					selected: presentation.isSelected,
@@ -117,14 +148,17 @@ export function useCampaignGraphFlowNodeProjection({
 			);
 		});
 	}, [
+		activeCenterNodeId,
 		campaignSlug,
 		canSaveNote,
 		colors,
 		connectedIds,
 		focusedNodeId,
 		graphNodes,
+		groupingMode,
 		hasManualPositionsRef,
 		layoutPositions,
+		onCenterNode,
 		onOpen,
 		selectedNodeId,
 		setFlowNodes,

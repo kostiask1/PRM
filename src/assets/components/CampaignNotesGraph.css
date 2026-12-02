@@ -20,44 +20,102 @@
 }
 
 .CampaignNotesGraph__workspace {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	overflow: hidden;
 }
 
 .CampaignNotesGraph__toolbar {
-	position: relative;
-	z-index: 3;
-	display: grid;
+	position: absolute;
+	inset: var(--space-3);
+	z-index: 4;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
 	gap: var(--space-2);
-	padding: var(--space-3);
-	border-bottom: 1px solid color-mix(in srgb, var(--border), transparent 42%);
-	background: color-mix(in srgb, var(--panel), transparent 12%);
+	pointer-events: none;
 }
 
-.CampaignNotesGraph__toolbarPrimary {
+.CampaignNotesGraph__hudTop {
 	display: flex;
-	align-items: center;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
 	gap: var(--space-2);
+}
+
+.CampaignNotesGraph__hudLeftWrap {
+	position: relative;
+	display: inline-flex;
+	flex-direction: column;
+	align-items: flex-start;
+	max-width: 100%;
+	pointer-events: auto;
+}
+
+.CampaignNotesGraph__hudRightStack {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: var(--space-1-5);
+	max-width: 100%;
+}
+
+.CampaignNotesGraph__hudBottom {
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+	padding: 0 184px 2px 54px;
+}
+
+.CampaignNotesGraph__hudIsland {
+	pointer-events: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1-5);
+	max-width: 100%;
+	padding: var(--space-1);
+	border: 1px solid color-mix(in srgb, var(--border), transparent 22%);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--panel), transparent 12%);
+	box-shadow: 0 10px 26px color-mix(in srgb, var(--shadow-ink), transparent 84%);
+	backdrop-filter: blur(12px);
+}
+
+.CampaignNotesGraph__hudIsland.is_search {
+	gap: var(--space-1);
+}
+
+.CampaignNotesGraph__hudIsland.is_layout {
+	flex-wrap: wrap;
+	gap: var(--space-1);
+	padding-left: var(--space-2-5);
+}
+
+.CampaignNotesGraph__hudIsland.is_context {
+	gap: var(--space-2);
+	padding: var(--space-1) var(--space-1-5) var(--space-1) var(--space-2-5);
 }
 
 .CampaignNotesGraph__searchWrap {
 	position: relative;
 	display: flex;
 	align-items: center;
-	width: min(360px, 100%);
-	min-width: 160px;
+	width: min(230px, 100%);
+	min-width: 140px;
 }
 
 .CampaignNotesGraph__search {
 	width: 100%;
-	height: var(--size-8);
+	height: 30px;
 	min-width: 0;
-	padding: 0 calc(var(--size-10) + var(--space-1-5)) 0 var(--space-3);
-	border: 1px solid color-mix(in srgb, var(--border), transparent 10%);
+	padding: 0 calc(var(--size-10) + var(--space-1-5)) 0 var(--space-2-5);
+	border: 1px solid color-mix(in srgb, var(--border), transparent 22%);
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--bg), transparent 8%);
+	background: color-mix(in srgb, var(--bg), transparent 12%);
 	color: var(--text);
+	font-size: 0.78rem;
 	outline: none;
 	transition:
 		border-color 140ms ease,
@@ -77,43 +135,175 @@
 
 .CampaignNotesGraph__visibleCount {
 	position: absolute;
-	right: var(--space-2);
+	right: var(--space-1-5);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 38px;
-	height: 22px;
-	padding: 0 var(--space-1-75);
+	min-width: 34px;
+	height: 20px;
+	padding: 0 var(--space-1-5);
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--accent), transparent 86%);
-	color: color-mix(in srgb, var(--accent), var(--text-bright) 25%);
-	font-size: 0.69rem;
+	background: color-mix(in srgb, var(--border), transparent 55%);
+	color: var(--text-bright);
+	font-size: 0.67rem;
 	font-variant-numeric: tabular-nums;
-	font-weight: 750;
+	font-weight: 720;
 	pointer-events: none;
 }
 
-.CampaignNotesGraph__relayout {
-	margin-left: auto;
+.CampaignNotesGraph__filtersTrigger {
+	min-block-size: 30px;
+	padding: var(--space-1) var(--space-2-25);
+	border-radius: 999px;
+	font-size: 0.73rem;
 	white-space: nowrap;
+}
+
+.CampaignNotesGraph__filtersTrigger.is_filtered,
+.CampaignNotesGraph__filtersTrigger[aria-pressed="true"] {
+	background: color-mix(in srgb, var(--bg), var(--border) 20%);
+	border-color: color-mix(in srgb, var(--border), transparent 10%);
+	color: var(--text-bright);
+}
+
+.CampaignNotesGraph__filtersBadge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 5px;
+	height: 16px;
+	border-radius: 999px;
+	background: var(--accent);
+	color: var(--graph-filter-text);
+	font-size: 0.65rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: 760;
+}
+
+.CampaignNotesGraph__filtersPopover {
+	position: absolute;
+	top: calc(100% + var(--space-2));
+	left: 0;
+	z-index: 6;
+	display: grid;
+	gap: var(--space-2-5);
+	width: min(370px, calc(100vw - 48px));
+	padding: var(--space-3);
+	border: 1px solid color-mix(in srgb, var(--border), transparent 16%);
+	border-radius: calc(var(--radius-md) + 2px);
+	background: color-mix(in srgb, var(--panel), transparent 3%);
+	box-shadow: 0 18px 40px color-mix(in srgb, var(--shadow-ink), transparent 76%);
+	backdrop-filter: blur(14px);
+}
+
+.CampaignNotesGraph__popoverSection {
+	display: grid;
+	gap: var(--space-1-5);
+}
+
+.CampaignNotesGraph__popoverLabel,
+.CampaignNotesGraph__hudLabel {
+	color: var(--muted);
+	font-size: 0.68rem;
+	font-weight: 720;
+	letter-spacing: 0.03em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.CampaignNotesGraph__hudSeparator {
+	width: 1px;
+	height: 18px;
+	background: color-mix(in srgb, var(--border), transparent 24%);
+	flex-shrink: 0;
+}
+
+.CampaignNotesGraph__hudIconBtn {
+	min-inline-size: 28px;
+	min-block-size: 28px;
+	padding: 0;
+	border-radius: 999px;
+}
+
+.CampaignNotesGraph__connectionModes,
+.CampaignNotesGraph__groupingModes {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: 2px;
+	padding: 2px;
+	border: 1px solid color-mix(in srgb, var(--border), transparent 36%);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--bg), var(--border) 14%);
+	max-width: 100%;
 }
 
 .CampaignNotesGraph__connectionModes {
-	display: inline-flex;
-	flex: 0 0 auto;
-	padding: var(--space-0-5);
-	border: 1px solid color-mix(in srgb, var(--border), transparent 20%);
-	border-radius: 999px;
-	background: color-mix(in srgb, var(--bg), transparent 18%);
+	justify-self: start;
 }
 
-.CampaignNotesGraph__connectionMode {
-	min-height: 26px;
-	padding: var(--space-1) var(--space-2-25);
-	border-color: transparent;
+.CampaignNotesGraph__segmentBtn {
+	min-inline-size: 24px;
+	min-block-size: 26px;
+	padding: var(--space-0-75) var(--space-2-25);
+	border: 1px solid transparent;
 	border-radius: 999px;
+	color: var(--muted);
 	font-size: 0.72rem;
+	font-weight: 600;
 	white-space: nowrap;
+}
+
+.CampaignNotesGraph__segmentBtn[aria-pressed="true"] {
+	border-color: color-mix(in srgb, var(--border), transparent 10%);
+	background: var(--panel);
+	color: var(--text-bright);
+	box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-ink), transparent 82%);
+	font-weight: 720;
+}
+
+.CampaignNotesGraph__segmentBtn:focus-visible,
+.CampaignNotesGraph__filtersTrigger:focus-visible,
+.CampaignNotesGraph__hudIconBtn:focus-visible,
+.CampaignNotesGraph__filter:focus-visible,
+.CampaignNotesGraph__contextBtn:focus-visible,
+.CampaignNotesGraph__nodeCenter:focus-visible,
+.CampaignNotesGraph__nodeOpen:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.CampaignNotesGraph__centerBadge {
+	pointer-events: auto;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1-5);
+	padding: 2px var(--space-1) 2px var(--space-2-5);
+	border: 1px solid color-mix(in srgb, var(--accent), transparent 46%);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--panel), transparent 10%);
+	color: var(--text);
+	font-size: 0.72rem;
+	box-shadow: 0 6px 18px color-mix(in srgb, var(--shadow-ink), transparent 84%);
+	backdrop-filter: blur(10px);
+	max-width: 100%;
+	min-width: 0;
+}
+
+.CampaignNotesGraph__centerBadge > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.CampaignNotesGraph__centerBadge strong {
+	color: var(--text-bright);
+}
+
+.CampaignNotesGraph__centerExit {
+	min-width: 22px;
+	min-height: 22px;
+	padding: 2px;
+	border-radius: 999px;
 }
 
 .CampaignNotesGraph__filters {
@@ -123,57 +313,77 @@
 	min-width: 0;
 }
 
-.CampaignNotesGraph__campaignLegend {
+.CampaignNotesGraph__filter {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--space-2);
-	padding: var(--space-1) var(--space-2);
-	border-radius: var(--radius-md);
-	background: var(--graph-campaign-surface);
-	color: var(--graph-campaign-ink);
-	font-size: 0.72rem;
-	font-weight: 680;
-}
-
-.CampaignNotesGraph__campaignLegend span {
-	width: var(--space-2);
-	height: var(--space-2);
-	background: var(--graph-campaign-ink);
-}
-
-.CampaignNotesGraph__filter {
-	min-height: 26px;
-	padding: var(--space-1) var(--space-2-25);
-	border-color: color-mix(in srgb, var(--filter-color), transparent 45%);
-	background: color-mix(in srgb, var(--filter-color), transparent 92%);
-	color: color-mix(in srgb, var(--filter-color), var(--text) 20%);
-	font-size: 0.72rem;
-	font-weight: 680;
-}
-
-.CampaignNotesGraph__filter.Button__primary {
-	border-color: var(--filter-color);
-	background: var(--filter-color);
-	color: var(--graph-filter-text);
-	box-shadow: 0 3px 10px color-mix(in srgb, var(--filter-color), transparent 80%);
-}
-
-.CampaignNotesGraph__filter.Button__ghost:hover {
-	border-color: var(--filter-color);
-	background: color-mix(in srgb, var(--filter-color), transparent 82%);
-}
-
-.CampaignNotesGraph__hint {
-	margin: 0;
+	gap: var(--space-1-5);
+	min-block-size: 28px;
+	padding: var(--space-0-75) var(--space-2);
+	border: 1px solid color-mix(in srgb, var(--filter-color), transparent 56%);
+	border-radius: 999px;
+	background: transparent;
 	color: var(--muted);
 	font-size: 0.72rem;
-	line-height: 1.35;
+	font-weight: 650;
+	opacity: 0.68;
+}
+
+.CampaignNotesGraph__filter[aria-pressed="true"] {
+	border-color: color-mix(in srgb, var(--filter-color), transparent 34%);
+	background: color-mix(in srgb, var(--filter-color), transparent 86%);
+	color: var(--text-bright);
+	opacity: 1;
+}
+
+.CampaignNotesGraph__filter.is_empty {
+	opacity: 0.4;
+	filter: saturate(0.45);
+}
+
+.CampaignNotesGraph__filterDot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--filter-color);
+	flex-shrink: 0;
+}
+
+.CampaignNotesGraph__filterCount {
+	color: var(--muted);
+	font-size: 0.68rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: 700;
+}
+
+.CampaignNotesGraph__contextDot {
+	width: 9px;
+	height: 9px;
+	border-radius: 50%;
+	background: var(--graph-node-color, var(--accent));
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--graph-node-color, var(--accent)), transparent 78%);
+	flex-shrink: 0;
+}
+
+.CampaignNotesGraph__contextTitle {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-width: 220px;
+	color: var(--text-bright);
+	font-size: 0.78rem;
+}
+
+.CampaignNotesGraph__contextBtn {
+	min-block-size: 26px;
+	border-radius: 999px;
+	font-size: 0.72rem;
+	white-space: nowrap;
 }
 
 .CampaignNotesGraph__canvasWrap {
 	position: relative;
-	height: 720px;
-	min-height: 620px;
+	height: 760px;
+	min-height: 640px;
 	overflow: hidden;
 	background: var(--panel);
 	overscroll-behavior: contain;
@@ -212,7 +422,7 @@
 
 .CampaignNotesGraph__message {
 	position: absolute;
-	top: var(--space-3);
+	top: calc(var(--space-3) + 52px);
 	left: var(--space-3);
 	z-index: 5;
 	max-width: min(460px, calc(100% - var(--size-6)));
@@ -301,6 +511,21 @@
 .CampaignNotesGraph__nodeCard.is_selected {
 	border-color: var(--graph-node-color);
 	box-shadow: inset 0 0 0 2px var(--graph-node-color), var(--shadow-sm);
+}
+
+.CampaignNotesGraph__nodeCard.is_group_anchor {
+	border-width: 2px;
+	box-shadow:
+		0 0 0 2px color-mix(in srgb, var(--graph-node-color), transparent 76%),
+		var(--shadow-sm);
+}
+
+.CampaignNotesGraph__nodeCard.is_center {
+	border-width: 2px;
+	border-color: var(--graph-node-color);
+	box-shadow:
+		0 0 0 4px color-mix(in srgb, var(--graph-node-color), transparent 72%),
+		0 12px 28px color-mix(in srgb, var(--graph-node-color), transparent 75%);
 }
 
 .CampaignNotesGraph__nodeCard.is_muted {
@@ -395,15 +620,22 @@
 	font-weight: 760;
 }
 
-.CampaignNotesGraph__nodeOpen {
+.CampaignNotesGraph__nodeActions {
 	position: absolute;
 	right: 7px;
 	bottom: 6px;
 	display: inline-flex;
 	align-items: center;
+	gap: 4px;
+}
+
+.CampaignNotesGraph__nodeCenter,
+.CampaignNotesGraph__nodeOpen {
+	display: inline-flex;
+	align-items: center;
 	justify-content: center;
-	width: 23px;
-	height: 23px;
+	min-inline-size: 24px;
+	min-block-size: 24px;
 	padding: 0;
 	border: 1px solid color-mix(in srgb, var(--graph-node-color), transparent 44%);
 	border-radius: 8px;
@@ -415,9 +647,21 @@
 	transition:
 		opacity 120ms ease,
 		transform 120ms ease,
-		background 120ms ease;
+		background 120ms ease,
+		color 120ms ease;
 }
 
+.CampaignNotesGraph__nodeCenter[aria-pressed="true"] {
+	opacity: 1;
+	transform: translateY(0);
+	border-color: var(--graph-node-color);
+	background: var(--graph-node-color);
+	color: var(--graph-filter-text, var(--bg));
+}
+
+.CampaignNotesGraph__nodeCard:hover .CampaignNotesGraph__nodeCenter,
+.CampaignNotesGraph__nodeCard.is_selected .CampaignNotesGraph__nodeCenter,
+.CampaignNotesGraph__nodeCenter:focus-visible,
 .CampaignNotesGraph__nodeCard:hover .CampaignNotesGraph__nodeOpen,
 .CampaignNotesGraph__nodeCard.is_selected .CampaignNotesGraph__nodeOpen,
 .CampaignNotesGraph__nodeOpen:focus-visible {
@@ -425,8 +669,41 @@
 	transform: translateY(0);
 }
 
-.CampaignNotesGraph__nodeOpen:hover {
-	background: color-mix(in srgb, var(--graph-node-color), transparent 76%);
+@media (hover: hover) {
+	.CampaignNotesGraph__segmentBtn:hover:not([aria-pressed="true"]),
+	.CampaignNotesGraph__filter:hover {
+		background: color-mix(in srgb, var(--panel), var(--text) 6%);
+		color: var(--text-bright);
+		opacity: 1;
+	}
+
+	.CampaignNotesGraph__nodeCenter:hover,
+	.CampaignNotesGraph__nodeOpen:hover {
+		background: color-mix(in srgb, var(--graph-node-color), transparent 76%);
+	}
+
+	.CampaignNotesGraph__nodeCenter[aria-pressed="true"]:hover {
+		background: color-mix(in srgb, var(--graph-node-color), var(--text-bright) 14%);
+	}
+}
+
+@media (pointer: coarse) {
+	.CampaignNotesGraph__segmentBtn,
+	.CampaignNotesGraph__filter {
+		min-inline-size: 32px;
+		min-block-size: 32px;
+	}
+
+	.CampaignNotesGraph__hudIconBtn {
+		min-inline-size: 32px;
+		min-block-size: 32px;
+	}
+
+	.CampaignNotesGraph__nodeCenter,
+	.CampaignNotesGraph__nodeOpen {
+		min-inline-size: 28px;
+		min-block-size: 28px;
+	}
 }
 
 .CampaignNotesGraph__handle {
@@ -571,7 +848,7 @@
 }
 
 .CampaignNotesGraph__details {
-	padding: calc(var(--space-3) + var(--size-9) + var(--space-0-5)) var(--space-3) var(--space-3);
+	padding: var(--space-3);
 	overflow: auto;
 	overscroll-behavior: contain;
 }
@@ -581,6 +858,13 @@
 	align-items: flex-start;
 	justify-content: space-between;
 	gap: var(--space-2);
+}
+
+.CampaignNotesGraph__detailActions {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+	flex-shrink: 0;
 }
 
 .CampaignNotesGraph__details h4,
@@ -833,9 +1117,28 @@
 }
 
 @media (max-width: 767px) {
-	.CampaignNotesGraph__toolbarPrimary {
-		flex-wrap: wrap;
+	.CampaignNotesGraph__toolbar {
+		inset: var(--space-2);
+	}
+
+	.CampaignNotesGraph__hudLeftWrap,
+	.CampaignNotesGraph__hudRightStack {
+		width: 100%;
 		align-items: stretch;
+	}
+
+	.CampaignNotesGraph__hudIsland.is_search,
+	.CampaignNotesGraph__hudIsland.is_layout {
+		width: 100%;
+		border-radius: calc(var(--radius-md) + 2px);
+	}
+
+	.CampaignNotesGraph__hudIsland.is_layout {
+		padding-left: var(--space-1);
+	}
+
+	.CampaignNotesGraph__hudLabel {
+		display: none;
 	}
 
 	.CampaignNotesGraph__searchWrap {
@@ -844,22 +1147,26 @@
 		min-width: 0;
 	}
 
-	.CampaignNotesGraph__relayout>span {
-		display: none;
+	.CampaignNotesGraph__groupingModes {
+		flex: 1 1 auto;
+		border-radius: var(--radius-md);
 	}
 
-	.CampaignNotesGraph__connectionModes {
-		order: 3;
-		width: 100%;
+	.CampaignNotesGraph__hudBottom {
+		padding: 0 134px 2px 46px;
 	}
 
-	.CampaignNotesGraph__connectionMode {
-		flex: 1 1 0;
+	.CampaignNotesGraph__contextTitle {
+		max-width: 120px;
+	}
+
+	.CampaignNotesGraph__message {
+		top: calc(var(--space-2) + 96px);
 	}
 
 	.CampaignNotesGraph__canvasWrap {
-		height: 540px;
-		min-height: 500px;
+		height: 580px;
+		min-height: 520px;
 	}
 
 	.CampaignNotesGraph__canvasWrap .react-flow__minimap {
@@ -894,6 +1201,69 @@
 	pointer-events: none;
 	border-radius: 32px;
 	background: color-mix(in srgb, var(--muted, #628978) 9%, transparent);
+}
+
+.CampaignNotesGraph__groupBackground.is_entity_group {
+	border: 1px dashed color-mix(in srgb, var(--group-color, var(--accent)), transparent 62%);
+	background: color-mix(in srgb, var(--group-color, var(--muted, #628978)) 8%, transparent);
+}
+
+.CampaignNotesGraph__orbitSvg {
+	position: absolute;
+	pointer-events: none;
+	overflow: visible;
+}
+
+.CampaignNotesGraph__orbitCenterHalo {
+	fill: color-mix(in srgb, var(--accent), transparent 92%);
+	stroke: color-mix(in srgb, var(--accent), transparent 72%);
+	stroke-width: 1.5px;
+}
+
+.CampaignNotesGraph__orbitCircle {
+	fill: none;
+	stroke: color-mix(in srgb, var(--border), transparent 22%);
+	stroke-width: 1.25px;
+	stroke-dasharray: 6 6;
+}
+
+.CampaignNotesGraph__orbitCircle.is_mentions {
+	stroke: color-mix(in srgb, var(--graph-edge-mention, var(--accent)), transparent 52%);
+	stroke-dasharray: none;
+}
+
+.CampaignNotesGraph__orbitCircle.is_structural {
+	stroke: color-mix(in srgb, var(--graph-edge-default, var(--border)), transparent 32%);
+	stroke-dasharray: 5 5;
+}
+
+.CampaignNotesGraph__orbitCircle.is_indirect {
+	stroke: color-mix(in srgb, var(--graph-edge-related, var(--muted)), transparent 42%);
+	stroke-dasharray: 3 6;
+}
+
+.CampaignNotesGraph__orbitCircle.is_unrelated {
+	stroke: color-mix(in srgb, var(--muted), transparent 58%);
+	stroke-dasharray: 2 8;
+}
+
+.CampaignNotesGraph__orbitLabel {
+	position: absolute;
+	transform: translate(-50%, -50%);
+	padding: 2px 9px;
+	border: 1px solid color-mix(in srgb, var(--border), transparent 24%);
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--panel), transparent 8%);
+	color: var(--muted);
+	font-size: 0.67rem;
+	font-weight: 700;
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.CampaignNotesGraph__orbitLabel.is_mentions {
+	border-color: color-mix(in srgb, var(--graph-edge-mention, var(--accent)), transparent 46%);
+	color: color-mix(in srgb, var(--graph-edge-mention, var(--accent)), var(--text-bright) 24%);
 }
 
 .CampaignNotesGraph__canvasWrap .react-flow__viewport-portal {

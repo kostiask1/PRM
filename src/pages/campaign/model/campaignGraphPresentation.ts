@@ -7,7 +7,11 @@ import {
 	getCampaignGraphFlowNodeSize,
 	getCampaignGraphNodeSize,
 	resolveCampaignGraphNodeCollision,
+	type CampaignGraphGroupingMode,
 	type CampaignGraphLayoutNode,
+	type CampaignGraphLayoutPosition,
+	type CampaignGraphOrbitKind,
+	type CampaignGraphPositions,
 	type GraphPosition,
 } from "./campaignGraphLayout.ts";
 import type {
@@ -203,12 +207,94 @@ export const DEFAULT_CAMPAIGN_GRAPH_FILTERS: CampaignGraphEnabledFilters = {
 	unresolved: true,
 };
 
+export interface CampaignGraphGroupingOption {
+	id: CampaignGraphGroupingMode;
+	label: string;
+}
+
+export const CAMPAIGN_GRAPH_GROUPING_MODES: readonly CampaignGraphGroupingOption[] = [
+	{ id: "default", label: "Auto" },
+	{ id: "locations", label: "Locations" },
+	{ id: "npc", label: "NPC" },
+	{ id: "characters", label: "Characters" },
+];
+
+export function canCenterCampaignGraphNode(
+	node: CampaignGraphNode | null | undefined,
+): boolean {
+	return Boolean(node && node.type !== "campaign");
+}
+
+export interface CampaignGraphOrbitRingPresentation {
+	ring: number;
+	radius: number;
+	kind: Exclude<CampaignGraphOrbitKind, "center">;
+	weight: number;
+	nodeCount: number;
+}
+
+function getLayoutOrbitMeta(
+	node: CampaignGraphLayoutNode,
+	layoutPositions: CampaignGraphPositions,
+): CampaignGraphLayoutPosition | undefined {
+	const positionMeta = node.position as Partial<CampaignGraphLayoutPosition> | undefined;
+	if (
+		typeof positionMeta?.orbitRadius === "number" &&
+		Number.isFinite(positionMeta.orbitRadius) &&
+		positionMeta.orbitRadius > 0 &&
+		typeof positionMeta?.orbitRing === "number" &&
+		positionMeta.orbitRing > 0
+	) {
+		return positionMeta as CampaignGraphLayoutPosition;
+	}
+	return node.id != null ? layoutPositions[String(node.id)] : undefined;
+}
+
+export function getCampaignGraphOrbitRings(
+	nodes: CampaignGraphLayoutNode[],
+	layoutPositions: CampaignGraphPositions,
+): CampaignGraphOrbitRingPresentation[] {
+	const rings = new Map<number, CampaignGraphOrbitRingPresentation>();
+	for (const node of nodes || []) {
+		if (!node || node.hidden || node.id == null) continue;
+		const meta = getLayoutOrbitMeta(node, layoutPositions);
+		if (!meta) continue;
+		const { orbitRing, orbitRadius, orbitKind, orbitWeight } = meta;
+		if (
+			typeof orbitRing !== "number" ||
+			orbitRing <= 0 ||
+			typeof orbitRadius !== "number" ||
+			!Number.isFinite(orbitRadius) ||
+			orbitRadius <= 0 ||
+			!orbitKind ||
+			orbitKind === "center"
+		) {
+			continue;
+		}
+		const existing = rings.get(orbitRing);
+		if (existing) {
+			existing.nodeCount += 1;
+		} else {
+			rings.set(orbitRing, {
+				ring: orbitRing,
+				radius: orbitRadius,
+				kind: orbitKind,
+				weight: typeof orbitWeight === "number" && Number.isFinite(orbitWeight) ? orbitWeight : 0,
+				nodeCount: 1,
+			});
+		}
+	}
+	return [...rings.values()].sort((left, right) => left.radius - right.radius);
+}
+
 export function getCampaignGraphNodeCardPresentation(
 	node: CampaignGraphNode,
 	selected: boolean,
 	isSelected: boolean,
 	isMuted: boolean,
 	canOpen: boolean,
+	isCenter = false,
+	isGroupAnchor = false,
 ): CampaignGraphNodeCardPresentation {
 	return {
 		className: [
@@ -216,6 +302,8 @@ export function getCampaignGraphNodeCardPresentation(
 			getCampaignGraphNodeTypeClass(node.type),
 			selected || isSelected ? "is_selected" : "",
 			isMuted ? "is_muted" : "",
+			isCenter ? "is_center" : "",
+			isGroupAnchor ? "is_group_anchor" : "",
 		].filter(Boolean).join(" "),
 		showSummary: Boolean(node.summary),
 		showDegree: node.degree > 0,

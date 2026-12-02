@@ -111,6 +111,7 @@ import {
 } from "../src/pages/campaign/model/campaignPagePresentation.ts";
 import {
 	DEFAULT_CAMPAIGN_GRAPH_FILTERS,
+	canCenterCampaignGraphNode,
 	executeCampaignGraphOpenTarget,
 	findCampaignGraphEditableNote,
 	formatCampaignGraphSourceField,
@@ -129,6 +130,7 @@ import {
 	getCampaignGraphNodeTopologyKey,
 	getCampaignGraphNoteSaveRequest,
 	getCampaignGraphOpenTarget,
+	getCampaignGraphOrbitRings,
 	getVisibleCampaignGraph,
 	resolveNewCampaignGraphNodeCollisions,
 	shouldActivateCampaignGraphDetailText,
@@ -648,6 +650,7 @@ import {
 	getCampaignGraphNodeSize,
 	layoutCampaignGraph,
 	resolveCampaignGraphNodeCollision,
+	resolveCampaignGraphPlanetaryCenterId,
 } from "../src/pages/campaign/graph.js";
 import { CampaignViewModel } from "../src/entities/campaign/index.js";
 import { SessionViewModel } from "../src/entities/session/index.js";
@@ -11365,8 +11368,12 @@ await run(
 			"export function useCampaignGraphFlowNodeProjection",
 			"const positionedCampaignRef = useRef(campaignSlug)",
 			"getCampaignGraphFlowProjectionPlan(",
+			"const measuredById = new Map(",
 			"getCurrentCampaignFlowNodeMap(",
 			"getCampaignGraphFlowNodePresentation({",
+			"initialWidth: presentation.size.width,",
+			"initialHeight: presentation.size.height,",
+			"...(preservedMeasured ? { measured: preservedMeasured } : {}),",
 			"return resolveNewCampaignGraphNodeCollisions(",
 		]);
 		assert.doesNotMatch(
@@ -11533,7 +11540,7 @@ await run(
 			graphSource,
 			[
 				'import { useCampaignGraphLayout } from "./useCampaignGraphLayout.ts";',
-				"const layoutPositions = useCampaignGraphLayout(activeGraph.nodes, activeGraph.edges);",
+				"const layoutPositions = useCampaignGraphLayout(activeGraph.nodes, activeGraph.edges, layoutOptions);",
 			],
 			"Campaign graph controller consumes its private layout cache",
 		);
@@ -11548,8 +11555,8 @@ await run(
 			"function getGraphTopologyKey",
 			"export function useCampaignGraphLayout",
 			"const cacheRef = useRef",
-			"const topologyKey = getGraphTopologyKey(nodes, edges);",
-			"positions: layoutCampaignGraph(nodes, edges),",
+			"const topologyKey = getGraphTopologyKey(nodes, edges, layoutOptions);",
+			"positions: layoutCampaignGraph(nodes, edges, layoutOptions),",
 			"return cacheRef.current.positions;",
 			],
 			"Campaign graph private topology-keyed layout cache",
@@ -29897,6 +29904,173 @@ await run("campaign graph groups mentions and arranges sessions in scene order",
 	assert.ok(layout.b.y < layout.a.y);
 });
 
+await run("campaign graph entity grouping modes cluster around locations, npcs, and characters without overlaps", () => {
+	const assertNoOverlaps = (layoutNodes, layout) => {
+		for (let leftIndex = 0; leftIndex < layoutNodes.length; leftIndex += 1) {
+			for (let rightIndex = leftIndex + 1; rightIndex < layoutNodes.length; rightIndex += 1) {
+				const leftNode = layoutNodes[leftIndex];
+				const rightNode = layoutNodes[rightIndex];
+				const leftPos = layout[leftNode.id];
+				const rightPos = layout[rightNode.id];
+				const leftSize = getCampaignGraphNodeSize(leftNode.type);
+				const rightSize = getCampaignGraphNodeSize(rightNode.type);
+				const overlaps =
+					Math.abs(leftPos.x - rightPos.x) < (leftSize.width + rightSize.width) / 2 &&
+					Math.abs(leftPos.y - rightPos.y) < (leftSize.height + rightSize.height) / 2;
+				assert.equal(overlaps, false, `${leftNode.id} should not overlap ${rightNode.id}`);
+			}
+		}
+	};
+
+	const nodes = [
+		{ id: "campaign:c", type: "campaign" },
+		{ id: "loc:tavern", type: "location" },
+		{ id: "loc:castle", type: "location" },
+		{ id: "npc:innkeeper", type: "npc" },
+		{ id: "npc:king", type: "npc" },
+		{ id: "char:bard", type: "character" },
+		{ id: "note:rumor", type: "campaign-note" },
+		{ id: "note:decree", type: "campaign-note" },
+		{ id: "note:orphan", type: "campaign-note" },
+	];
+	const edges = [
+		{ source: "campaign:c", target: "loc:tavern", relation: "contains" },
+		{ source: "campaign:c", target: "loc:castle", relation: "contains" },
+		{ source: "npc:innkeeper", target: "loc:tavern", relation: "mentions", count: 3 },
+		{ source: "npc:innkeeper", target: "loc:castle", relation: "mentions", count: 1 },
+		{ source: "note:rumor", target: "loc:tavern", relation: "mentions", count: 2 },
+		{ source: "note:decree", target: "loc:castle", relation: "mentions", count: 4 },
+		{ source: "npc:king", target: "loc:castle", relation: "mentions", count: 2 },
+		{ source: "char:bard", target: "npc:innkeeper", relation: "mentions", count: 3 },
+		{ source: "note:rumor", target: "char:bard", relation: "mentions", count: 2 },
+	];
+
+	const byLocations = layoutCampaignGraph(nodes, edges, { mode: "locations" });
+	assert.deepEqual(byLocations["campaign:c"], { x: 0, y: 0 });
+	assert.equal(byLocations["loc:tavern"].group, "loc:tavern");
+	assert.equal(byLocations["loc:tavern"].isGroupAnchor, true);
+	assert.equal(byLocations["npc:innkeeper"].group, "loc:tavern");
+	assert.equal(byLocations["note:rumor"].group, "loc:tavern");
+	assert.equal(byLocations["note:decree"].group, "loc:castle");
+	assert.equal(byLocations["npc:king"].group, "loc:castle");
+	assert.equal(byLocations["note:orphan"].group, undefined);
+	assert.ok(byLocations["npc:innkeeper"].y < byLocations["note:rumor"].y || byLocations["npc:innkeeper"].x <= byLocations["note:rumor"].x);
+	assertNoOverlaps(nodes, byLocations);
+
+	const byNpcs = layoutCampaignGraph(nodes, edges, { mode: "npc" });
+	assert.equal(byNpcs["npc:innkeeper"].isGroupAnchor, true);
+	assert.equal(byNpcs["char:bard"].group, "npc:innkeeper");
+	assert.equal(byNpcs["loc:tavern"].group, "npc:innkeeper");
+	assertNoOverlaps(nodes, byNpcs);
+
+	const byCharacters = layoutCampaignGraph(nodes, edges, { mode: "characters" });
+	assert.equal(byCharacters["char:bard"].isGroupAnchor, true);
+	assert.equal(byCharacters["npc:innkeeper"].group, "char:bard");
+	assert.equal(byCharacters["note:rumor"].group, "char:bard");
+	assertNoOverlaps(nodes, byCharacters);
+
+	// Fallback when no anchor nodes of the requested type exist
+	const withoutLocations = nodes.filter((node) => node.type !== "location");
+	const noAnchorLayout = layoutCampaignGraph(withoutLocations, edges, { mode: "locations" });
+	assert.deepEqual(noAnchorLayout["campaign:c"], { x: 0, y: 0 });
+	assert.equal(Object.keys(noAnchorLayout).length, withoutLocations.length);
+	assertNoOverlaps(withoutLocations, noAnchorLayout);
+});
+
+await run("campaign graph planetary layout places center at origin and orders orbits by mutual mention count", () => {
+	const nodes = [
+		{ id: "campaign:c", type: "campaign" },
+		{ id: "char:hero", type: "character" },
+		{ id: "npc:ally", type: "npc" },
+		{ id: "loc:city", type: "location" },
+		{ id: "note:secret", type: "campaign-note" },
+		{ id: "session:s1", type: "session" },
+		{ id: "scene:1", type: "scene" },
+		{ id: "note:distant", type: "campaign-note" },
+		{ id: "note:isolated", type: "campaign-note" },
+	];
+	const edges = [
+		{ source: "campaign:c", target: "char:hero", relation: "contains" },
+		{ source: "campaign:c", target: "session:s1", relation: "contains" },
+		{ source: "session:s1", target: "scene:1", relation: "contains" },
+		// char:hero <-> npc:ally: 4 + 2 = 6 mutual mentions
+		{ source: "char:hero", target: "npc:ally", relation: "mentions", count: 4 },
+		{ source: "npc:ally", target: "char:hero", relation: "mentions", count: 2 },
+		// char:hero <-> loc:city: 3 mentions
+		{ source: "char:hero", target: "loc:city", relation: "mentions", count: 3 },
+		// note:secret -> char:hero: 1 mention + 1 related = 2 mutual mentions
+		{ source: "note:secret", target: "char:hero", relation: "mentions", count: 1 },
+		{ source: "note:secret", target: "char:hero", relation: "related", count: 1 },
+		// Indirect 2-hop link via npc:ally
+		{ source: "note:distant", target: "npc:ally", relation: "mentions", count: 2 },
+	];
+
+	assert.equal(resolveCampaignGraphPlanetaryCenterId(nodes, edges), "char:hero");
+	assert.equal(
+		resolveCampaignGraphPlanetaryCenterId(nodes, edges, "loc:city"),
+		"loc:city",
+	);
+	assert.equal(resolveCampaignGraphPlanetaryCenterId([], []), null);
+
+	const planetary = layoutCampaignGraph(nodes, edges, {
+		mode: "planetary",
+		centerNodeId: "char:hero",
+	});
+	assert.equal(planetary["char:hero"].x, 0);
+	assert.equal(planetary["char:hero"].y, 0);
+	assert.equal(planetary["char:hero"].orbitKind, "center");
+	assert.equal(planetary["char:hero"].isGroupAnchor, true);
+
+	// Strictly higher mutual mention count -> strictly smaller orbit radius
+	assert.equal(planetary["npc:ally"].orbitKind, "mentions");
+	assert.equal(planetary["npc:ally"].orbitWeight, 6);
+	assert.equal(planetary["loc:city"].orbitWeight, 3);
+	assert.equal(planetary["note:secret"].orbitWeight, 2);
+	assert.equal(planetary["campaign:c"].orbitKind, "structural");
+	assert.equal(planetary["note:distant"].orbitKind, "indirect");
+	assert.equal(planetary["note:isolated"].orbitKind, "unrelated");
+
+	assert.ok(planetary["npc:ally"].orbitRadius < planetary["loc:city"].orbitRadius);
+	assert.ok(planetary["loc:city"].orbitRadius < planetary["note:secret"].orbitRadius);
+	assert.ok(planetary["note:secret"].orbitRadius < planetary["campaign:c"].orbitRadius);
+	assert.ok(planetary["campaign:c"].orbitRadius < planetary["note:distant"].orbitRadius);
+	assert.ok(planetary["note:distant"].orbitRadius < planetary["note:isolated"].orbitRadius);
+
+	// Dense planetary graph (>30 nodes in a single tier + multiple rings) must chunk and have zero overlaps
+	const denseNodes = [
+		{ id: "center", type: "location" },
+		...Array.from({ length: 34 }, (_, index) => ({
+			id: `npc:${index}`,
+			type: "npc",
+		})),
+	];
+	const denseEdges = denseNodes.slice(1).map((node, index) => ({
+		source: node.id,
+		target: "center",
+		relation: "mentions",
+		count: index < 20 ? 3 : 1,
+	}));
+	const denseLayout = layoutCampaignGraph(denseNodes, denseEdges, {
+		mode: "planetary",
+		centerNodeId: "center",
+	});
+	assert.equal(Object.keys(denseLayout).length, denseNodes.length);
+	for (let leftIndex = 0; leftIndex < denseNodes.length; leftIndex += 1) {
+		for (let rightIndex = leftIndex + 1; rightIndex < denseNodes.length; rightIndex += 1) {
+			const left = denseNodes[leftIndex];
+			const right = denseNodes[rightIndex];
+			const leftPos = denseLayout[left.id];
+			const rightPos = denseLayout[right.id];
+			const leftSize = getCampaignGraphNodeSize(left.type);
+			const rightSize = getCampaignGraphNodeSize(right.type);
+			const overlaps =
+				Math.abs(leftPos.x - rightPos.x) < (leftSize.width + rightSize.width) / 2 &&
+				Math.abs(leftPos.y - rightPos.y) < (leftSize.height + rightSize.height) / 2;
+			assert.equal(overlaps, false, `dense planetary ${left.id} vs ${right.id}`);
+		}
+	}
+});
+
 await run("campaign graph drag collision moves only the visible dragged node", () => {
 	const flowNodes = [
 		{
@@ -42821,6 +42995,36 @@ await run("campaign graph UI policies preserve text, node-card, and fit decision
 			showOpen: false,
 		},
 	);
+
+	assert.equal(
+		getCampaignGraphNodeCardPresentation(graphNode, false, false, false, false, true, true).className,
+		"CampaignNotesGraph__nodeCard is_npc is_center is_group_anchor",
+	);
+
+	assert.equal(canCenterCampaignGraphNode({ id: "campaign:c", type: "campaign", label: "Camp", degree: 10, meta: {}, searchText: "" }), false);
+	assert.equal(canCenterCampaignGraphNode({ id: "loc:1", type: "location", label: "Town", degree: 5, meta: {}, searchText: "" }), true);
+	assert.equal(canCenterCampaignGraphNode(null), false);
+
+	const rings = getCampaignGraphOrbitRings(
+		[
+			{ id: "center", hidden: false },
+			{ id: "a", hidden: false },
+			{ id: "b", hidden: false },
+			{ id: "c", hidden: true },
+			{ id: "d", hidden: false },
+		],
+		{
+			center: { x: 0, y: 0, orbitRing: 0, orbitRadius: 0, orbitKind: "center" },
+			a: { x: 260, y: 0, orbitRing: 1, orbitRadius: 260, orbitWeight: 4, orbitKind: "mentions" },
+			b: { x: -260, y: 0, orbitRing: 1, orbitRadius: 260, orbitWeight: 4, orbitKind: "mentions" },
+			c: { x: 0, y: 495, orbitRing: 2, orbitRadius: 495, orbitWeight: 0, orbitKind: "structural" },
+			d: { x: 0, y: 730, orbitRing: 3, orbitRadius: 730, orbitWeight: 0, orbitKind: "indirect" },
+		},
+	);
+	assert.deepEqual(rings, [
+		{ ring: 1, radius: 260, kind: "mentions", weight: 4, nodeCount: 2 },
+		{ ring: 3, radius: 730, kind: "indirect", weight: 0, nodeCount: 1 },
+	]);
 
 	const fitInput = {
 		hasFlowInstance: true,
@@ -74207,6 +74411,423 @@ await run("AI chat file repository persists chats, strips base64 attachments, va
 	});
 });
 
+await run("AI chat plan journal reverses partial writes and recovers an interrupted process", async () => {
+	const { createChatPlanJournal } = require("../server/modules/ai/infrastructure/chatPlanJournal.js");
+	const os = await import("node:os");
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), "prm-ai-plan-test-"));
+	try {
+		const values = new Map([["npc", null], ["fight", null]]);
+		const resources = [
+			{ id: "npc", before: null, after: { id: "guard" } },
+			{ id: "fight", before: null, after: { id: "fight" } },
+		];
+		const request = { id: "plan", campaign: "test", destination: "after", resources };
+		let failFightWrite = true;
+		let committed = false;
+		const dependencies = {
+			root, storage,
+			readResource: async ({ id }) => values.get(id),
+			writeResource: async ({ id }, value) => {
+				if (id === "fight" && value && failFightWrite) throw new Error("Injected write error");
+				values.set(id, value);
+			},
+			isCommitted: async () => committed,
+		};
+		const planFile = path.join(root, "plan.json");
+		const journal = createChatPlanJournal(dependencies);
+		await assert.rejects(journal.execute({ ...request, prepare: async () => null }), /Injected write error/);
+		assert.deepEqual([...values.values()], [null, null]);
+		assert.equal(await storage.exists(planFile), false);
+
+		await storage.writeJson(planFile, { ...request, source: "before" });
+		values.set("npc", resources[0].after);
+		const restarted = createChatPlanJournal(dependencies);
+		await restarted.recoverAll((error) => { throw error; });
+		assert.deepEqual([...values.values()], [null, null]);
+		assert.equal(await storage.exists(planFile), false);
+
+		failFightWrite = false;
+		await restarted.execute({
+			...request, prepare: async () => null, commit: async () => { committed = true; },
+		});
+		assert.deepEqual([...values.values()], resources.map(({ after }) => after));
+		assert.equal(await storage.exists(planFile), false);
+	} finally {
+		await fs.rm(root, { recursive: true, force: true });
+	}
+});
+
+await run("AI chat plan journal recovers after the writer process exits mid-commit", async () => {
+	const { createChatPlanJournal } = require("../server/modules/ai/infrastructure/chatPlanJournal.js");
+	const os = await import("node:os");
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), "prm-ai-plan-restart-"));
+	try {
+		const journalRoot = path.join(root, "journal");
+		const readResource = ({ id }) => storage.readJson(path.join(root, `${id}.json`));
+		const writeResource = ({ id }, value) => storage.writeJson(path.join(root, `${id}.json`), value);
+		await writeResource({ id: "npc" }, null);
+		await writeResource({ id: "fight" }, null);
+		const writer = spawnSync(process.execPath, ["-e", `
+			const path = require("node:path");
+			const storage = require(process.argv[1]);
+			const { createChatPlanJournal } = require(process.argv[2]);
+			const root = process.argv[3];
+			const journal = createChatPlanJournal({
+				root: path.join(root, "journal"),
+				storage,
+				readResource: ({ id }) => storage.readJson(path.join(root, id + ".json")),
+				async writeResource({ id }, value) {
+					await storage.writeJson(path.join(root, id + ".json"), value);
+					process.exit(31);
+				},
+				isCommitted: async () => false,
+			});
+			journal.execute({
+				id: "interrupted",
+				campaign: "test",
+				destination: "after",
+				resources: [
+					{ id: "npc", before: null, after: { id: "guard" } },
+					{ id: "fight", before: null, after: { id: "encounter" } },
+				],
+				prepare: async () => null,
+				commit: async () => { throw new Error("Unreachable commit"); },
+			}).catch((error) => { console.error(error); process.exitCode = 1; });
+		`, require.resolve("../server/storage.js"), require.resolve("../server/modules/ai/infrastructure/chatPlanJournal.js"), root], {
+			encoding: "utf8",
+			timeout: 10000,
+		});
+		assert.equal(writer.status, 31, writer.stderr);
+		assert.deepEqual(await readResource({ id: "npc" }), { id: "guard" });
+		assert.equal(await readResource({ id: "fight" }), null);
+		const restarted = createChatPlanJournal({
+			root: journalRoot, storage, readResource, writeResource, isCommitted: async () => false,
+		});
+		await restarted.recoverAll((error) => { throw error; });
+		assert.equal(await readResource({ id: "npc" }), null);
+		assert.equal(await readResource({ id: "fight" }), null);
+		assert.deepEqual(await fs.readdir(journalRoot), []);
+	} finally {
+		await fs.rm(root, { recursive: true, force: true });
+	}
+});
+
+await run("AI chat typed tools validate arguments and stage dependent commands as one plan", async () => {
+	const { getChatToolDeclarations, resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.js");
+	const { runChatToolTurn } = require("../server/modules/ai/application/chatToolTurn.js");
+	const declarations = getChatToolDeclarations();
+	assert.equal(new Set(declarations.map(({ name }) => name)).size, declarations.length);
+	assert.throws(() => resolveChatToolCall({
+		name: "update_campaign", args: { patch: { notes: [] } },
+	}), /notes is unsupported/);
+	assert.throws(() => resolveChatToolCall({
+		name: "updateNote_campaign", args: { noteId: "0", patch: { title: "New title" } },
+	}, true), /unavailable/);
+	const statCall = resolveChatToolCall({
+		name: "create_monster",
+		args: { stats: {
+			name: "\u0410\u0440\u0445\u0456\u0432\u0430\u0440\u0456\u0443\u0441",
+			type: "humanoid", typeTags: ["mage"], hp: { average: 20, formula: "4d8 + 2" },
+			spellcasting: [{ name: "Spellcasting", ability: "int", groups: [
+				{ mode: "daily", uses: 2, each: true, spells: ["{@spell shield}"] },
+				{ mode: "level", level: 1, slots: 3, spells: ["{@spell magic missile}"] },
+			] }],
+		} },
+	}, true);
+	assert.equal(statCall.operation.data.source, "CUSTOM");
+	assert.deepEqual(statCall.operation.data.type, { type: "humanoid", tags: ["mage"] });
+	assert.deepEqual(statCall.operation.data.spellcasting[0].daily, { "2e": ["{@spell shield}"] });
+	assert.deepEqual(statCall.operation.data.spellcasting[0].spells[1], { slots: 3, spells: ["{@spell magic missile}"] });
+	assert.throws(() => resolveChatToolCall({
+		name: "update_encounter_creature", args: { id: "inst-1", stats: { hp: { average: "unknown" } } },
+	}), /stats.hp.average has an invalid value/);
+	assert.throws(() => resolveChatToolCall({
+		name: "update_monster", args: { id: "known", stats: { name: "Example", imageUrl: "invalid" } },
+	}), /stats.imageUrl is unsupported/);
+	const call = (name, args) => ({ functionCall: { name, args } });
+	const rounds = [
+		[call("read_workspace", { section: "campaign" }), call("search_notes", { scope: "campaign", query: "варта" })],
+		[
+			call("create_session", { clientId: "session", data: { name: "Втеча" } }),
+			call("create_npc", { clientId: "guard", scope: "session", data: { firstName: "Варта" } }),
+			call("create_encounter", { clientId: "fight", data: { name: "Засідка", monsters: [{ monsterName: "Guard" }] } }),
+			call("create_scene", { data: { texts: { summary: "Брама" }, encounterClientId: "fight" } }),
+			call("updateNote_campaign", { noteId: "0", patch: { title: "Новий заголовок" } }),
+		],
+		[{ text: "Зміни підготовлено." }],
+	];
+	const request = {
+		modelName: "test", systemInstruction: "", userPrompt: "", attachmentParts: [],
+		workspace: { campaign: { name: "Догма", notes: [{ id: 0, title: "Варта", text: "" }] } }, language: "uk",
+	};
+	const result = await runChatToolTurn({
+		...request,
+		gateway: {
+			async generateChatToolTurn({ contents, declarations: tools }) {
+				assert.deepEqual(tools, declarations);
+				if (rounds.length === 2) {
+					assert.equal(contents.at(-1).role, "user");
+					const [read, search] = contents.at(-1).parts;
+					assert.deepEqual(read.functionResponse.response.data, request.workspace.campaign);
+					assert.equal(search.functionResponse.response.notes[0].noteId, "0");
+				}
+				return { role: "model", parts: rounds.shift() };
+			},
+		},
+	});
+	assert.equal(result.actions.length, 1);
+	const operations = result.actions[0].operations;
+	assert.deepEqual(operations.map(({ entity }) => entity), ["session", "npc", "encounter", "scene", "campaign"]);
+	assert.equal(operations[3].data.encounterClientId, "fight");
+	assert.equal(operations[4].noteId, "0");
+
+	const invalid = await runChatToolTurn({
+		...request,
+		gateway: { generateChatToolTurn: async () => ({ role: "model", parts: [
+			call("create_session", { data: { name: "Втеча" } }),
+			call("delete_scene", { targetClientId: "missing" }),
+		] }) },
+	});
+	assert.deepEqual(invalid.actions, []);
+	assert.match(invalid.reply, /Invalid reference/);
+
+	const targetFile = "archive.json";
+	const selectionRounds = [
+		[
+			call("select_plan_session", { fileName: targetFile }),
+			call("search_notes", { scope: "session", query: "Варта" }),
+		],
+		[call("updateNote_session", { noteId: "0", patch: { title: "Нічна варта" } })],
+		[{ text: "Запропонував зміну." }],
+	];
+	const selected = await runChatToolTurn({
+		...request,
+		workspace: { workspace: { availableSessions: [{ fileName: targetFile }] } },
+		async readSelectedSession(fileName) {
+			assert.equal(fileName, targetFile);
+			return { fileName, data: { notes: [{ id: 0, title: "Варта" }] } };
+		},
+		gateway: { async generateChatToolTurn({ contents }) {
+			if (selectionRounds.length === 2) {
+				const [{ functionResponse: selection }, { functionResponse: search }] = contents.at(-1).parts;
+				assert.equal(selection.response.sessionFileName, targetFile);
+				assert.equal(search.response.notes[0].noteId, "0");
+			}
+			return { role: "model", parts: selectionRounds.shift() };
+		} },
+	});
+	assert.equal(selected.actions[0].targetSessionFileName, targetFile);
+	const foreignSelection = await runChatToolTurn({
+		...request,
+		gateway: { generateChatToolTurn: async () => ({ role: "model", parts: [call("select_plan_session", { fileName: "foreign.json" })] }) },
+	});
+	assert.deepEqual(foreignSelection.actions, []);
+	assert.match(foreignSelection.reply, /outside the available workspace/);
+});
+
+await run("AI Gemini tool streams retain call metadata and reject incomplete turns", async () => {
+	const part = { functionCall: { name: "read_workspace", args: { section: "campaign" } }, thoughtSignature: "signature" };
+	let finishReason = "STOP";
+	const gateway = createGeminiGateway({
+		createClient: () => ({
+			getGenerativeModel: ({ tools }) => {
+				assert.equal(tools[0].functionDeclarations[0].name, "read_workspace");
+				return {
+					async generateContentStream() {
+						return {
+							stream: (async function* () {
+								yield { candidates: [{ content: { role: "model", parts: [part] } }] };
+							})(),
+							response: Promise.resolve({ candidates: [{ finishReason, content: { role: "model", parts: [] } }] }),
+						};
+					},
+				};
+			},
+		}),
+	});
+	const input = { modelName: "test", declarations: [{ name: "read_workspace" }], contents: [], stream: true };
+	assert.deepEqual(await gateway.generateChatToolTurn(input), { role: "model", parts: [part] });
+	finishReason = "MAX_TOKENS";
+	await assert.rejects(gateway.generateChatToolTurn(input), /did not finish/);
+});
+
+await run("AI chat mutation contracts prepare, apply and undo every registered tool", async () => {
+	const { getChatToolDeclarations, resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.js");
+	const { prepareChatActionCards } = require("../server/modules/ai/application/chatActionExecutor.js");
+	const readTools = new Set(["read_workspace", "search_notes", "select_plan_session"]);
+	const note = { id: 0, title: "Початкова нотатка", text: "Старий текст" };
+	const sessionFileName = "existing.json";
+	const monsterName = "Унікальний архівний вартовий";
+	const customMonsterId = "prm-contract-matrix-monster";
+	const cases = {
+		update_campaign: { patch: { description: "Новий опис" } },
+		create_session: { data: { name: "Нова сесія" } },
+		update_session: { patch: { name: "Нова назва" } },
+		create_scene: { data: { texts: { summary: "Наступна сцена" } } },
+		update_scene: { id: "scene", patch: { texts: { summary: "Нові відомості" } } },
+		delete_scene: { id: "scene" },
+		create_encounter: { clientId: "new-encounter", data: { name: "Нова сутичка", monsters: [{ monsterName: "Guard" }] } },
+		update_encounter: { id: "encounter", patch: { name: "Нова назва бою" } },
+		delete_encounter: { id: "encounter" },
+		update_encounter_creature: { id: "instance", encounterId: "encounter", stats: { name: "Новий вартовий", hp: { average: 20 } } },
+		create_character: { data: { firstName: "Новий герой" } },
+		update_character: { id: "character", patch: { motivation: "Ціль героя" } },
+		delete_character: { id: "character" },
+		create_npc: { scope: "campaign", data: { firstName: "Новий NPC" } },
+		update_npc: { scope: "campaign", id: "npc", patch: { motivation: "Нова ціль" } },
+		delete_npc: { scope: "campaign", id: "npc" },
+		moveScope_npc: { id: "npc", from: "campaign", to: "session" },
+		create_location: { scope: "campaign", data: { name: "Нова локація" } },
+		update_location: { scope: "campaign", id: "location", patch: { description: "Новий опис" } },
+		delete_location: { scope: "campaign", id: "location" },
+		moveScope_location: { id: "location", from: "campaign", to: "session" },
+		create_monster: { stats: { name: monsterName, hp: { average: 12 } } },
+		update_monster: { id: customMonsterId, stats: { hp: { average: 20 } } },
+		delete_monster: { id: customMonsterId },
+	};
+	for (const [entity, owner] of Object.entries({
+		campaign: {}, session: {}, scene: { id: "scene" }, character: { id: "character" },
+		npc: { id: "npc", scope: "campaign" }, location: { id: "location", scope: "campaign" },
+	})) {
+		cases[`appendNote_${entity}`] = { ...owner, note: { title: "Додана нотатка", text: "Новий текст" } };
+		cases[`updateNote_${entity}`] = { ...owner, noteId: "0", patch: { title: "Оновлена нотатка" } };
+		cases[`deleteNote_${entity}`] = { ...owner, noteId: "0" };
+	}
+	assert.deepEqual(Object.keys(cases).sort(), getChatToolDeclarations().map(({ name }) => name).filter((name) => !readTools.has(name)).sort());
+
+	await withTestSlug("ai-contract-matrix", async (slug) => {
+		await storage.writeJson(storage.campaignMetaPath(slug), { id: "campaign", slug, name: "Кампанія", notes: [note] });
+		await storage.writeEntity(slug, "characters", "character", { id: "character", firstName: "Герой", notes: [note] });
+		await storage.writeEntity(slug, "npc", "npc", { id: "npc", firstName: "Провідник", notes: [note] });
+		await storage.writeEntity(slug, "locations", "location", { id: "location", name: "Руїни", notes: [note] });
+		await storage.writeJson(storage.sessionPath(slug, sessionFileName), {
+			id: "session", name: "Збережена сесія",
+			data: {
+				notes: [note], npcs: [], locations: [],
+				scenes: [{ id: "scene", texts: { summary: "Брама" }, notes: [note], encounterId: "encounter" }],
+				encounters: [{ id: "encounter", name: "Сутичка", monsters: [{ id: "monster", instanceId: "instance", name: "Guard", source: "MM", currentHp: 8 }] }],
+			},
+		});
+		const dependencies = {
+			storage,
+			historyWriter: new AiHistoryWriter(),
+			applyAiOperations: aiPatchService.applyAiOperations,
+			restoreAiResponseSnapshot: aiResponseHistoryService.restoreAiResponseSnapshot,
+			buildCustomMonsterChangeResources: aiResponseHistoryService.buildCustomMonsterChangeResources,
+			fillCurrentTargetIds,
+			applyMentionsToGeneratedContent: mentionProcessing.applyMentionsToGeneratedContent,
+			validateAiGeneratedContent: aiPayloadSchemas.validateAiGeneratedContent,
+		};
+		await storage.withCampaignPreview(slug, async () => {
+			await storage.writeCustomBestiaryMonsters([{ id: customMonsterId, name: "Тестовий страж", hp: { average: 10 } }]);
+			for (const [name, args] of Object.entries(cases)) {
+				const { operation } = resolveChatToolCall({ name, args });
+				const operations = [operation];
+				if (name === "create_encounter") {
+					operations.push(resolveChatToolCall({ name: "create_scene", args: { data: { texts: { summary: "Двір" }, encounterClientId: "new-encounter" } } }).operation);
+				}
+				try {
+					const prepared = await prepareChatActionCards(dependencies, {
+						rawActions: [{ kind: "diff", typedPlan: true, operations }],
+						campaignSlug: slug, sessionFileName, encounterId: "encounter", sceneId: "scene",
+					});
+					assert.equal(prepared.actionCards.length, 1, prepared.warnings.join(" "));
+					const [card] = prepared.actionCards;
+					const entry = await storage.getAiResponse(slug, card.aiResponseId);
+					assert.equal(entry.retryPayload.chatPlanVersion, 1);
+					assert.ok(entry.changes.resources.length);
+					if (name === "update_session") {
+						assert.equal(entry.path.session, storage.sessionFileName("Нова назва"));
+						assert.ok(await storage.exists(storage.sessionPath(slug, sessionFileName)));
+						assert.equal(await storage.exists(storage.sessionPath(slug, entry.path.session)), false);
+					}
+					const committed = await aiResponseHistoryService.restoreAiResponseSnapshot(entry, "after");
+					assert.equal(committed.response.applyState, "applied");
+					if (name === "update_session") {
+						assert.equal(await storage.exists(storage.sessionPath(slug, sessionFileName)), false);
+						assert.equal((await storage.readSession(slug, entry.path.session)).id, "session");
+					}
+					const reversed = await aiResponseHistoryService.restoreAiResponseSnapshot(committed.response, "before");
+					assert.equal(reversed.response.applyState, "undone");
+					if (name === "update_session") {
+						assert.equal(await storage.exists(storage.sessionPath(slug, entry.path.session)), false);
+						assert.equal((await storage.readSession(slug, sessionFileName)).name, "Збережена сесія");
+					}
+				} catch (error) {
+					throw new Error(`${name} failed its typed plan lifecycle`, { cause: error });
+				}
+			}
+		});
+	});
+});
+
+await run("AI chat HTTP tools search and rename a note through a saved plan", async () => {
+	const express = require("express");
+	const { geminiGateway } = require("../server/modules/ai/infrastructure/geminiGateway");
+	const aiService = require("../server/aiService");
+	const { historyTrackingMiddleware } = require("../server/modules/history/http/historyTrackingMiddleware");
+	const originalTurn = geminiGateway.generateChatToolTurn;
+	const originalModels = aiService.listAvailableModels;
+	const originalKey = process.env.GEMINI_API_KEY;
+	await withTestSlug("ai-tools-http", async (slug) => {
+		const file = storage.campaignMetaPath(slug);
+		const note = { id: 0, title: "План втечі", text: "Зустріч біля брами." };
+		await storage.writeJson(file, { id: "typed-http", slug, name: "Архів", notes: [note] });
+		let turn = 0;
+		const call = (name, args) => ({ role: "model", parts: [{ functionCall: { name, args } }] });
+		process.env.GEMINI_API_KEY = "http-test";
+		aiService.listAvailableModels = async () => ({ defaultModel: "test", models: [{ name: "test" }] });
+		geminiGateway.generateChatToolTurn = async ({ contents }) => {
+			turn += 1;
+			if (turn === 1) return call("search_notes", { scope: "campaign", query: "втечі" });
+			if (turn === 2) {
+				const { notes } = contents.at(-1).parts[0].functionResponse.response;
+				assert.deepEqual(notes.map(({ noteId }) => noteId), ["0"]);
+				return call("updateNote_campaign", { noteId: notes[0].noteId, patch: { title: "Втеча з архіву" } });
+			}
+			assert.equal(turn, 3);
+			return { role: "model", parts: [{ text: "Запропонував перейменування." }] };
+		};
+		const app = express();
+		app.use(express.json(), historyTrackingMiddleware);
+		app.use("/api/ai", aiRouter);
+		const server = app.listen(0, "127.0.0.1");
+		try {
+			await new Promise((resolve, reject) => {
+				server.once("listening", resolve);
+				server.once("error", reject);
+			});
+			const base = `http://127.0.0.1:${server.address().port}/api/ai/chats`;
+			const post = async (route, body = {}) => {
+				const response = await fetch(`${base}${route}?campaign=${encodeURIComponent(slug)}`, {
+					method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+				});
+				const text = await response.text();
+				assert.ok(response.ok, text);
+				return JSON.parse(text);
+			};
+			const result = await post("/new/messages", { content: "Перейменуй нотатку про втечу", autoApply: false });
+			const [card] = result.assistantMessage.actionCards;
+			assert.equal(card.status, "pending");
+			assert.deepEqual((await storage.readJson(file)).notes, [note]);
+			const route = `/${result.chat.id}/actions/${card.id}`;
+			assert.equal((await post(`${route}/apply`)).actionCard.status, "applied");
+			assert.deepEqual((await storage.readJson(file)).notes, [{ ...note, title: "Втеча з архіву" }]);
+			assert.equal((await post(`${route}/undo`)).actionCard.status, "undone");
+			assert.deepEqual((await storage.readJson(file)).notes, [note]);
+		} finally {
+			await new Promise((resolve) => {
+				server.close(resolve);
+				server.closeAllConnections();
+			});
+			geminiGateway.generateChatToolTurn = originalTurn;
+			aiService.listAvailableModels = originalModels;
+			if (originalKey === undefined) delete process.env.GEMINI_API_KEY;
+			else process.env.GEMINI_API_KEY = originalKey;
+		}
+	});
+});
+
 await run("AI chat prompt builder assembles workspace context, explicit mentions, and rolling compaction", async () => {
 	await withTestSlug("ai-chat-prompt", async (slug) => {
 		await storage.writeJson(storage.campaignMetaPath(slug), {
@@ -74352,10 +74973,10 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 
 		const chatRepo = createFileAiChatRepository({ storage });
 		let nextGeminiJson = null;
-		const makeCommands = (apiKeyConfigured = true) =>
+		const makeCommands = (apiKeyConfigured = true, nativeGateway = {}, chatStorage = storage) =>
 			createAiChatCommands({
 				chatRepository: chatRepo,
-				storage,
+				storage: chatStorage,
 				aiService: {
 					listAvailableModels: async () => ({
 						models: [{ name: "gemini-2.5-flash", inputTokenLimit: 1000000 }],
@@ -74364,10 +74985,12 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 				},
 				geminiGateway: {
 					generateText: async () => JSON.stringify(nextGeminiJson),
+					...nativeGateway,
 				},
 				historyWriter: new AiHistoryWriter(),
 				applyAiOperations: aiPatchService.applyAiOperations,
 				restoreAiResponseSnapshot: aiResponseHistoryService.restoreAiResponseSnapshot,
+				rejectSavedChatPlan: aiResponseHistoryService.rejectSavedChatPlan,
 				buildCustomMonsterChangeResources:
 					aiResponseHistoryService.buildCustomMonsterChangeResources,
 				filterSessionDataForAiContext,
@@ -74533,6 +75156,108 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 			actionId: cards2[1].id,
 		});
 		assert.equal(rejected.actionCard.status, "rejected");
+
+		const nativeRounds = [
+			[{ functionCall: { name: "appendNote_campaign", args: { note: { title: "Брама", text: "Охорона змінюється о півночі." } } } }],
+			[{ text: "Я запропонував додати нотатку." }],
+		];
+		const liveMetadataPath = storage.campaignMetaPath(slug);
+		const originalMetadata = await storage.readJson(liveMetadataPath);
+		let inspectedPreview = false;
+		const nativeCommands = makeCommands(true, {
+			async generateChatToolTurn({ declarations, systemInstruction }) {
+				assert.ok(declarations.some(({ name }) => name === "appendNote_campaign"));
+				assert.doesNotMatch(systemInstruction, /Return ONE raw JSON/);
+				return { role: "model", parts: nativeRounds.shift() };
+			},
+		}, {
+			...storage,
+			withCampaignPreview: (previewSlug, prepare) => storage.withCampaignPreview(previewSlug, async () => {
+				const result = await prepare();
+				assert.deepEqual(await storage.readJson(liveMetadataPath), originalMetadata);
+				assert.ok((await storage.readCampaign(slug)).notes.some(({ title }) => title === "Брама"));
+				inspectedPreview = true;
+				return result;
+			}),
+		});
+		const nativeTurn = await nativeCommands.sendMessage({
+			campaignSlug: slug, chatId: "new", payload: { content: "Додай замітку про охорону", autoApply: false },
+		});
+		const nativeCard = nativeTurn.assistantMessage.actionCards[0];
+		assert.equal(inspectedPreview, true);
+		assert.equal(nativeCard.status, "pending");
+		assert.ok(!(await storage.readCampaign(slug)).notes?.some(({ title }) => title === "Брама"));
+		const applyArgs = { campaignSlug: slug, chatId: nativeTurn.chat.id, actionId: nativeCard.id };
+		await storage.writeJson(liveMetadataPath, { ...originalMetadata, description: "Ручна правка" });
+		await assert.rejects(nativeCommands.applyAction(applyArgs), { status: 409, code: "AI_PLAN_CONFLICT" });
+		assert.equal((await storage.readCampaign(slug)).description, "Ручна правка");
+		await storage.writeJson(liveMetadataPath, originalMetadata);
+		const attempts = await Promise.all([nativeCommands.applyAction(applyArgs), nativeCommands.applyAction(applyArgs)]);
+		assert.ok(attempts.every(({ actionCard }) => actionCard.status === "applied" && actionCard.aiResponseId === nativeCard.aiResponseId));
+		assert.deepEqual(attempts[0].aiResponse, attempts[1].aiResponse);
+		const addedNotes = (await storage.readCampaign(slug)).notes.filter(({ title }) => title === "Брама");
+		assert.equal(addedNotes.length, 1);
+		assert.match(addedNotes[0].text, /півночі/);
+		const savedNotePlan = await storage.getAiResponse(slug, nativeCard.aiResponseId);
+		await aiResponseHistoryService.restoreAiResponseSnapshot(savedNotePlan, "before");
+		const projectedChat = await nativeCommands.getChat({ campaignSlug: slug, chatId: nativeTurn.chat.id });
+		assert.equal(projectedChat.messages.at(-1).actionCards[0].status, "undone");
+		assert.equal((await nativeCommands.applyAction(applyArgs)).actionCard.status, "applied");
+		await nativeCommands.undoAction(applyArgs);
+		assert.deepEqual(await storage.readJson(liveMetadataPath), originalMetadata);
+
+		const battleRounds = [
+			[
+				{ functionCall: { name: "create_session", args: { clientId: "next", data: { name: "Втеча з архіву" } } } },
+				{ functionCall: { name: "create_scene", args: { clientId: "gate", sessionClientId: "next", data: { name: "Брама" } } } },
+				{ functionCall: { name: "create_npc", args: { clientId: "captain", sessionClientId: "next", scope: "session", data: { firstName: "Капітан Варти" } } } },
+				{ functionCall: { name: "create_encounter", args: { clientId: "battle", sessionClientId: "next", data: { sceneClientId: "gate", name: "Бій біля брами", monsters: [{ npcClientId: "captain", monsterName: "Guard" }] } } } },
+			],
+			[{ text: "Запропонував сесію з боєм." }],
+		];
+		const battleCommands = makeCommands(true, {
+			generateChatToolTurn: async () => ({ role: "model", parts: battleRounds.shift() }),
+		});
+		const battleTurn = await battleCommands.sendMessage({
+			campaignSlug: slug, chatId: "new", payload: { content: "Створи сесію з боєм і капітаном", autoApply: false },
+		});
+		assert.equal(battleTurn.assistantMessage.actionCards?.length, 1);
+		assert.equal((await storage.listSessions(slug)).length, 1);
+		const battleArgs = { campaignSlug: slug, chatId: battleTurn.chat.id, actionId: battleTurn.assistantMessage.actionCards[0].id };
+		const battle = await battleCommands.applyAction(battleArgs);
+		const createdFile = battle.actionCard.targetSessionFileName;
+		const created = await storage.readSession(slug, createdFile);
+		assert.equal(created.name, "Втеча з архіву");
+		assert.equal(created.data.scenes[0].encounterId, created.data.encounters[0].id);
+		const [combatant] = created.data.encounters[0].monsters;
+		assert.equal(combatant.npcId, created.data.npcs[0].id);
+		assert.equal(combatant.name, "Капітан Варти");
+		assert.ok(combatant.currentHp > 0);
+		await battleCommands.undoAction(battleArgs);
+		assert.equal(await storage.exists(storage.sessionPath(slug, createdFile)), false);
+		const rejectedPlan = await battleCommands.rejectAction(battleArgs);
+		assert.equal(rejectedPlan.actionCard.status, "rejected");
+		await assert.rejects(battleCommands.applyAction(battleArgs), { status: 409, code: "AI_PLAN_CONFLICT" });
+		const rejectedEntry = await storage.getAiResponse(slug, rejectedPlan.actionCard.aiResponseId);
+		await assert.rejects(aiResponseHistoryService.restoreAiResponseSnapshot(rejectedEntry, "after"), /plan was rejected/);
+
+		battleRounds.push(
+			[{ functionCall: { name: "appendNote_campaign", args: { note: { title: "Конкурентна дія" } } } }],
+			[{ text: "Запропонував нотатку." }],
+		);
+		const competing = await battleCommands.sendMessage({
+			campaignSlug: slug, chatId: "new", payload: { content: "Додай нотатку", autoApply: false },
+		});
+		const competingArgs = { campaignSlug: slug, chatId: competing.chat.id, actionId: competing.assistantMessage.actionCards[0].id };
+		const results = await Promise.allSettled([
+			battleCommands.applyAction(competingArgs), battleCommands.rejectAction(competingArgs),
+		]);
+		assert.equal(results.filter(({ status }) => status === "fulfilled").length, 1);
+		const accepted = results.find(({ status }) => status === "fulfilled").value;
+		const persistedChat = await battleCommands.getChat({ campaignSlug: slug, chatId: competing.chat.id });
+		assert.equal(persistedChat.messages.at(-1).actionCards[0].status, accepted.actionCard.status);
+		const exists = (await storage.readCampaign(slug)).notes.some(({ title }) => title === "Конкурентна дія");
+		assert.equal(exists, accepted.actionCard.status === "applied");
 	});
 });
 

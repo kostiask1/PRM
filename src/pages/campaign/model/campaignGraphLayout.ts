@@ -25,6 +25,7 @@ export interface CampaignGraphLayoutEdge {
 	source?: unknown;
 	target?: unknown;
 	relation?: string;
+	count?: number;
 }
 
 interface CollisionPeer {
@@ -32,7 +33,35 @@ interface CollisionPeer {
 	size: GraphNodeSize;
 }
 
-export type CampaignGraphPositions = Record<string, GraphPosition & { group?: string }>;
+export type CampaignGraphGroupingMode =
+	| "default"
+	| "locations"
+	| "npc"
+	| "characters"
+	| "planetary";
+
+export interface CampaignGraphLayoutOptions {
+	mode?: CampaignGraphGroupingMode;
+	centerNodeId?: string | null;
+}
+
+export type CampaignGraphOrbitKind =
+	| "center"
+	| "mentions"
+	| "structural"
+	| "indirect"
+	| "unrelated";
+
+export interface CampaignGraphLayoutPosition extends GraphPosition {
+	group?: string;
+	isGroupAnchor?: boolean;
+	orbitRadius?: number;
+	orbitRing?: number;
+	orbitWeight?: number;
+	orbitKind?: CampaignGraphOrbitKind;
+}
+
+export type CampaignGraphPositions = Record<string, CampaignGraphLayoutPosition>;
 
 const DEFAULT_NODE_SIZE = Object.freeze({ width: 176, height: 64 });
 
@@ -260,10 +289,603 @@ function getFreeCampaignGraphPosition(
 }
 
 
+function getEdgeCount(edge: CampaignGraphLayoutEdge | null | undefined): number {
+	return typeof edge?.count === "number" && Number.isFinite(edge.count) && edge.count > 0
+		? edge.count
+		: 1;
+}
+
+const PLANETARY_ENTITY_PRIORITY = ["character", "npc", "location"] as const;
+
+export function resolveCampaignGraphPlanetaryCenterId(
+	nodes: CampaignGraphLayoutNode[],
+	edges: CampaignGraphLayoutEdge[],
+	preferredCenterId?: string | null,
+): string | null {
+	const types = new Map<string, string>();
+	for (const node of nodes || []) {
+		if (node?.id != null) types.set(String(node.id), getNodeType(node));
+	}
+	if (types.size === 0) return null;
+	if (preferredCenterId != null && types.has(String(preferredCenterId))) {
+		return String(preferredCenterId);
+	}
+
+	const scores = new Map<string, number>();
+	for (const id of types.keys()) scores.set(id, 0);
+	for (const edge of edges || []) {
+		const source = getEdgeNodeId(edge?.source);
+		const target = getEdgeNodeId(edge?.target);
+		if (source === target || !types.has(source) || !types.has(target)) continue;
+		const count = getEdgeCount(edge);
+		const delta =
+			edge.relation === "mentions"
+				? count * 3
+				: edge.relation === "related"
+					? count
+					: 0.5;
+		scores.set(source, (scores.get(source) ?? 0) + delta);
+		scores.set(target, (scores.get(target) ?? 0) + delta);
+	}
+
+	const entityIds = [...types.entries()]
+		.filter(([, type]) =>
+			(PLANETARY_ENTITY_PRIORITY as readonly string[]).includes(type),
+		)
+		.map(([id]) => id);
+	if (entityIds.length > 0) {
+		entityIds.sort((leftId, rightId) => {
+			const scoreDiff = (scores.get(rightId) ?? 0) - (scores.get(leftId) ?? 0);
+			if (scoreDiff !== 0) return scoreDiff;
+			const leftPriority = PLANETARY_ENTITY_PRIORITY.indexOf(
+				types.get(leftId) as (typeof PLANETARY_ENTITY_PRIORITY)[number],
+			);
+			const rightPriority = PLANETARY_ENTITY_PRIORITY.indexOf(
+				types.get(rightId) as (typeof PLANETARY_ENTITY_PRIORITY)[number],
+			);
+			if (leftPriority !== rightPriority) return leftPriority - rightPriority;
+			return leftId.localeCompare(rightId);
+		});
+		return entityIds[0];
+	}
+
+	const nonCampaignIds = [...types.entries()]
+		.filter(([, type]) => type !== "campaign")
+		.map(([id]) => id);
+	if (nonCampaignIds.length > 0) {
+		nonCampaignIds.sort((leftId, rightId) => {
+			const scoreDiff = (scores.get(rightId) ?? 0) - (scores.get(leftId) ?? 0);
+			return scoreDiff !== 0 ? scoreDiff : leftId.localeCompare(rightId);
+		});
+		return nonCampaignIds[0];
+	}
+
+	return [...types.keys()][0] ?? null;
+}
+
+interface PairLinkStats {
+	mentionCount: number;
+	relatedCount: number;
+	structuralCount: number;
+}
+
+function addPairLinkStats(
+	pairMap: Map<string, Map<string, PairLinkStats>>,
+	left: string,
+	right: string,
+	relation: string | undefined,
+	count: number,
+): number {
+	let map = pairMap.get(left);
+	if (!map) {
+		map = new Map();
+		pairMap.set(left, map);
+	}
+	const stats = map.get(right) ?? {
+		mentionCount: 0,
+		relatedCount: 0,
+		structuralCount: 0,
+	};
+	let delta = 0;
+	if (relation === "mentions") {
+		stats.mentionCount += count;
+		delta = count * 4;
+	} else if (relation === "related") {
+		stats.relatedCount += count;
+		delta = count * 2;
+	} else if (relation === "contains" || relation === "sequence") {
+		stats.structuralCount += 1;
+		delta = 1;
+	}
+	map.set(right, stats);
+	return delta;
+}
+
+function getPairGroupingScore(stats: PairLinkStats | undefined): number {
+	if (!stats) return 0;
+	return stats.mentionCount * 4 + stats.relatedCount * 2 + stats.structuralCount;
+}
+
+const ENTITY_GROUP_ANCHOR_TYPES: Partial<Record<CampaignGraphGroupingMode, string>> = {
+	locations: "location",
+	npc: "npc",
+	characters: "character",
+};
+
+function layoutEntityGroupedGraph(
+	nodes: CampaignGraphLayoutNode[],
+	edges: CampaignGraphLayoutEdge[],
+	anchorType: string,
+): CampaignGraphPositions {
+	const types = new Map<string, string>();
+	for (const node of nodes || []) {
+		if (node?.id != null) types.set(String(node.id), getNodeType(node));
+	}
+	if (types.size === 0) return {};
+
+	const positions: CampaignGraphPositions = Object.create(null);
+	const pairStats = new Map<string, Map<string, PairLinkStats>>();
+	const nodeScores = new Map<string, number>();
+	for (const id of types.keys()) nodeScores.set(id, 0);
+
+	for (const edge of edges || []) {
+		const source = getEdgeNodeId(edge?.source);
+		const target = getEdgeNodeId(edge?.target);
+		if (source === target || !types.has(source) || !types.has(target)) continue;
+		const count = getEdgeCount(edge);
+		const deltaSource = addPairLinkStats(pairStats, source, target, edge.relation, count);
+		const deltaTarget = addPairLinkStats(pairStats, target, source, edge.relation, count);
+		nodeScores.set(source, (nodeScores.get(source) ?? 0) + deltaSource);
+		nodeScores.set(target, (nodeScores.get(target) ?? 0) + deltaTarget);
+	}
+
+	const anchorIds: string[] = [];
+	const assignableIds: string[] = [];
+	for (const [id, type] of types) {
+		if (type === "campaign") {
+			positions[id] = { x: 0, y: 0 };
+		} else if (type === anchorType) {
+			anchorIds.push(id);
+		} else {
+			assignableIds.push(id);
+		}
+	}
+
+	const clusterMembers = new Map<string, string[]>(anchorIds.map((id) => [id, []]));
+	const unassigned: string[] = [];
+
+	for (const memberId of assignableIds) {
+		const memberPairs = pairStats.get(memberId);
+		let bestAnchorId: string | null = null;
+		let bestPairScore = 0;
+		let bestMentionCount = 0;
+		let bestRelatedCount = 0;
+		let bestAnchorTotal = 0;
+
+		for (const anchorId of anchorIds) {
+			const stats = memberPairs?.get(anchorId);
+			const pairScore = getPairGroupingScore(stats);
+			if (pairScore <= 0 || !stats) continue;
+			const anchorTotal = nodeScores.get(anchorId) ?? 0;
+			const isBetter =
+				pairScore > bestPairScore ||
+				(pairScore === bestPairScore && stats.mentionCount > bestMentionCount) ||
+				(pairScore === bestPairScore &&
+					stats.mentionCount === bestMentionCount &&
+					stats.relatedCount > bestRelatedCount) ||
+				(pairScore === bestPairScore &&
+					stats.mentionCount === bestMentionCount &&
+					stats.relatedCount === bestRelatedCount &&
+					anchorTotal > bestAnchorTotal) ||
+				(pairScore === bestPairScore &&
+					stats.mentionCount === bestMentionCount &&
+					stats.relatedCount === bestRelatedCount &&
+					anchorTotal === bestAnchorTotal &&
+					(bestAnchorId === null || anchorId.localeCompare(bestAnchorId) < 0));
+			if (isBetter) {
+				bestAnchorId = anchorId;
+				bestPairScore = pairScore;
+				bestMentionCount = stats.mentionCount;
+				bestRelatedCount = stats.relatedCount;
+				bestAnchorTotal = anchorTotal;
+			}
+		}
+
+		if (bestAnchorId) {
+			clusterMembers.get(bestAnchorId)!.push(memberId);
+		} else {
+			unassigned.push(memberId);
+		}
+	}
+
+	interface AnchorCluster {
+		anchorId: string;
+		members: string[];
+		totalClusterScore: number;
+	}
+
+	const clusters: AnchorCluster[] = anchorIds.map((anchorId) => {
+		const anchorPairs = pairStats.get(anchorId);
+		const members = clusterMembers.get(anchorId)!.sort((leftId, rightId) => {
+			const leftStats = anchorPairs?.get(leftId);
+			const rightStats = anchorPairs?.get(rightId);
+			const mentionDiff =
+				(rightStats?.mentionCount ?? 0) - (leftStats?.mentionCount ?? 0);
+			if (mentionDiff !== 0) return mentionDiff;
+			const pairDiff = getPairGroupingScore(rightStats) - getPairGroupingScore(leftStats);
+			if (pairDiff !== 0) return pairDiff;
+			const totalDiff = (nodeScores.get(rightId) ?? 0) - (nodeScores.get(leftId) ?? 0);
+			if (totalDiff !== 0) return totalDiff;
+			return leftId.localeCompare(rightId);
+		});
+		const totalClusterScore = members.reduce(
+			(sum, memberId) => sum + getPairGroupingScore(anchorPairs?.get(memberId)),
+			0,
+		);
+		return { anchorId, members, totalClusterScore };
+	});
+
+	clusters.sort((left, right) => {
+		const leftHasMembers = left.members.length > 0 ? 1 : 0;
+		const rightHasMembers = right.members.length > 0 ? 1 : 0;
+		if (leftHasMembers !== rightHasMembers) return rightHasMembers - leftHasMembers;
+		if (left.totalClusterScore !== right.totalClusterScore) {
+			return right.totalClusterScore - left.totalClusterScore;
+		}
+		if (left.members.length !== right.members.length) {
+			return right.members.length - left.members.length;
+		}
+		return left.anchorId.localeCompare(right.anchorId);
+	});
+
+	unassigned.sort((leftId, rightId) => {
+		const scoreDiff = (nodeScores.get(rightId) ?? 0) - (nodeScores.get(leftId) ?? 0);
+		return scoreDiff !== 0 ? scoreDiff : leftId.localeCompare(rightId);
+	});
+
+	const laneWidth = 800;
+	const laneCount = Math.max(1, Math.ceil(Math.sqrt(Math.max(1, clusters.length) / 2)));
+	const lanes = Array.from({ length: laneCount }, () => 0);
+
+	for (const cluster of clusters) {
+		const lane = lanes.indexOf(Math.min(...lanes));
+		const top = lanes[lane] + 220;
+		if (cluster.members.length === 0) {
+			positions[cluster.anchorId] = {
+				x: lane * laneWidth,
+				y: top,
+				group: cluster.anchorId,
+				isGroupAnchor: true,
+			};
+			lanes[lane] = top + 135;
+			continue;
+		}
+
+		const columns = Math.min(3, Math.max(1, Math.ceil(Math.sqrt(cluster.members.length))));
+		const anchorX = lane * laneWidth + ((columns - 1) * 240) / 2;
+		positions[cluster.anchorId] = {
+			x: anchorX,
+			y: top,
+			group: cluster.anchorId,
+			isGroupAnchor: true,
+		};
+		cluster.members.forEach((memberId, index) => {
+			const column = index % columns;
+			const row = 1 + Math.floor(index / columns);
+			positions[memberId] = {
+				x: lane * laneWidth + column * 240,
+				y: top + row * 115,
+				group: cluster.anchorId,
+			};
+		});
+		lanes[lane] = top + (1 + Math.ceil(cluster.members.length / columns)) * 115 + 40;
+	}
+
+	for (let offset = 0; offset < unassigned.length; offset += 9) {
+		const chunk = unassigned.slice(offset, offset + 9);
+		const lane = lanes.indexOf(Math.min(...lanes));
+		const columns = Math.min(3, Math.max(1, Math.ceil(Math.sqrt(chunk.length))));
+		const top = lanes[lane] + 220;
+		chunk.forEach((id, index) => {
+			positions[id] = {
+				x: lane * laneWidth + (index % columns) * 240,
+				y: top + Math.floor(index / columns) * 115,
+			};
+		});
+		lanes[lane] = top + Math.ceil(chunk.length / columns) * 115;
+	}
+
+	return { ...positions };
+}
+
+interface PlanetaryCenterStats {
+	mentionsFromCenter: number;
+	mentionsToCenter: number;
+	relatedMentions: number;
+	hasStructural: boolean;
+}
+
+interface PlanetaryOrbitGroup {
+	kind: Exclude<CampaignGraphOrbitKind, "center">;
+	weight: number;
+	nodeIds: string[];
+}
+
+function layoutPlanetaryGraph(
+	nodes: CampaignGraphLayoutNode[],
+	edges: CampaignGraphLayoutEdge[],
+	preferredCenterId?: string | null,
+): CampaignGraphPositions {
+	const types = new Map<string, string>();
+	for (const node of nodes || []) {
+		if (node?.id != null) types.set(String(node.id), getNodeType(node));
+	}
+	const centerId = resolveCampaignGraphPlanetaryCenterId(
+		nodes,
+		edges,
+		preferredCenterId,
+	);
+	if (!centerId) return {};
+
+	const positions: CampaignGraphPositions = Object.create(null);
+	positions[centerId] = {
+		x: 0,
+		y: 0,
+		orbitRadius: 0,
+		orbitRing: 0,
+		orbitWeight: 0,
+		orbitKind: "center",
+		isGroupAnchor: true,
+	};
+
+	const adjacency = new Map<string, Set<string>>();
+	const secondaryScores = new Map<string, number>();
+	const centerStats = new Map<string, PlanetaryCenterStats>();
+
+	for (const id of types.keys()) {
+		adjacency.set(id, new Set());
+		secondaryScores.set(id, 0);
+	}
+
+	for (const edge of edges || []) {
+		const source = getEdgeNodeId(edge?.source);
+		const target = getEdgeNodeId(edge?.target);
+		if (source === target || !types.has(source) || !types.has(target)) continue;
+
+		adjacency.get(source)!.add(target);
+		adjacency.get(target)!.add(source);
+
+		const count = getEdgeCount(edge);
+		const scoreDelta =
+			edge.relation === "mentions"
+				? count * 3
+				: edge.relation === "related"
+					? count
+					: 0.5;
+		secondaryScores.set(source, (secondaryScores.get(source) ?? 0) + scoreDelta);
+		secondaryScores.set(target, (secondaryScores.get(target) ?? 0) + scoreDelta);
+
+		if (source === centerId || target === centerId) {
+			const otherId = source === centerId ? target : source;
+			const stats = centerStats.get(otherId) ?? {
+				mentionsFromCenter: 0,
+				mentionsToCenter: 0,
+				relatedMentions: 0,
+				hasStructural: false,
+			};
+			if (edge.relation === "mentions") {
+				if (source === centerId) stats.mentionsFromCenter += count;
+				else stats.mentionsToCenter += count;
+			} else if (edge.relation === "related") {
+				stats.relatedMentions += count;
+			} else if (edge.relation === "contains" || edge.relation === "sequence") {
+				stats.hasStructural = true;
+			}
+			centerStats.set(otherId, stats);
+		}
+	}
+
+	const bfsDistances = new Map<string, number>();
+	bfsDistances.set(centerId, 0);
+	const queue = [centerId];
+	for (let head = 0; head < queue.length; head += 1) {
+		const current = queue[head];
+		const nextDist = bfsDistances.get(current)! + 1;
+		for (const neighbor of adjacency.get(current) || []) {
+			if (!bfsDistances.has(neighbor)) {
+				bfsDistances.set(neighbor, nextDist);
+				queue.push(neighbor);
+			}
+		}
+	}
+
+	const mentionTiers = new Map<number, string[]>();
+	const structuralIds: string[] = [];
+	const indirectTiers = new Map<number, string[]>();
+	const unrelatedIds: string[] = [];
+
+	const getDirectMentions = (id: string): number => {
+		const stats = centerStats.get(id);
+		return stats ? stats.mentionsFromCenter + stats.mentionsToCenter : 0;
+	};
+	const isBidirectional = (id: string): number => {
+		const stats = centerStats.get(id);
+		return stats && stats.mentionsFromCenter > 0 && stats.mentionsToCenter > 0 ? 1 : 0;
+	};
+
+	for (const id of types.keys()) {
+		if (id === centerId) continue;
+		const stats = centerStats.get(id);
+		const mutualCount = stats
+			? stats.mentionsFromCenter + stats.mentionsToCenter + stats.relatedMentions
+			: 0;
+		if (mutualCount > 0) {
+			const bucket = mentionTiers.get(mutualCount) ?? [];
+			bucket.push(id);
+			mentionTiers.set(mutualCount, bucket);
+			continue;
+		}
+		if (stats?.hasStructural) {
+			structuralIds.push(id);
+			continue;
+		}
+		const distance = bfsDistances.get(id);
+		if (distance !== undefined && Number.isFinite(distance)) {
+			const bucket = indirectTiers.get(distance) ?? [];
+			bucket.push(id);
+			indirectTiers.set(distance, bucket);
+			continue;
+		}
+		unrelatedIds.push(id);
+	}
+
+	const compareBySecondary = (leftId: string, rightId: string): number => {
+		const scoreDiff =
+			(secondaryScores.get(rightId) ?? 0) - (secondaryScores.get(leftId) ?? 0);
+		return scoreDiff !== 0 ? scoreDiff : leftId.localeCompare(rightId);
+	};
+
+	const orbitGroups: PlanetaryOrbitGroup[] = [];
+	const sortedMentionWeights = [...mentionTiers.keys()].sort((a, b) => b - a);
+	for (const weight of sortedMentionWeights) {
+		const nodeIds = mentionTiers.get(weight)!.sort((leftId, rightId) => {
+			const directDiff = getDirectMentions(rightId) - getDirectMentions(leftId);
+			if (directDiff !== 0) return directDiff;
+			const biDiff = isBidirectional(rightId) - isBidirectional(leftId);
+			if (biDiff !== 0) return biDiff;
+			return compareBySecondary(leftId, rightId);
+		});
+		orbitGroups.push({ kind: "mentions", weight, nodeIds });
+	}
+
+	if (structuralIds.length > 0) {
+		structuralIds.sort(compareBySecondary);
+		orbitGroups.push({ kind: "structural", weight: 0, nodeIds: structuralIds });
+	}
+
+	const sortedDistances = [...indirectTiers.keys()].sort((a, b) => a - b);
+	for (const distance of sortedDistances) {
+		const nodeIds = indirectTiers.get(distance)!.sort(compareBySecondary);
+		orbitGroups.push({ kind: "indirect", weight: 0, nodeIds });
+	}
+
+	if (unrelatedIds.length > 0) {
+		unrelatedIds.sort(compareBySecondary);
+		orbitGroups.push({ kind: "unrelated", weight: 0, nodeIds: unrelatedIds });
+	}
+
+	const RING_START_RADIUS = 260;
+	const RING_STEP = 235;
+	const ORBIT_MARGIN = 22;
+	const MAX_NODES_PER_RING = 14;
+	const placedPeers: CollisionPeer[] = [
+		{
+			position: { x: 0, y: 0 },
+			size: getCampaignGraphNodeSize(types.get(centerId)!),
+		},
+	];
+
+	let nextMinRadius = RING_START_RADIUS;
+	let ringIndex = 1;
+
+	for (const group of orbitGroups) {
+		const chunkCount = Math.max(1, Math.ceil(group.nodeIds.length / MAX_NODES_PER_RING));
+		const chunkSize = Math.ceil(group.nodeIds.length / chunkCount);
+		for (let offset = 0; offset < group.nodeIds.length; offset += chunkSize) {
+			const chunk = group.nodeIds.slice(offset, offset + chunkSize);
+			const chunkSizes = chunk.map((id) => getCampaignGraphNodeSize(types.get(id)!));
+			const startAngle =
+				-Math.PI / 2 + (ringIndex % 2 === 0 ? Math.PI / Math.max(1, chunk.length) : 0);
+
+			let radius = nextMinRadius;
+			let candidatePositions: GraphPosition[] = [];
+
+			for (let attempt = 0; attempt < 250; attempt += 1) {
+				candidatePositions = chunk.map((_, index) => {
+					const angle = startAngle + (2 * Math.PI * index) / chunk.length;
+					return {
+						x: Math.round(radius * Math.cos(angle)),
+						y: Math.round(radius * Math.sin(angle)),
+					};
+				});
+
+				let hasOverlap = false;
+				for (let leftIndex = 0; leftIndex < candidatePositions.length; leftIndex += 1) {
+					const leftPos = candidatePositions[leftIndex];
+					const leftSize = chunkSizes[leftIndex];
+					for (const peer of placedPeers) {
+						if (
+							positionsOverlap(
+								leftPos,
+								leftSize,
+								peer.position,
+								peer.size,
+								ORBIT_MARGIN,
+							)
+						) {
+							hasOverlap = true;
+							break;
+						}
+					}
+					if (hasOverlap) break;
+					for (
+						let rightIndex = leftIndex + 1;
+						rightIndex < candidatePositions.length;
+						rightIndex += 1
+					) {
+						if (
+							positionsOverlap(
+								leftPos,
+								leftSize,
+								candidatePositions[rightIndex],
+								chunkSizes[rightIndex],
+								ORBIT_MARGIN,
+							)
+						) {
+							hasOverlap = true;
+							break;
+						}
+					}
+					if (hasOverlap) break;
+				}
+				if (!hasOverlap) break;
+				radius += 20;
+			}
+
+			chunk.forEach((id, index) => {
+				const position = candidatePositions[index];
+				positions[id] = {
+					x: position.x,
+					y: position.y,
+					orbitRadius: radius,
+					orbitRing: ringIndex,
+					orbitWeight: group.weight,
+					orbitKind: group.kind,
+				};
+				placedPeers.push({ position, size: chunkSizes[index] });
+			});
+
+			nextMinRadius = radius + RING_STEP;
+			ringIndex += 1;
+		}
+	}
+
+	return { ...positions };
+}
+
 export function layoutCampaignGraph(
 	nodes: CampaignGraphLayoutNode[],
 	edges: CampaignGraphLayoutEdge[],
+	options?: CampaignGraphLayoutOptions,
 ): CampaignGraphPositions {
+	const mode = options?.mode ?? "default";
+	if (mode === "planetary") {
+		return layoutPlanetaryGraph(nodes, edges, options?.centerNodeId);
+	}
+	const anchorType = ENTITY_GROUP_ANCHOR_TYPES[mode];
+	if (anchorType) {
+		return layoutEntityGroupedGraph(nodes, edges, anchorType);
+	}
 	const types = new Map<string, string>();
 	for (const node of nodes || []) {
 		if (node?.id != null) types.set(String(node.id), getNodeType(node));
