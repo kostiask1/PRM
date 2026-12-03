@@ -1050,8 +1050,23 @@ function getNormalizedSettingsLanguage(settings) {
 	return settings.language === "uk" ? "uk" : "en";
 }
 
+const SUPPORTED_SETTINGS_THEMES = new Set([
+	"light",
+	"light-parchment",
+	"light-slate",
+	"dark",
+	"dark-obsidian",
+	"dark-slate",
+	"dark-midnight",
+	"dark-tavern",
+	"dark-crimson",
+	"dark-ash",
+	"dark-abyss",
+	"dark-onyx",
+]);
+
 function getNormalizedSettingsTheme(settings) {
-	return settings.theme === "dark" ? "dark" : "light";
+	return SUPPORTED_SETTINGS_THEMES.has(settings.theme) ? settings.theme : "light";
 }
 
 function getNormalizedEncounterViewMode(settings) {

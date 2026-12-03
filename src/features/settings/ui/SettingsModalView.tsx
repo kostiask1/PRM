@@ -17,7 +17,7 @@ import {
 	GLOBAL_SETTINGS_SCOPE,
 	type SettingsSaveStatus,
 } from "../model/settingsModal.ts";
-import { THEMES } from "../model/theme.ts";
+import { getThemeDefinition } from "../model/theme.ts";
 import { formatBytes, lang } from "../../../shared/lib/index.js";
 import { formatSourceLabel } from "../../../entities/reference/index.js";
 import {
@@ -41,7 +41,7 @@ export interface SettingsGeneralViewProps {
 	animationMode: "auto" | "enabled" | "disabled";
 	onAnimationModeChange: (mode: "auto" | "enabled" | "disabled") => void;
 	onCardNotesChange: (enabled: boolean) => void;
-	onThemeToggle: () => void;
+	onThemeChange: (theme: Theme) => void;
 	onLanguageChange: (language: string) => void;
 	onAutoApplyAiChangesChange: (enabled: boolean) => void;
 	onUseSearchDebounceChange: (enabled: boolean) => void;
@@ -128,26 +128,25 @@ function SettingsGeneralGroup({
 	animationMode,
 	onAnimationModeChange,
 	onCardNotesChange,
-	onThemeToggle,
+	onThemeChange,
 	onLanguageChange,
 	onAutoApplyAiChangesChange,
 	onUseSearchDebounceChange,
 }: SettingsGeneralViewProps) {
+	const activeTheme = getThemeDefinition(currentTheme);
 	return (
 		<div className="SettingsModal__group">
 			<div className="SettingsModal__sectionHeader">
 				<h3>{lang.t("General settings")}</h3>
 			</div>
-			<div className="SettingsModal__themeRow">
-				<div className="SettingsModal__themeInfo">
-					<div className="SettingsModal__label">{lang.t("Theme")}</div>
-					<div className="SettingsModal__hint">
-						{currentTheme === THEMES.DARK
-							? lang.t("Switch to light theme")
-							: lang.t("Switch to dark theme")}
-					</div>
+			<div className="SettingsModal__themeSection">
+				<div className="SettingsModal__themeHeader">
+					<span className="SettingsModal__label">{lang.t("Theme")}</span>
+					<span className="SettingsModal__hint">
+						{lang.t(activeTheme.labelKey)}
+					</span>
 				</div>
-				<ColorThemeSwitcher theme={currentTheme} onToggle={onThemeToggle} />
+				<ColorThemeSwitcher theme={currentTheme} onChange={onThemeChange} />
 			</div>
 
 			<div className="SettingsModal__lang">

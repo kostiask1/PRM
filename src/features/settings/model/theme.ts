@@ -1,23 +1,47 @@
-export const THEMES = Object.freeze({
-	LIGHT: "light",
-	DARK: "dark",
-});
+import {
+	THEMES,
+	THEME_DEFINITIONS,
+	THEME_IDS,
+	getThemeColorScheme,
+	getThemeDefinition,
+	isDarkTheme,
+	isSupportedTheme,
+	normalizeTheme,
+	type Theme,
+	type ThemeColorScheme,
+	type ThemeDefinition,
+	type ThemePreviewColors,
+} from "../../../shared/lib/index.js";
 
-export type Theme = (typeof THEMES)[keyof typeof THEMES];
+export {
+	THEMES,
+	THEME_DEFINITIONS,
+	THEME_IDS,
+	getThemeColorScheme,
+	getThemeDefinition,
+	isDarkTheme,
+	isSupportedTheme,
+	normalizeTheme,
+	type Theme,
+	type ThemeColorScheme,
+	type ThemeDefinition,
+	type ThemePreviewColors,
+};
 
 export function getNextTheme(theme: Theme): Theme {
-	return theme === THEMES.DARK ? THEMES.LIGHT : THEMES.DARK;
+	return isDarkTheme(theme) ? THEMES.LIGHT : THEMES.DARK;
 }
 
 export function getThemeToggleIcon(theme: Theme): "moon" | "sun" {
-	return theme === THEMES.LIGHT ? "moon" : "sun";
-}
-
-function normalizeTheme(theme: unknown): Theme {
-	return theme === THEMES.DARK ? THEMES.DARK : THEMES.LIGHT;
+	return isDarkTheme(theme) ? "sun" : "moon";
 }
 
 export function applyTheme(theme: unknown): void {
 	if (typeof document === "undefined") return;
-	document.documentElement.setAttribute("data-theme", normalizeTheme(theme));
+	const normalized = normalizeTheme(theme);
+	document.documentElement.setAttribute("data-theme", normalized);
+	document.documentElement.setAttribute(
+		"data-color-scheme",
+		getThemeColorScheme(normalized),
+	);
 }

@@ -12,8 +12,16 @@ export {
 } from "./api/settingsApi.ts";
 export {
 	THEMES,
+	THEME_DEFINITIONS,
 	applyTheme,
 	getNextTheme,
+	getThemeColorScheme,
+	getThemeDefinition,
 	getThemeToggleIcon,
+	isDarkTheme,
+	normalizeTheme,
 	type Theme,
+	type ThemeColorScheme,
+	type ThemeDefinition,
+	type ThemePreviewColors,
 } from "./model/theme.ts";

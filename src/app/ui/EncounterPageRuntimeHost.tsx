@@ -4,6 +4,7 @@ import {
 	EncounterPageRuntimeProvider,
 	type EncounterPageRuntime,
 } from "../../pages/encounter/index.js";
+import { getThemeColorScheme } from "../../shared/lib/index.js";
 import {
 	alert,
 	prompt,
@@ -37,9 +38,8 @@ export default function EncounterPageRuntimeHost({
 	const diceRolledResult = useAppSelector(
 		(state) => state.dice.rolledResult,
 	) as EncounterPageRuntime["diceRolledResult"];
-	const theme = useAppSelector(
-		(state) => state.ui.theme,
-	) as EncounterPageRuntime["theme"];
+	const rawTheme = useAppSelector((state) => state.ui.theme);
+	const theme = getThemeColorScheme(rawTheme);
 	const currentLanguage = useAppSelector(
 		(state) => state.localization.language,
 	) as EncounterPageRuntime["currentLanguage"];

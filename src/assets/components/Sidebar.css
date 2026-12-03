@@ -495,12 +495,14 @@
     color: var(--sidebar-title);
 }
 
+:root[data-color-scheme="dark"] .Sidebar .Button__footer,
 :root[data-theme="dark"] .Sidebar .Button__footer {
     background: var(--sidebar-hover);
     color: var(--sidebar-title);
     border-color: var(--sidebar-hover);
 }
 
+:root[data-color-scheme="dark"] .Sidebar .Button__footer:hover,
 :root[data-theme="dark"] .Sidebar .Button__footer:hover {
     background: color-mix(in srgb, var(--sidebar-hover), var(--sidebar-title) 10%);
 }

@@ -41,7 +41,7 @@ import {
 	type SettingsSaveStatus,
 	type SettingsStorageAction,
 } from "../model/settingsModal.ts";
-import { getNextTheme } from "../model/theme.ts";
+import type { Theme } from "../model/theme.ts";
 import type { SettingsModalViewProps } from "./SettingsModalView.tsx";
 import type { SettingsModalRuntime } from "./settingsModalComposition.ts";
 
@@ -505,8 +505,8 @@ export function useSettingsModalController(
 			console.error("Failed to save settings", error);
 		}
 	};
-	const handleThemeToggle = () => {
-		const nextTheme = getNextTheme(currentTheme);
+	const handleThemeChange = (nextTheme: Theme) => {
+		if (nextTheme === currentTheme) return;
 		runtime.patchUiSettings({ theme: nextTheme });
 		patchSettings({ theme: nextTheme });
 	};
@@ -871,7 +871,7 @@ export function useSettingsModalController(
 			onAnimationModeChange: handleAnimationModeChange,
 			showAllCardNotes: runtime.showAllCardNotes,
 			onCardNotesChange: runtime.setCardNotesViewMode,
-			onThemeToggle: handleThemeToggle,
+			onThemeChange: handleThemeChange,
 			onLanguageChange: handleLanguageChange,
 			onAutoApplyAiChangesChange: handleAutoApplyAiChangesChange,
 			onUseSearchDebounceChange: handleUseSearchDebounceChange,

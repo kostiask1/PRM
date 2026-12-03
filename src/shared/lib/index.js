@@ -44,3 +44,13 @@ export {
 	initMotionSystem,
 	setMotionAnimationMode,
 } from "./motion.ts";
+export {
+	THEMES,
+	THEME_DEFINITIONS,
+	THEME_IDS,
+	getThemeColorScheme,
+	getThemeDefinition,
+	isDarkTheme,
+	isSupportedTheme,
+	normalizeTheme,
+} from "./themes.ts";

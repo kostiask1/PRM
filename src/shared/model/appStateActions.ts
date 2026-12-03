@@ -1,3 +1,5 @@
+import { normalizeTheme, type Theme } from "../lib/themes.ts";
+
 export const REFRESH_ENTITIES = "entities/refresh";
 export const SET_NAVIGATION = "navigation/set";
 export const SET_CAMPAIGNS = "campaigns/set";
@@ -32,7 +34,7 @@ export interface UiSettingsInput extends Record<string, unknown> {
 }
 
 export interface NormalizedUiSettingsPatch {
-	theme?: "light" | "dark";
+	theme?: Theme;
 	encounterViewMode?: "grid" | "single";
 	encounterGridColumns?: number;
 	simplifiedNotes?: boolean;
@@ -137,7 +139,7 @@ function normalizeAnimationMode(value: unknown): "auto" | "enabled" | "disabled"
 }
 
 const UI_SETTINGS_FIELD_POLICIES: UiSettingsFieldPolicies = {
-	theme: (value) => (value === "dark" ? "dark" : "light"),
+	theme: normalizeTheme,
 	encounterViewMode: (value) => (value === "grid" ? "grid" : "single"),
 	encounterGridColumns: normalizeEncounterGridColumns,
 	simplifiedNotes: Boolean,

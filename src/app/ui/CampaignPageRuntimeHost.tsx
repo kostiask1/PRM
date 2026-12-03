@@ -4,6 +4,7 @@ import {
 	CampaignPageRuntimeProvider,
 	type CampaignPageRuntime,
 } from "../../pages/campaign/index.js";
+import { getThemeColorScheme } from "../../shared/lib/index.js";
 import {
 	alert,
 	confirm,
@@ -30,9 +31,8 @@ export default function CampaignPageRuntimeHost({
 	const syncEvent = useAppSelector(
 		(state) => state.sync.event,
 	) as CampaignPageRuntime["syncEvent"];
-	const theme = useAppSelector(
-		(state) => state.ui.theme,
-	) as CampaignPageRuntime["theme"];
+	const rawTheme = useAppSelector((state) => state.ui.theme);
+	const theme = getThemeColorScheme(rawTheme);
 	const currentLanguage = useAppSelector(
 		(state) => state.localization.language,
 	);

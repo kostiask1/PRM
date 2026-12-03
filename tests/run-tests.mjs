@@ -172,6 +172,8 @@ import {
 import { classNames } from "../src/shared/lib/index.js";
 import {
 	applyTheme,
+	getThemeColorScheme,
+	isDarkTheme,
 	getNextTheme,
 	getThemeToggleIcon,
 	THEMES,
@@ -14070,13 +14072,14 @@ await run(
 		assertExportedInterfaceFragments(
 			themeSwitcherSource,
 			"ColorThemeSwitcherProps",
-			["theme: Theme;", "onToggle: (theme: Theme) => void;"],
+			["theme: Theme;", "onChange: (theme: Theme) => void;"],
 		);
 		assertSourceTokensInOrder(
 			themeSwitcherSource,
 			[
-				"const nextTheme = getNextTheme(currentTheme);",
-				"onToggle(nextTheme);",
+				"THEME_DEFINITIONS.filter",
+				"onClick={() => onSelect(definition.id)}",
+				"onSelect={onChange}",
 			],
 			"controlled Settings theme switcher",
 		);
@@ -20431,6 +20434,14 @@ await run("UI settings actions apply declarative field normalization", () => {
 	inherited.aiBasePrompt = "Власне поле";
 	assert.deepEqual(normalizeUiSettingsPatch(inherited), {
 		aiBasePrompt: "Власне поле",
+	});
+	assert.deepEqual(setUiSettingsAction({ theme: "dark-obsidian" }), {
+		type: SET_UI_SETTINGS,
+		payload: { theme: "dark-obsidian" },
+	});
+	assert.deepEqual(setUiSettingsAction({ theme: "light-parchment" }), {
+		type: SET_UI_SETTINGS,
+		payload: { theme: "light-parchment" },
 	});
 	assert.deepEqual(setUiSettingsAction({ theme: "unexpected" }), {
 		type: SET_UI_SETTINGS,
@@ -54865,6 +54876,21 @@ await run(
 			assert.deepEqual(state.writePayloads, [normalized]);
 
 			state.reset({
+				content: JSON.stringify({ theme: "dark-obsidian" }),
+			});
+			assert.equal((await storage.readSettings()).theme, "dark-obsidian");
+
+			state.reset({
+				content: JSON.stringify({ theme: "light-parchment" }),
+			});
+			assert.equal((await storage.readSettings()).theme, "light-parchment");
+
+			state.reset({
+				content: JSON.stringify({ theme: "unexpected-theme" }),
+			});
+			assert.equal((await storage.readSettings()).theme, "light");
+
+			state.reset({
 				content: JSON.stringify({
 					encounterGridColumns: "-8",
 					imagePromptBasePrompt: false,
@@ -66379,6 +66405,12 @@ await run("theme model normalizes document theme values", () => {
 	assert.equal(getNextTheme(THEMES.DARK), THEMES.LIGHT);
 	assert.equal(getThemeToggleIcon(THEMES.LIGHT), "moon");
 	assert.equal(getThemeToggleIcon(THEMES.DARK), "sun");
+	assert.equal(getNextTheme(THEMES.DARK_OBSIDIAN), THEMES.LIGHT);
+	assert.equal(getThemeToggleIcon(THEMES.DARK_OBSIDIAN), "sun");
+	assert.equal(getThemeColorScheme(THEMES.LIGHT_PARCHMENT), "light");
+	assert.equal(getThemeColorScheme(THEMES.DARK_ONYX), "dark");
+	assert.equal(isDarkTheme(THEMES.LIGHT_SLATE), false);
+	assert.equal(isDarkTheme(THEMES.DARK_MIDNIGHT), true);
 
 	const previousDocument = globalThis.document;
 	const attributes = new Map();
@@ -66390,8 +66422,22 @@ await run("theme model normalizes document theme values", () => {
 	try {
 		applyTheme(THEMES.DARK);
 		assert.equal(attributes.get("data-theme"), "dark");
+		assert.equal(attributes.get("data-color-scheme"), "dark");
+		applyTheme(THEMES.DARK_OBSIDIAN);
+		assert.equal(attributes.get("data-theme"), "dark-obsidian");
+		assert.equal(attributes.get("data-color-scheme"), "dark");
+		applyTheme(THEMES.LIGHT_PARCHMENT);
+		assert.equal(attributes.get("data-theme"), "light-parchment");
+		assert.equal(attributes.get("data-color-scheme"), "light");
+		applyTheme(THEMES.DARK_ASH);
+		assert.equal(attributes.get("data-theme"), "dark-ash");
+		assert.equal(attributes.get("data-color-scheme"), "dark");
+		applyTheme("dark-forest");
+		assert.equal(attributes.get("data-theme"), "light");
+		assert.equal(attributes.get("data-color-scheme"), "light");
 		applyTheme("unsupported");
 		assert.equal(attributes.get("data-theme"), "light");
+		assert.equal(attributes.get("data-color-scheme"), "light");
 	} finally {
 		if (previousDocument === undefined) delete globalThis.document;
 		else globalThis.document = previousDocument;

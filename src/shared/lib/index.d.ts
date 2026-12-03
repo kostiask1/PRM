@@ -158,3 +158,17 @@ export {
 	type AnimationMode,
 	type MotionPreferences,
 } from "./motion.ts";
+export {
+	THEMES,
+	THEME_DEFINITIONS,
+	THEME_IDS,
+	getThemeColorScheme,
+	getThemeDefinition,
+	isDarkTheme,
+	isSupportedTheme,
+	normalizeTheme,
+	type Theme,
+	type ThemeColorScheme,
+	type ThemeDefinition,
+	type ThemePreviewColors,
+} from "./themes.ts";

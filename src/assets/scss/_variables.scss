@@ -93,7 +93,9 @@
 	--skeleton-shimmer: color-mix(in srgb, var(--panel-2), transparent 20%);
 }
 
+:root[data-color-scheme="light"],
 :root[data-theme="light"] {
+	color-scheme: light;
 	--bg: #f7f8f6;
 	--bg-2: #f0f3f0;
 	--input: #ffffff;
@@ -140,7 +142,9 @@
 	--text-bright: #20332d;
 }
 
+:root[data-color-scheme="dark"],
 :root[data-theme="dark"] {
+	color-scheme: dark;
 	--sidebar-bg: #161b1a;
 	--sidebar-hover: #222b29;
 	--sidebar-text: #97a8a2;
