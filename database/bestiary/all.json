@@ -75434,7 +75434,10 @@
       "Goblin",
       "Halfling"
     ],
-    "cr": "7",
+    "cr": {
+      "cr": "7",
+      "xpLair": 3900
+    },
     "spellcasting": [
       {
         "name": "Activate Constructs (1/Day)",
@@ -75518,6 +75521,14 @@
               }
             ]
           }
+        ]
+      }
+    ],
+    "reaction": [
+      {
+        "name": "Redirect Attack",
+        "entries": [
+          "{@actTrigger} A creature Viktra can see makes an attack roll against her. {@actResponse} Viktra chooses a Small or Medium ally within 5 feet of herself. Viktra and that ally swap places, and the ally becomes the target of the attack instead."
         ]
       }
     ],
@@ -197681,6 +197692,8 @@
       "con": "+6"
     },
     "skill": {
+      "athletics": "+10",
+      "intimidation": "+5",
       "survival": "+5"
     },
     "languages": [
@@ -293888,6 +293901,126 @@
     ]
   },
   {
+    "name": "Onyxia",
+    "source": "WOW",
+    "size": [
+      "H",
+      "G"
+    ],
+    "type": "dragon",
+    "alignment": [
+      "N",
+      "E"
+    ],
+    "ac": [
+      21
+    ],
+    "hp": {
+      "average": 351,
+      "formula": "19d20 + 152"
+    },
+    "speed": {
+      "walk": 40,
+      "climb": 40,
+      "fly": 80
+    },
+    "str": 29,
+    "dex": 14,
+    "con": 27,
+    "int": 18,
+    "wis": 18,
+    "cha": 25,
+    "save": {
+      "dex": "+9",
+      "wis": "+11"
+    },
+    "skill": {
+      "deception": "+14",
+      "perception": "+18",
+      "stealth": "+9"
+    },
+    "senses": [
+      "Blindsight 60 ft.",
+      "Darkvision 120 ft."
+    ],
+    "resist": [
+      "fire"
+    ],
+    "languages": [
+      "Common (WoW)",
+      "Draconic (WoW)",
+      "Orcish",
+      "and two others"
+    ],
+    "cr": {
+      "cr": "22",
+      "xpLair": 50000
+    },
+    "spellcasting": [
+      {
+        "name": "Spellcasting",
+        "type": "spellcasting",
+        "headerEntries": [
+          "Onyxia casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save {@dc 22}):"
+        ],
+        "will": [
+          "{@spell Heat Metal|XPHB} (level 8 version)",
+          "{@spell Shapechange|XPHB} (Beast or Humanoid form only, no {@variantrule Temporary Hit Points|XPHB} gained from the spell, and no Concentration or {@variantrule Temporary Hit Points|XPHB} required to maintain the spell)",
+          "{@spell Stone Shape|XPHB}"
+        ],
+        "daily": {
+          "1": [
+            "{@spell Incendiary Cloud|XPHB}"
+          ]
+        },
+        "ability": "cha",
+        "displayAs": "action"
+      }
+    ],
+    "trait": [
+      {
+        "name": "Legendary Resistance (4/Day, or 5/Day in Lair)",
+        "entries": [
+          "If Onyxia fails a saving throw, she can choose to succeed instead."
+        ]
+      }
+    ],
+    "action": [
+      {
+        "name": "Multiattack",
+        "entries": [
+          "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast {@spell Heat Metal|XPHB} (level 8 version)."
+        ]
+      },
+      {
+        "name": "Rend",
+        "entries": [
+          "{@atkr m} {@hit 16} to hit, reach 15 ft. {@h}33 ({@damage 7d6 + 9}) Piercing damage."
+        ]
+      },
+      {
+        "name": "Magma Breath {@recharge 5}",
+        "entries": [
+          "{@actSave dex} {@dc 23}, each creature in a 90-foot {@variantrule Cone [Area of Effect]|XPHB|Cone}. {@actSaveFail} 35 ({@damage 10d6}) Fire damage plus 35 ({@damage 10d6}) Bludgeoning damage. {@actSaveSuccess} Half damage."
+        ]
+      }
+    ],
+    "legendary": [
+      {
+        "name": "Tail Swipe",
+        "entries": [
+          "{@atkr m} {@hit 16} to hit, reach 20 ft. {@h}36 ({@damage 6d8 + 9}) Bludgeoning damage, and the target is pushed 60 feet straight away from Onyxia."
+        ]
+      },
+      {
+        "name": "Pyroclastic Eruption",
+        "entries": [
+          "{@actSave dex} {@dc 22}, each creature in a 10-foot radius, 60-foot-high {@variantrule Cylinder [Area of Effect]|XPHB|Cylinder} centered on a point on the ground the dragon can see within 120 feet. {@actSaveFail} 10 ({@damage 3d6}) Fire damage plus 10 ({@damage 3d6}) Bludgeoning damage, and the target has the {@condition Prone|XPHB} condition. {@actSaveSuccess} Half damage only. {@actSaveSuccessOrFail} The dragon can't take this action again until the start of its next turn, and the ground in the affected area becomes molten for 1 minute. While molten, the ground is {@variantrule Difficult Terrain|XPHB}, and any creature that ends its turn there starts {@hazard burning|XPHB}."
+        ]
+      }
+    ]
+  },
+  {
     "name": "Ooze Master",
     "source": "TFTYP",
     "size": [
@@ -316677,7 +316810,7 @@
       {
         "name": "Mask of the Wild",
         "entries": [
-          "Rahadin can attempt to hide even when he is only lightly obscured by foliage, heavy rain, falling snow, mist, and other natural phenomena."
+          "Rahadin can attempt to {@action hide} even when he is only {@quickref Vision and Light||2||lightly obscured} by foliage, heavy rain, falling snow, mist, and other natural phenomena."
         ]
       }
     ],
@@ -348113,8 +348246,8 @@
     "str": 18,
     "dex": 15,
     "con": 16,
-    "int": 8,
-    "wis": 10,
+    "int": 10,
+    "wis": 8,
     "cha": 6,
     "senses": [
       "Darkvision 60 ft."
@@ -420762,7 +420895,7 @@
       {
         "name": "Mask of the Wild",
         "entries": [
-          "Walnut can attempt to hide even when she is only lightly obscured by foliage, heavy rain, falling snow, mist, and other natural phenomena."
+          "Walnut can attempt to {@action hide} even when she is only {@quickref Vision and Light||2||lightly obscured} by foliage, heavy rain, falling snow, mist, and other natural phenomena."
         ]
       },
       {

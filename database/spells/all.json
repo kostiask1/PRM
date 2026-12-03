@@ -7458,11 +7458,7 @@
     },
     "duration": [
       {
-        "type": "timed",
-        "duration": {
-          "type": "minute",
-          "amount": 1
-        }
+        "type": "instant"
       }
     ],
     "entries": [
@@ -14420,10 +14416,7 @@
       }
     ],
     "range": {
-      "type": "point",
-      "distance": {
-        "type": "self"
-      }
+      "type": "special"
     },
     "components": {
       "v": true,
@@ -16659,7 +16652,8 @@
         "type": "timed",
         "duration": {
           "type": "hour",
-          "amount": 8
+          "amount": 8,
+          "upTo": true
         }
       }
     ],
@@ -30857,7 +30851,11 @@
     },
     "duration": [
       {
-        "type": "instant"
+        "type": "timed",
+        "duration": {
+          "type": "round",
+          "amount": 1
+        }
       }
     ],
     "entries": [
@@ -34530,7 +34528,8 @@
         "type": "timed",
         "duration": {
           "type": "hour",
-          "amount": 1
+          "amount": 1,
+          "upTo": true
         }
       }
     ],
@@ -45717,7 +45716,8 @@
         "type": "timed",
         "duration": {
           "type": "minute",
-          "amount": 1
+          "amount": 1,
+          "upTo": true
         }
       }
     ],
