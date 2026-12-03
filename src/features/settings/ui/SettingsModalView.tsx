@@ -1,5 +1,11 @@
 import { useState } from "react";
 import type {
+	DatabaseUpdateState,
+	DatabaseUpdateStepState,
+	DatabaseUpdateStepStatus,
+} from "../api/settingsApi.ts";
+import { formatDatabaseUpdateStepPhase } from "../model/databaseUpdate.ts";
+import type {
 	ScopedSettingsStorageSummary,
 	SettingsCampaign,
 	SettingsStorageAction,
@@ -16,6 +22,7 @@ import { formatBytes, lang } from "../../../shared/lib/index.js";
 import { formatSourceLabel } from "../../../entities/reference/index.js";
 import {
 	Button,
+	Modal,
 	MultiSelect,
 	Notification,
 	Select,
@@ -84,6 +91,17 @@ export interface SettingsStorageViewProps {
 	onConfirmAction: (action: SettingsStorageAction) => void;
 }
 
+export interface SettingsDatabaseUpdateViewProps {
+	state: DatabaseUpdateState | null;
+	isStarting: boolean;
+	error: string | null;
+	isCacheCleared: boolean;
+	isReloadPromptOpen: boolean;
+	onStartUpdate: () => void;
+	onDismissReloadPrompt: () => void;
+	onReloadPage: () => void;
+}
+
 export interface SettingsModalViewProps {
 	notification: string | null;
 	general: SettingsGeneralViewProps;
@@ -92,6 +110,7 @@ export interface SettingsModalViewProps {
 	sources: SettingsSourcesViewProps;
 	ai: SettingsAiViewProps;
 	storage: SettingsStorageViewProps;
+	databaseUpdate: SettingsDatabaseUpdateViewProps;
 	onNotificationClose: () => void;
 	onCancel?: () => void;
 }
@@ -785,6 +804,240 @@ function SettingsStorageGroup({
 	);
 }
 
+function getDatabaseStepStatusLabel(status: DatabaseUpdateStepStatus): string {
+	switch (status) {
+		case "running":
+			return lang.t("Running");
+		case "completed":
+			return lang.t("Completed");
+		case "failed":
+			return lang.t("Failed");
+		case "skipped":
+			return lang.t("Skipped");
+		default:
+			return lang.t("Queued");
+	}
+}
+
+function getDatabaseJobStatusLabel(status: DatabaseUpdateState["status"]): string {
+	switch (status) {
+		case "running":
+			return lang.t("Running");
+		case "completed":
+			return lang.t("Completed");
+		case "failed":
+			return lang.t("Failed");
+		default:
+			return lang.t("Idle");
+	}
+}
+
+function getStepHighlights(step: DatabaseUpdateStepState): string[] {
+	if (step.highlights.length > 0) return step.highlights;
+	return step.summary ? [step.summary] : [];
+}
+
+function SettingsDatabaseUpdateGroup({
+	state,
+	isStarting,
+	error,
+	isCacheCleared,
+	onStartUpdate,
+	onReloadPage,
+}: SettingsDatabaseUpdateViewProps) {
+	const [showLogs, setShowLogs] = useState(true);
+	const isRunning = state?.status === "running";
+	const isBusy = isStarting || isRunning;
+	const combinedLogs = state
+		? state.steps
+				.flatMap((step) => step.logs)
+				.sort((left, right) => left.id - right.id)
+		: [];
+	const truncatedLogsCount = state
+		? state.steps.reduce((acc, step) => acc + step.truncatedLogsCount, 0)
+		: 0;
+
+	return (
+		<div className="SettingsModal__group SettingsModal__subsection">
+			<div className="SettingsModal__dbCard">
+				<div className="SettingsModal__dbHeader">
+					<div>
+						<div className="SettingsModal__label">
+							{lang.t("Reference database")}
+						</div>
+						<div className="SettingsModal__hint">
+							{lang.t(
+								"Runs database:update and database:download-tokens sequentially to update 5etools data and missing Bestiary tokens.",
+							)}
+						</div>
+					</div>
+					<div className="SettingsModal__dbActions">
+						<Button
+							variant="primary"
+							size={Button.SIZES.SMALL}
+							onClick={onStartUpdate}
+							disabled={isBusy}
+						>
+							{isBusy
+								? lang.t("Updating...")
+								: lang.t("Update database")}
+						</Button>
+						{isCacheCleared && state?.status === "completed" && (
+							<Button
+								variant="ghost"
+								size={Button.SIZES.SMALL}
+								onClick={onReloadPage}
+							>
+								{lang.t("Reload page")}
+							</Button>
+						)}
+					</div>
+				</div>
+
+				{error && <div className="SettingsModal__dbError">{error}</div>}
+
+				{state && state.status !== "idle" && (
+					<>
+						<div className="SettingsModal__dbProgressBlock">
+							<div className="SettingsModal__dbProgressHeader">
+								<span className="SettingsModal__dbOverallStatus">
+									{getDatabaseJobStatusLabel(state.status)}
+								</span>
+								<span className="SettingsModal__storageSize">
+									{state.percent}%
+								</span>
+							</div>
+							<div
+								className="SettingsModal__dbProgressBar"
+								role="progressbar"
+								aria-label={lang.t("Database update progress")}
+								aria-valuenow={state.percent}
+								aria-valuemin={0}
+								aria-valuemax={100}
+							>
+								<div
+									className={`SettingsModal__dbProgressFill${
+										state.status === "completed"
+											? " SettingsModal__dbProgressFill--completed"
+											: state.status === "failed"
+												? " SettingsModal__dbProgressFill--failed"
+												: ""
+									}`}
+									style={{ width: `${state.percent}%` }}
+								/>
+							</div>
+						</div>
+
+						{state.error && (
+							<div className="SettingsModal__dbError">{state.error}</div>
+						)}
+
+						{isCacheCleared && state.status === "completed" && (
+							<div className="SettingsModal__dbNotice">
+								{lang.t(
+									"Cache cleared. Reload the page to apply updated data.",
+								)}
+							</div>
+						)}
+
+						<div className="SettingsModal__dbSteps">
+							{state.steps.map((step, index) => {
+								const phaseText =
+									step.status === "running"
+										? formatDatabaseUpdateStepPhase(step)
+										: null;
+								const highlights = getStepHighlights(step);
+								return (
+									<div key={step.id} className="SettingsModal__dbStep">
+										<div className="SettingsModal__dbStepHeader">
+											<span className="SettingsModal__dbStepTitle">
+												{index + 1}. <code>{step.id}</code>
+											</span>
+											<div className="SettingsModal__dbStepMeta">
+												<span
+													className={`SettingsModal__dbStepStatus SettingsModal__dbStepStatus--${step.status}`}
+												>
+													{getDatabaseStepStatusLabel(step.status)}
+												</span>
+												<span className="SettingsModal__cleanupBadge">
+													{step.percent}%
+												</span>
+											</div>
+										</div>
+
+										{phaseText && (
+											<div className="SettingsModal__hint">{phaseText}</div>
+										)}
+
+										{highlights.length > 0 && (
+											<div className="SettingsModal__dbHighlights">
+												{highlights.map((line, lineIndex) => (
+													<div
+														key={`${step.id}-hl-${lineIndex}`}
+														className="SettingsModal__dbHighlightLine"
+													>
+														{line}
+													</div>
+												))}
+											</div>
+										)}
+
+										{step.error && (
+											<div className="SettingsModal__dbError">{step.error}</div>
+										)}
+									</div>
+								);
+							})}
+						</div>
+
+						{(combinedLogs.length > 0 || truncatedLogsCount > 0) && (
+							<div className="SettingsModal__dbLogSection">
+								<div className="SettingsModal__dbLogToggle">
+									<Button
+										variant="ghost"
+										size={Button.SIZES.SMALL}
+										onClick={() => setShowLogs((prev) => !prev)}
+									>
+										{showLogs
+											? lang.t("Hide command output")
+											: lang.t("Show command output")}
+									</Button>
+									{truncatedLogsCount > 0 && (
+										<span className="SettingsModal__hint">
+											{lang.t("Earlier lines omitted: {count}", {
+												count: truncatedLogsCount,
+											})}
+										</span>
+									)}
+								</div>
+								{showLogs && (
+									<div className="SettingsModal__dbLog" role="log">
+										{combinedLogs.map((entry) => (
+											<div
+												key={entry.id}
+												className={`SettingsModal__dbLogLine${
+													entry.stream === "stderr"
+														? " SettingsModal__dbLogLine--stderr"
+														: ""
+												}`}
+											>
+												<span className="SettingsModal__dbLogPrefix">
+													[{entry.stepId}]
+												</span>{" "}
+												{entry.text}
+											</div>
+										))}
+									</div>
+								)}
+							</div>
+						)}
+					</>
+				)}
+			</div>
+		</div>
+	);
+}
+
 function SettingsScopedGroup({
 	activeSection,
 	scope,
@@ -792,6 +1045,7 @@ function SettingsScopedGroup({
 	sources,
 	ai,
 	storage,
+	databaseUpdate,
 	EditableField,
 }: {
 	activeSection: SettingsSection;
@@ -800,6 +1054,7 @@ function SettingsScopedGroup({
 	sources: SettingsSourcesViewProps;
 	ai: SettingsAiViewProps;
 	storage: SettingsStorageViewProps;
+	databaseUpdate: SettingsDatabaseUpdateViewProps;
 } & SettingsModalCompositionSlots) {
 	return (
 		<div className="SettingsModal__group SettingsModal__section">
@@ -858,6 +1113,7 @@ function SettingsScopedGroup({
 			</div>
 			<div hidden={activeSection !== "storage"}>
 			<SettingsStorageGroup {...storage} />
+			<SettingsDatabaseUpdateGroup {...databaseUpdate} />
 			</div>
 		</div>
 	);
@@ -871,6 +1127,7 @@ export default function SettingsModalView({
 	sources,
 	ai,
 	storage,
+	databaseUpdate,
 	onNotificationClose,
 	EditableField,
 }: SettingsModalViewProps & SettingsModalCompositionSlots) {
@@ -885,6 +1142,18 @@ export default function SettingsModalView({
 		<div className="SettingsModal">
 			{notification && (
 				<Notification message={notification} onClose={onNotificationClose} />
+			)}
+			{databaseUpdate.isReloadPromptOpen && (
+				<Modal
+					title={lang.t("Database updated")}
+					message={lang.t(
+						"The database has been updated and the cache has been cleared. Reload the page now to apply the changes?",
+					)}
+					type="confirm"
+					confirmLabel={lang.t("Reload page")}
+					onConfirm={databaseUpdate.onReloadPage}
+					onCancel={databaseUpdate.onDismissReloadPrompt}
+				/>
 			)}
 			<div className="SettingsModal__layout">
 				<nav className="SettingsModal__navigation" aria-label={lang.t("Settings")}>
@@ -904,6 +1173,7 @@ export default function SettingsModalView({
 				sources={sources}
 				ai={ai}
 				storage={storage}
+				databaseUpdate={databaseUpdate}
 				EditableField={EditableField}
 			/>
 			</div>

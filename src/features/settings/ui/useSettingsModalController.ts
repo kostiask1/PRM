@@ -11,8 +11,13 @@ import {
 import { lang } from "../../../shared/lib/index.js";
 import {
 	settingsApi,
+	type DatabaseUpdateState,
 	type SettingsStorageOverview,
 } from "../api/settingsApi.ts";
+import {
+	clearApplicationCaches,
+	normalizeDatabaseUpdateState,
+} from "../model/databaseUpdate.ts";
 import {
 	DEFAULT_IMAGE_PROMPT_BASE_PROMPT,
 	GLOBAL_SETTINGS_SCOPE,
@@ -174,8 +179,24 @@ export function useSettingsModalController(
 		useState<SettingsStorageAction | null>(null);
 	const [pendingConfirmAction, setPendingConfirmAction] =
 		useState<SettingsStorageAction | null>(null);
+	const [databaseUpdateState, setDatabaseUpdateState] =
+		useState<DatabaseUpdateState | null>(null);
+	const [isStartingDatabaseUpdate, setIsStartingDatabaseUpdate] =
+		useState(false);
+	const [databaseUpdateError, setDatabaseUpdateError] = useState<string | null>(
+		null,
+	);
+	const [cacheClearedRunId, setCacheClearedRunId] = useState<number | null>(
+		null,
+	);
+	const [isReloadPromptOpen, setIsReloadPromptOpen] = useState(false);
 	const [notification, setNotification] = useState<string | null>(null);
 	const isMountedRef = useRef(true);
+	const handledCompletionRunIdRef = useRef<number | null>(null);
+	const dbStreamAbortRef = useRef<AbortController | null>(null);
+	const dbReconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+		null,
+	);
 
 	useEffect(() => {
 		isMountedRef.current = true;
@@ -208,22 +229,24 @@ export function useSettingsModalController(
 		() => setCampaignIgnoreSourcesLists(buildCampaignIgnoreSourcesMap(campaigns)),
 		[campaigns],
 	);
-	useEffect(() => {
-		const loadSourceOptions = async () => {
-			try {
-				const [bestiarySources, spellSources] = await Promise.all([
-					bestiaryApi.getBestiarySources(),
-					spellApi.getSpellSources(),
-				]);
-				setSourceOptions(
-					mergeContentSourceOptions(bestiarySources, spellSources),
-				);
-			} catch (error) {
-				console.error("Failed to load content sources", error);
-			}
-		};
-		loadSourceOptions();
+	const loadSourceOptions = useCallback(async () => {
+		try {
+			const [bestiarySources, spellSources] = await Promise.all([
+				bestiaryApi.getBestiarySources(),
+				spellApi.getSpellSources(),
+			]);
+			if (!isMountedRef.current) return;
+			setSourceOptions(
+				mergeContentSourceOptions(bestiarySources, spellSources),
+			);
+		} catch (error) {
+			console.error("Failed to load content sources", error);
+		}
 	}, []);
+
+	useEffect(() => {
+		void loadSourceOptions();
+	}, [loadSourceOptions]);
 
 	useSettingsScopeRecovery({
 		selectedScope,
@@ -266,6 +289,176 @@ export function useSettingsModalController(
 	useEffect(() => {
 		setPendingConfirmAction(null);
 	}, [selectedScope]);
+
+	const stopDatabaseUpdateStream = useCallback(() => {
+		if (dbReconnectTimerRef.current) {
+			clearTimeout(dbReconnectTimerRef.current);
+			dbReconnectTimerRef.current = null;
+		}
+		if (dbStreamAbortRef.current) {
+			dbStreamAbortRef.current.abort();
+			dbStreamAbortRef.current = null;
+		}
+	}, []);
+
+	const handleDatabaseUpdateState = useCallback(
+		(
+			nextState: DatabaseUpdateState,
+			{ suppressCompletionPrompt = false } = {},
+		) => {
+			if (!isMountedRef.current) return;
+			setDatabaseUpdateState(nextState);
+			setDatabaseUpdateError(null);
+
+			if (nextState.status === "completed") {
+				stopDatabaseUpdateStream();
+				if (suppressCompletionPrompt) {
+					handledCompletionRunIdRef.current = nextState.runId;
+					return;
+				}
+				if (handledCompletionRunIdRef.current !== nextState.runId) {
+					handledCompletionRunIdRef.current = nextState.runId;
+					void (async () => {
+						await clearApplicationCaches();
+						if (isMountedRef.current) {
+							setCacheClearedRunId(nextState.runId);
+							setIsReloadPromptOpen(true);
+						}
+						void loadSourceOptions();
+						void loadStorageOverview();
+					})();
+				}
+				return;
+			}
+
+			if (nextState.status === "failed") {
+				stopDatabaseUpdateStream();
+			}
+		},
+		[loadSourceOptions, loadStorageOverview, stopDatabaseUpdateStream],
+	);
+
+	const connectDatabaseUpdateStream = useCallback(() => {
+		stopDatabaseUpdateStream();
+		const controller = new AbortController();
+		dbStreamAbortRef.current = controller;
+		let latestStatus: DatabaseUpdateState["status"] = "running";
+
+		void (async () => {
+			try {
+				await settingsApi.subscribeDatabaseUpdate({
+					signal: controller.signal,
+					onState: (rawState) => {
+						const normalized = normalizeDatabaseUpdateState(rawState);
+						if (!normalized) return;
+						latestStatus = normalized.status;
+						handleDatabaseUpdateState(normalized);
+					},
+				});
+			} catch (error) {
+				if (controller.signal.aborted) return;
+				console.error("Database update stream interrupted", error);
+			}
+
+			if (
+				!isMountedRef.current ||
+				controller.signal.aborted ||
+				latestStatus !== "running"
+			) {
+				return;
+			}
+
+			dbReconnectTimerRef.current = setTimeout(async () => {
+				if (!isMountedRef.current || controller.signal.aborted) return;
+				try {
+					const current = normalizeDatabaseUpdateState(
+						await settingsApi.getDatabaseUpdateStatus(),
+					);
+					if (!current || !isMountedRef.current) return;
+					handleDatabaseUpdateState(current);
+					if (current.status === "running") {
+						connectDatabaseUpdateStream();
+					}
+				} catch (reconnectError) {
+					console.error(
+						"Failed to reconnect to database update stream",
+						reconnectError,
+					);
+				}
+			}, 1500);
+		})();
+	}, [handleDatabaseUpdateState, stopDatabaseUpdateStream]);
+
+	useEffect(() => {
+		let active = true;
+		void (async () => {
+			try {
+				const normalized = normalizeDatabaseUpdateState(
+					await settingsApi.getDatabaseUpdateStatus(),
+				);
+				if (!active || !isMountedRef.current || !normalized) return;
+				handleDatabaseUpdateState(normalized, {
+					suppressCompletionPrompt: normalized.status === "completed",
+				});
+				if (normalized.status === "running") {
+					connectDatabaseUpdateStream();
+				}
+			} catch (error) {
+				console.error("Failed to load database update status", error);
+			}
+		})();
+
+		return () => {
+			active = false;
+			stopDatabaseUpdateStream();
+		};
+	}, [
+		connectDatabaseUpdateStream,
+		handleDatabaseUpdateState,
+		stopDatabaseUpdateStream,
+	]);
+
+	const handleStartDatabaseUpdate = useCallback(async () => {
+		if (
+			isStartingDatabaseUpdate ||
+			databaseUpdateState?.status === "running"
+		) {
+			return;
+		}
+		setIsStartingDatabaseUpdate(true);
+		setDatabaseUpdateError(null);
+		setIsReloadPromptOpen(false);
+		try {
+			const response = await settingsApi.startDatabaseUpdate();
+			const normalized = normalizeDatabaseUpdateState(response?.state);
+			if (normalized) {
+				handleDatabaseUpdateState(normalized);
+			}
+			connectDatabaseUpdateStream();
+		} catch (error) {
+			console.error("Failed to start database update", error);
+			const message = lang.t("Failed to start database update.");
+			if (isMountedRef.current) {
+				setDatabaseUpdateError(message);
+				setNotification(message);
+			}
+		} finally {
+			if (isMountedRef.current) {
+				setIsStartingDatabaseUpdate(false);
+			}
+		}
+	}, [
+		connectDatabaseUpdateStream,
+		databaseUpdateState?.status,
+		handleDatabaseUpdateState,
+		isStartingDatabaseUpdate,
+	]);
+
+	const handleReloadPage = useCallback(() => {
+		if (typeof window !== "undefined") {
+			window.location.reload();
+		}
+	}, []);
 
 	const promptSelection = resolveSelectedPromptSettings({
 		scope: selectedScope,
@@ -725,6 +918,21 @@ export function useSettingsModalController(
 			onConfirmAction: (action) => {
 				void handleConfirmStorageAction(action);
 			},
+		},
+		databaseUpdate: {
+			state: databaseUpdateState,
+			isStarting: isStartingDatabaseUpdate,
+			error: databaseUpdateError,
+			isCacheCleared:
+				Boolean(databaseUpdateState) &&
+				cacheClearedRunId !== null &&
+				databaseUpdateState?.runId === cacheClearedRunId,
+			isReloadPromptOpen,
+			onStartUpdate: () => {
+				void handleStartDatabaseUpdate();
+			},
+			onDismissReloadPrompt: () => setIsReloadPromptOpen(false),
+			onReloadPage: handleReloadPage,
 		},
 	};
 }

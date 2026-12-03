@@ -43,6 +43,12 @@ const updater = create5eToolsUpdater({
 	fetchImpl: fetch,
 	processRef: process,
 	consoleRef: console,
+	onProgress:
+		process.env.PRM_PROGRESS === "1"
+			? (event) => {
+					process.stdout.write(`__PRM_PROGRESS__:${JSON.stringify(event)}\n`);
+				}
+			: undefined,
 	config: {
 		rootDir: ROOT_DIR,
 		databaseDir: DATABASE_DIR,

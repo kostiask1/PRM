@@ -26,6 +26,10 @@ function clearAllCaches() {
 }
 
 self.addEventListener("message", (event) => {
+	if (event.data?.type === "CLEAR_CACHES") {
+		event.waitUntil(clearAllCaches());
+		return;
+	}
 	if (event.data?.type === "CLEAR_CACHES_AND_SKIP_WAITING") {
 		event.waitUntil(clearAllCaches().then(() => self.skipWaiting()));
 	}

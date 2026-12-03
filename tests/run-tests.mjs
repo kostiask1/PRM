@@ -196,6 +196,10 @@ import {
 	setSettingsPromptForScope,
 } from "../src/features/settings/model/settingsModal.ts";
 import {
+	clearApplicationCaches,
+	normalizeDatabaseUpdateState,
+} from "../src/features/settings/model/databaseUpdate.ts";
+import {
 	getDiceProbabilityDistribution,
 	rollDiceFormula,
 } from "../src/shared/lib/index.js";
@@ -1188,6 +1192,14 @@ const {
 const {
 	createStorageOverviewCommands,
 } = require("../server/modules/settings/application/storageOverviewCommands.js");
+const {
+	DATABASE_UPDATE_STEP_IDS,
+	createDatabaseUpdateCommands,
+} = require("../server/modules/settings/application/databaseUpdateCommands.js");
+const {
+	PROGRESS_LINE_PREFIX,
+	createScriptDatabaseUpdateRunner,
+} = require("../server/modules/settings/infrastructure/scriptDatabaseUpdateRunner.js");
 const {
 	createFileStorageOverviewRepository,
 } = require("../server/modules/settings/infrastructure/fileStorageOverviewRepository.js");
@@ -78692,6 +78704,391 @@ await run(
 				),
 			);
 		});
+	},
+);
+
+await run(
+	"databaseUpdateCommands runs steps sequentially, tracks progress/logs, prevents overlap, and halts on failure",
+	async () => {
+		const executionOrder = [];
+		let releaseStep1;
+		const step1Gate = new Promise((resolve) => {
+			releaseStep1 = resolve;
+		});
+
+		const commands = createDatabaseUpdateCommands({
+			maxLogsPerStep: 3,
+			now: () => "2026-12-03T10:00:00.000Z",
+			async runStep({ stepId, onProgress, onLog }) {
+				executionOrder.push(stepId);
+				if (stepId === "database:update") {
+					onProgress({ phase: "listing" });
+					onProgress({ phase: "downloading", completed: 5, total: 10 });
+					onLog({ stream: "stdout", text: "line 1" });
+					onLog({ stream: "stdout", text: "line 2" });
+					onLog({ stream: "stdout", text: "Downloaded: 5 bestiary JSON files" });
+					onLog({ stream: "stdout", text: "Done: 5etools data updated." });
+					await step1Gate;
+					onProgress({ phase: "complete" });
+					return { exitCode: 0 };
+				}
+				onProgress({ phase: "tokens-init" });
+				onProgress({
+					phase: "tokens",
+					completed: 2,
+					total: 4,
+					existing: 1,
+					downloaded: 1,
+					missing: 0,
+					skipped: 0,
+				});
+				onLog({ stream: "stdout", text: "Done: checked 4 monsters." });
+				onProgress({ phase: "complete" });
+				return { exitCode: 0 };
+			},
+		});
+
+		const snapshots = [];
+		const unsubscribe = commands.subscribe((snapshot) => {
+			snapshots.push(snapshot);
+		});
+
+		assert.equal(commands.getState().status, "idle");
+		assert.deepEqual(
+			commands.getState().steps.map((step) => step.id),
+			DATABASE_UPDATE_STEP_IDS,
+		);
+
+		const startResult = commands.start();
+		assert.equal(startResult.started, true);
+		assert.equal(startResult.alreadyRunning, false);
+		assert.equal(startResult.state.status, "running");
+
+		const concurrentResult = commands.start();
+		assert.equal(concurrentResult.started, false);
+		assert.equal(concurrentResult.alreadyRunning, true);
+
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		assert.deepEqual(executionOrder, ["database:update"]);
+		const midState = commands.getState();
+		assert.equal(midState.steps[0].status, "running");
+		assert.equal(midState.steps[1].status, "pending");
+		assert.equal(midState.steps[0].logs.length, 3);
+		assert.equal(midState.steps[0].truncatedLogsCount, 1);
+
+		releaseStep1();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		unsubscribe();
+
+		assert.deepEqual(executionOrder, [
+			"database:update",
+			"database:download-tokens",
+		]);
+		const completedState = commands.getState();
+		assert.equal(completedState.status, "completed");
+		assert.equal(completedState.percent, 100);
+		assert.equal(completedState.steps[0].status, "completed");
+		assert.equal(
+			completedState.steps[0].summary,
+			"Done: 5etools data updated.",
+		);
+		assert.deepEqual(completedState.steps[0].highlights, [
+			"Downloaded: 5 bestiary JSON files",
+			"Done: 5etools data updated.",
+		]);
+		assert.equal(completedState.steps[1].status, "completed");
+		assert.equal(
+			completedState.steps[1].summary,
+			"Done: checked 4 monsters.",
+		);
+		assert.ok(snapshots.length >= 4);
+
+		const failOrder = [];
+		const failingCommands = createDatabaseUpdateCommands({
+			async runStep({ stepId }) {
+				failOrder.push(stepId);
+				throw new Error("Network failure");
+			},
+		});
+		failingCommands.start();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		const failedState = failingCommands.getState();
+		assert.deepEqual(failOrder, ["database:update"]);
+		assert.equal(failedState.status, "failed");
+		assert.equal(failedState.error, "Network failure");
+		assert.equal(failedState.steps[0].status, "failed");
+		assert.equal(failedState.steps[1].status, "skipped");
+	},
+);
+
+await run(
+	"scriptDatabaseUpdateRunner parses progress lines separately from stdout/stderr logs and handles failures",
+	async () => {
+		const spawnCalls = [];
+		const runner = createScriptDatabaseUpdateRunner({
+			rootDir: "D:\\fake-root",
+			execPath: "node",
+			spawnImpl(command, args, options) {
+				spawnCalls.push({ command, args, options });
+				const child = new EventEmitter();
+				child.stdout = new EventEmitter();
+				child.stderr = new EventEmitter();
+				child.stdout.setEncoding = () => {};
+				child.stderr.setEncoding = () => {};
+				queueMicrotask(() => {
+					child.stdout.emit(
+						"data",
+						`${PROGRESS_LINE_PREFIX}{"phase":"list`,
+					);
+					child.stdout.emit(
+						"data",
+						`ing"}\r\nDownloaded: 1 file\r\n`,
+					);
+					child.stderr.emit("data", "missing token MM/Goblin.webp\n");
+					child.stdout.emit("data", "Done: finished");
+					child.emit("close", 0, null);
+				});
+				return child;
+			},
+		});
+
+		const progressEvents = [];
+		const logEvents = [];
+		const result = await runner({
+			stepId: "database:update",
+			onProgress: (event) => progressEvents.push(event),
+			onLog: (entry) => logEvents.push(entry),
+		});
+
+		assert.deepEqual(result, { exitCode: 0 });
+		assert.equal(spawnCalls[0].options.env.PRM_PROGRESS, "1");
+		assert.deepEqual(progressEvents, [{ phase: "listing" }]);
+		assert.deepEqual(logEvents, [
+			{ stream: "stdout", text: "Downloaded: 1 file" },
+			{ stream: "stderr", text: "missing token MM/Goblin.webp" },
+			{ stream: "stdout", text: "Done: finished" },
+		]);
+
+		const failingRunner = createScriptDatabaseUpdateRunner({
+			rootDir: "D:\\fake-root",
+			execPath: "node",
+			spawnImpl() {
+				const child = new EventEmitter();
+				child.stdout = new EventEmitter();
+				child.stderr = new EventEmitter();
+				queueMicrotask(() => {
+					child.stderr.emit("data", "Fatal error occurred\n");
+					child.emit("close", 1, null);
+				});
+				return child;
+			},
+		});
+
+		await assert.rejects(
+			() => failingRunner({ stepId: "database:download-tokens" }),
+			/Fatal error occurred/,
+		);
+	},
+);
+
+await run(
+	"create5eToolsUpdater emits structured progress phases when onProgress is supplied",
+	async () => {
+		const rootDir = path.join(
+			process.cwd(),
+			`.tmp-updater-progress-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+		);
+		const config = createUpdaterTestConfig(rootDir, {
+			ref: "main",
+			isDryRun: false,
+			isVerbose: false,
+		});
+		const progressEvents = [];
+		const responseMap = new Map([
+			[
+				"https://api.github.com/repos/test-image-owner/test-image-repo/contents/bestiary/tokens?ref=image-main",
+				createUpdaterResponse({
+					jsonValue: [{ type: "dir", name: "XPHB" }],
+				}),
+			],
+			[
+				"https://api.github.com/repos/test-owner/test-repo/contents/data/bestiary?ref=main",
+				createUpdaterResponse({
+					jsonValue: [
+						{
+							type: "file",
+							name: "bestiary-test.json",
+							download_url: "memory://bestiary",
+						},
+					],
+				}),
+			],
+			[
+				"https://api.github.com/repos/test-owner/test-repo/contents/data/spells?ref=main",
+				createUpdaterResponse({
+					jsonValue: [
+						{
+							type: "file",
+							name: "spells-test.json",
+							download_url: "memory://spells",
+						},
+					],
+				}),
+			],
+			[
+				"memory://bestiary",
+				createUpdaterResponse({
+					textValue: JSON.stringify({
+						monster: [{ name: "NewBeast", source: "XPHB" }],
+					}),
+				}),
+			],
+			[
+				"memory://spells",
+				createUpdaterResponse({
+					textValue: JSON.stringify({ spell: [{ name: "Spark" }] }),
+				}),
+			],
+			[
+				"https://raw.githubusercontent.com/test-owner/test-repo/main/data/conditionsdiseases.json",
+				createUpdaterResponse({
+					textValue: JSON.stringify({
+						condition: [{ name: "Blinded", source: "XPHB" }],
+						status: [],
+						disease: [],
+					}),
+				}),
+			],
+			[
+				"https://raw.githubusercontent.com/test-owner/test-repo/main/data/variantrules.json",
+				createUpdaterResponse({
+					textValue: JSON.stringify({ variantrule: [] }),
+				}),
+			],
+			[
+				"https://raw.githubusercontent.com/test-owner/test-repo/main/data/skills.json",
+				createUpdaterResponse({
+					textValue: JSON.stringify({ skill: [] }),
+				}),
+			],
+			[
+				"https://raw.githubusercontent.com/test-owner/test-repo/main/data/senses.json",
+				createUpdaterResponse({
+					textValue: JSON.stringify({ sense: [] }),
+				}),
+			],
+			[
+				"https://raw.githubusercontent.com/test-owner/test-repo/main/data/generated/gendata-nav-adventure-book-index.json",
+				createUpdaterResponse({
+					textValue: JSON.stringify({
+						adventure: [{ name: "Adventure", source: "ADV" }],
+					}),
+				}),
+			],
+			[
+				"https://raw.githubusercontent.com/test-image-owner/test-image-repo/image-main/bestiary/tokens/XPHB/NewBeast.webp",
+				createUpdaterResponse({
+					binaryValue: Buffer.from("token", "utf8"),
+				}),
+			],
+		]);
+
+		const updater = create5eToolsUpdater({
+			fs,
+			path,
+			spawnSync() {
+				return { status: 0 };
+			},
+			async fetchImpl(url) {
+				const response = responseMap.get(url);
+				if (!response) throw new Error(`unexpected fetch: ${url}`);
+				return response;
+			},
+			processRef: { execPath: process.execPath, env: process.env },
+			consoleRef: { log: () => {}, warn: () => {} },
+			onProgress: (event) => progressEvents.push(event),
+			config,
+		});
+
+		try {
+			await updater.run();
+			const phases = progressEvents.map((event) => event.phase);
+			for (const expectedPhase of [
+				"listing",
+				"downloading",
+				"applying",
+				"reference",
+				"tokens",
+				"materialize",
+				"bundle",
+				"complete",
+			]) {
+				assert.ok(
+					phases.includes(expectedPhase),
+					`expected progress phase ${expectedPhase}`,
+				);
+			}
+		} finally {
+			await fs.rm(rootDir, { recursive: true, force: true });
+		}
+	},
+);
+
+await run(
+	"settings databaseUpdate model normalizes state and clears application caches",
+	async () => {
+		const normalized = normalizeDatabaseUpdateState({
+			runId: 3,
+			status: "completed",
+			percent: 140,
+			currentStepId: null,
+			steps: [
+				{
+					id: "database:update",
+					status: "completed",
+					percent: 100,
+					highlights: ["Done: updated", 42],
+					logs: [{ id: 1, text: "Done: updated", stream: "stdout" }],
+					truncatedLogsCount: 2,
+				},
+			],
+		});
+		assert.equal(normalized?.runId, 3);
+		assert.equal(normalized?.percent, 100);
+		assert.deepEqual(normalized?.steps[0].highlights, ["Done: updated"]);
+		assert.equal(normalized?.steps[0].truncatedLogsCount, 2);
+
+		const deletedKeys = [];
+		const postedMessages = [];
+		const cacheResult = await clearApplicationCaches({
+			cachesApi: {
+				async keys() {
+					return ["prm-api-cache-v1", "extra-cache"];
+				},
+				async delete(name) {
+					deletedKeys.push(name);
+					return true;
+				},
+			},
+			serviceWorker: {
+				controller: {
+					postMessage(message) {
+						postedMessages.push(message);
+					},
+				},
+				async getRegistration() {
+					return null;
+				},
+			},
+		});
+
+		assert.deepEqual(deletedKeys, ["prm-api-cache-v1", "extra-cache"]);
+		assert.deepEqual(cacheResult.deletedCacheNames, [
+			"prm-api-cache-v1",
+			"extra-cache",
+		]);
+		assert.equal(cacheResult.notifiedServiceWorker, true);
+		assert.deepEqual(postedMessages, [{ type: "CLEAR_CACHES" }]);
 	},
 );
 

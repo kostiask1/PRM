@@ -49,7 +49,12 @@ export function create5eToolsUpdater({
 	processRef,
 	consoleRef,
 	config,
+	onProgress,
 }) {
+	function emitProgress(event) {
+		if (typeof onProgress === "function") onProgress(event);
+	}
+
 	async function exists(filePath) {
 		try {
 			await fs.access(filePath);
@@ -131,16 +136,32 @@ export function create5eToolsUpdater({
 		);
 	}
 
-	async function downloadFiles(remotePath, targetDir) {
+	async function downloadFiles(remotePath, targetDir, tracker = null) {
 		const files = await listRemoteFiles(remotePath);
+		if (tracker) {
+			tracker.total += files.length;
+			emitProgress({
+				phase: "downloading",
+				completed: tracker.completed,
+				total: tracker.total,
+			});
+		}
 		await fs.mkdir(targetDir, { recursive: true });
 		for (const file of files) {
 			await downloadRemoteDataFile(remotePath, targetDir, file);
+			if (tracker) {
+				tracker.completed += 1;
+				emitProgress({
+					phase: "downloading",
+					completed: tracker.completed,
+					total: tracker.total,
+				});
+			}
 		}
 		return files.length;
 	}
 
-	async function downloadFile(remotePath, targetPath) {
+	async function downloadFile(remotePath, targetPath, tracker = null) {
 		const url = `https://raw.githubusercontent.com/${config.owner}/${config.repo}/${config.ref}/${remotePath}`;
 		if (config.isVerbose) consoleRef.log(`download ${remotePath}`);
 		const content = await fetchText(url);
@@ -151,6 +172,14 @@ export function create5eToolsUpdater({
 			ensureTrailingNewline(content),
 			"utf8",
 		);
+		if (tracker) {
+			tracker.completed += 1;
+			emitProgress({
+				phase: "downloading",
+				completed: tracker.completed,
+				total: tracker.total,
+			});
+		}
 		return 1;
 	}
 
@@ -350,18 +379,47 @@ export function create5eToolsUpdater({
 
 	async function downloadMissingNewBestiaryTokens(newMonsters = []) {
 		const result = createTokenResult();
+		emitProgress({
+			phase: "tokens",
+			completed: 0,
+			total: newMonsters.length,
+			existing: 0,
+			downloaded: 0,
+			missing: 0,
+			skipped: 0,
+		});
 		if (newMonsters.length === 0) return result;
 		const [remoteSources, localSources] = await Promise.all([
 			listRemoteTokenSources(),
 			listLocalTokenSources(),
 		]);
+		let completed = 0;
 		for (const monster of newMonsters) {
+			const prevDownloaded = result.downloaded;
+			const prevMissing = result.missing;
+			const prevSkipped = result.skipped;
 			await processMonsterToken(
 				result,
 				monster,
 				remoteSources,
 				localSources,
 			);
+			completed += 1;
+			const changed =
+				result.downloaded !== prevDownloaded ||
+				result.missing !== prevMissing ||
+				result.skipped !== prevSkipped;
+			if (completed === newMonsters.length || completed % 25 === 0 || changed) {
+				emitProgress({
+					phase: "tokens",
+					completed,
+					total: newMonsters.length,
+					existing: result.existing,
+					downloaded: result.downloaded,
+					missing: result.missing,
+					skipped: result.skipped,
+				});
+			}
 		}
 		return result;
 	}
@@ -487,19 +545,23 @@ export function create5eToolsUpdater({
 
 	async function downloadUpdateInputs(tempPaths) {
 		await fs.rm(config.tmpDir, { recursive: true, force: true });
+		emitProgress({ phase: "listing" });
+		const tracker = { completed: 0, total: 5 };
 		const [bestiaryCount, spellCount] = await Promise.all([
-			downloadFiles("data/bestiary", tempPaths.bestiary),
-			downloadFiles("data/spells", tempPaths.spells),
+			downloadFiles("data/bestiary", tempPaths.bestiary, tracker),
+			downloadFiles("data/spells", tempPaths.spells, tracker),
 			downloadFile(
 				"data/conditionsdiseases.json",
 				tempPaths.conditions,
+				tracker,
 			),
-			downloadFile("data/variantrules.json", tempPaths.variantRules),
-			downloadFile("data/skills.json", tempPaths.skills),
-			downloadFile("data/senses.json", tempPaths.senses),
+			downloadFile("data/variantrules.json", tempPaths.variantRules, tracker),
+			downloadFile("data/skills.json", tempPaths.skills, tracker),
+			downloadFile("data/senses.json", tempPaths.senses, tracker),
 			downloadFile(
 				"data/generated/gendata-nav-adventure-book-index.json",
 				tempPaths.sources,
+				tracker,
 			),
 		]);
 		logDownloadSummary(bestiaryCount, spellCount);
@@ -533,7 +595,9 @@ export function create5eToolsUpdater({
 	}
 
 	function runDatabasePostProcessing() {
+		emitProgress({ phase: "materialize" });
 		runNodeScript(path.join("scripts", "materialize-bestiary-copies.mjs"));
+		emitProgress({ phase: "bundle" });
 		runNodeScript(
 			path.join("scripts", "build-database-bundles.mjs"),
 			[config.keepSources ? "" : "--delete-sources"].filter(Boolean),
@@ -548,7 +612,9 @@ export function create5eToolsUpdater({
 
 	async function applyDownloadedUpdate(tempPaths) {
 		const newMonsters = await collectNewMonsters(tempPaths);
+		emitProgress({ phase: "applying" });
 		await replaceDownloadedJson(tempPaths);
+		emitProgress({ phase: "reference" });
 		const sourcesCount = await writeReferenceData(tempPaths);
 		const tokenResult =
 			await downloadMissingNewBestiaryTokens(newMonsters);
@@ -556,6 +622,7 @@ export function create5eToolsUpdater({
 		runDatabasePostProcessing();
 		await cleanupUnneededSupportFiles();
 		logCompletion(sourcesCount, newMonsters, tokenResult);
+		emitProgress({ phase: "complete" });
 	}
 
 	async function run() {

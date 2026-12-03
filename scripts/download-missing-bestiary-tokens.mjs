@@ -29,11 +29,21 @@ async function run() {
 		return;
 	}
 
+	const onProgress =
+		process.env.PRM_PROGRESS === "1"
+			? (event) => {
+					process.stdout.write(`__PRM_PROGRESS__:${JSON.stringify(event)}\n`);
+				}
+			: undefined;
+
+	onProgress?.({ phase: "tokens-init" });
+
 	const updater = create5eToolsUpdater({
 		fs,
 		path,
 		fetchImpl: fetch,
 		consoleRef: console,
+		onProgress,
 		config: {
 			bestiaryDir: BESTIARY_DIR,
 			bestiaryTokensDir: path.join(BESTIARY_DIR, "tokens"),
@@ -52,6 +62,7 @@ async function run() {
 	console.log(
 		`Done: checked ${monsters.length} monsters; existing tokens: ${result.existing}; downloaded: ${result.downloaded}; missing remotely or failed: ${result.missing}; skipped: ${result.skipped}.`,
 	);
+	onProgress?.({ phase: "complete" });
 }
 
 run().catch((error) => {
