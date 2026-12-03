@@ -167,6 +167,7 @@ function normalizeActionCard(card, createId) {
 					label: String(stat.label || "").trim(),
 					value: String(stat.value || "").trim(),
 					type: String(stat.type || "neutral").trim() || "neutral",
+					...(Array.isArray(stat.items) ? { items: stat.items } : {}),
 					...(stat.kind ? { kind: String(stat.kind).trim() } : {}),
 					...(stat.op ? { op: String(stat.op).trim() } : {}),
 					...(Number.isFinite(Number(stat.count)) ? { count: Number(stat.count) } : {}),

@@ -18,6 +18,7 @@ const {
 	compactChatHistoryIfNeeded,
 } = require("./chatPromptBuilder");
 const {
+	summarizeResourceStats,
 	prepareChatActionCards,
 	applyChatActionCard,
 	undoChatActionCard,
@@ -236,6 +237,9 @@ async function projectSavedPlanCardStates(storage, campaignSlug, chat) {
 			if (card.chatPlanVersion !== 1) return card;
 			const entry = entries.get(card.aiResponseId);
 			if (!entry) return card;
+			if (entry.changes?.resources?.length) {
+				card = { ...card, stats: summarizeResourceStats(entry.changes.resources, entry.language) };
+			}
 			if (entry.retryPayload?.rejected) return { ...card, status: "rejected", appliedAt: null };
 			if (entry.applyState === "applied") {
 				return {

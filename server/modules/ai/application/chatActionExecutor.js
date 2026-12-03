@@ -640,63 +640,48 @@ const COLLECTION_STAT_LABELS = {
 	encounter: { ukSingular: "бій", ukPlural: "бої", enSingular: "encounter", enPlural: "encounters" },
 };
 
-function countCollectionChanges(prevArr = [], nextArr = [], kind, isUk, stats) {
+function statItem(resource, before, after) {
+	const record = after || before || {};
+	const person = [record.firstName, record.lastName].filter(Boolean).join(" ");
+	const label = person || record.name || record.title || record.texts?.summary || record.text || resource.name;
+	return {
+		label: asText(label).slice(0, 160),
+		id: asText(record.id ?? record.slug ?? resource.slug),
+		campaign: resource.campaign,
+		fileName: resource.fileName,
+		owner: resource.kind === "session" ? (resource.after || resource.before)?.name : undefined,
+		previousName: before?.name,
+		monsterName: resource.kind === "custom-monster" ? record.name : undefined,
+	};
+}
+
+function countCollectionChanges(prevArr, nextArr, kind, isUk, stats, resource) {
 	const prev = Array.isArray(prevArr) ? prevArr : [];
 	const next = Array.isArray(nextArr) ? nextArr : [];
 	if (JSON.stringify(prev) === JSON.stringify(next)) return;
 
-	const prevIds = new Set(prev.map((item) => String(item?.id ?? JSON.stringify(item))));
-	const nextIds = new Set(next.map((item) => String(item?.id ?? JSON.stringify(item))));
-
-	let added = 0;
-	let removed = 0;
-	let modified = 0;
-
+	const key = (item) => String(item?.id ?? JSON.stringify(item));
+	const remaining = new Map(prev.map((item) => [key(item), item]));
+	const changes = { added: [], changed: [], removed: [] };
 	for (const item of next) {
-		const key = String(item?.id ?? JSON.stringify(item));
-		if (!prevIds.has(key)) {
-			added += 1;
-		} else {
-			const prevItem = prev.find((p) => String(p?.id ?? JSON.stringify(p)) === key);
-			if (JSON.stringify(prevItem) !== JSON.stringify(item)) modified += 1;
+		const previous = remaining.get(key(item));
+		remaining.delete(key(item));
+		if (!previous) changes.added.push(statItem(resource, null, item));
+		else if (JSON.stringify(previous) !== JSON.stringify(item)) {
+			changes.changed.push(statItem(resource, previous, item));
 		}
 	}
-	for (const key of prevIds) {
-		if (!nextIds.has(key)) removed += 1;
-	}
-
-	const labels = COLLECTION_STAT_LABELS[kind] || COLLECTION_STAT_LABELS.note;
-	const singularLabel = isUk ? labels.ukSingular : labels.enSingular;
-	const pluralLabel = isUk ? labels.ukPlural : labels.enPlural;
-
-	if (added > 0) {
+	for (const previous of remaining.values()) changes.removed.push(statItem(resource, previous, null));
+	const labels = COLLECTION_STAT_LABELS[kind];
+	const singular = isUk ? labels.ukSingular : labels.enSingular;
+	const plural = isUk ? labels.ukPlural : labels.enPlural;
+	for (const [op, items] of Object.entries(changes)) {
+		const count = items.length;
+		if (!count) continue;
+		const sign = op === "added" ? "+" : op === "changed" ? "~" : "-";
 		stats.push({
-			label: pluralLabel,
-			value: `+${added} ${added === 1 ? singularLabel : pluralLabel}`,
-			type: "added",
-			kind,
-			op: "added",
-			count: added,
-		});
-	}
-	if (modified > 0) {
-		stats.push({
-			label: pluralLabel,
-			value: `~${modified} ${modified === 1 ? singularLabel : pluralLabel}`,
-			type: "changed",
-			kind,
-			op: "changed",
-			count: modified,
-		});
-	}
-	if (removed > 0) {
-		stats.push({
-			label: pluralLabel,
-			value: `-${removed} ${removed === 1 ? singularLabel : pluralLabel}`,
-			type: "info",
-			kind,
-			op: "removed",
-			count: removed,
+			label: plural, value: `${sign}${count} ${count === 1 ? singular : plural}`,
+			type: op === "removed" ? "info" : op, kind, op, count, items,
 		});
 	}
 }
@@ -783,7 +768,7 @@ function collectResourceStats(resource, isUk, stats) {
 				delta: wordsDelta,
 			});
 		}
-		countCollectionChanges(resource.before?.notes, resource.after?.notes, "note", isUk, stats);
+		countCollectionChanges(resource.before?.notes, resource.after?.notes, "note", isUk, stats, resource);
 		return;
 	}
 	if (resource.kind === "session") {
@@ -812,14 +797,51 @@ function collectResourceStats(resource, isUk, stats) {
 				count: 1,
 			});
 		}
+		if (!isNewSession && !isDeletedSession && (resource.before.name !== resource.after.name ||
+			resource.before.data?.result_text !== resource.after.data?.result_text)) {
+			stats.push({ label: sessionLabel, value: `~1 ${sessionWord}`, type: "changed", kind: "session", op: "changed", count: 1 });
+		}
 		const bData = resource.before?.data || {};
 		const aData = resource.after?.data || {};
-		countCollectionChanges(bData.scenes, aData.scenes, "scene", isUk, stats);
-		countCollectionChanges(bData.notes, aData.notes, "note", isUk, stats);
-		countCollectionChanges(bData.npcs, aData.npcs, "session_npc", isUk, stats);
-		countCollectionChanges(bData.locations, aData.locations, "session_location", isUk, stats);
-		countCollectionChanges(bData.encounters, aData.encounters, "encounter", isUk, stats);
+		countCollectionChanges(bData.scenes, aData.scenes, "scene", isUk, stats, resource);
+		countCollectionChanges(bData.notes, aData.notes, "note", isUk, stats, resource);
+		countCollectionChanges(bData.npcs, aData.npcs, "session_npc", isUk, stats, resource);
+		countCollectionChanges(bData.locations, aData.locations, "session_location", isUk, stats, resource);
+		countCollectionChanges(bData.encounters, aData.encounters, "encounter", isUk, stats, resource);
 	}
+}
+
+function summarizeResourceStats(resources, language = "uk") {
+	const isUk = isUkrainianLanguage(language);
+	const stats = [];
+	for (const resource of resources) {
+		const first = stats.length;
+		collectResourceStats(resource, isUk, stats);
+		for (const stat of stats.slice(first)) {
+			if (stat.count && !stat.items && resource.kind !== "custom-bestiary") {
+				stat.items = [statItem(resource, resource.before, resource.after)];
+			}
+		}
+	}
+	const groups = new Map();
+	const plurals = {
+		location: ["локації", "locations"], npc: ["NPC", "NPC"],
+		character: ["персонажі", "characters"], entity: ["сутності", "entities"],
+		session: ["сесії", "sessions"], monster: ["монстри", "monsters"],
+	};
+	for (const stat of stats) {
+		const key = `${stat.kind}:${stat.op}`;
+		const group = groups.get(key);
+		if (!group) {
+			groups.set(key, stat);
+			continue;
+		}
+		group.count += stat.count;
+		if (stat.items) (group.items ||= []).push(...stat.items);
+		const plural = plurals[stat.kind]?.[isUk ? 0 : 1] || stat.label;
+		group.value = `${stat.value[0]}${group.count} ${plural}`;
+	}
+	return [...groups.values()];
 }
 
 /**
@@ -828,12 +850,10 @@ function collectResourceStats(resource, isUk, stats) {
 function formatDiffResourcesForPreview(resources = [], language = "uk") {
 	const isUk = isUkrainianLanguage(language);
 	const safeResources = Array.isArray(resources) ? resources : [];
-	const stats = [];
 	const beforeSections = [];
 	const afterSections = [];
 
 	for (const resource of safeResources) {
-		collectResourceStats(resource, isUk, stats);
 		const projected = formatSingleResourceDiff(resource);
 		const header = resource.label || resource.name || resource.id || resource.kind;
 		beforeSections.push(`[${header}]\n${serializePreviewObject(projected.before)}`);
@@ -841,7 +861,7 @@ function formatDiffResourcesForPreview(resources = [], language = "uk") {
 	}
 
 	return {
-		stats: stats.slice(0, 6),
+		stats: summarizeResourceStats(safeResources, language),
 		diffSnippet: {
 			before: truncatePreviewText(beforeSections.join("\n\n"), isUk),
 			after: truncatePreviewText(afterSections.join("\n\n"), isUk),
@@ -946,6 +966,33 @@ function addExplicitEncounterSceneLinks(operations) {
 	});
 }
 
+function groupNewSessions(operations) {
+	const sessions = operations.filter(isSessionCreateOperation);
+	if (sessions.length < 2) return [operations];
+	const groups = new Map(sessions.map((op) => [op.clientId, []]));
+	if (sessions.some((op) => !op.clientId) || groups.size !== sessions.length) {
+		throw new Error("Each new session needs a unique clientId.");
+	}
+	const campaign = [];
+	const owners = new Map();
+	for (const op of operations) {
+		if (!operationsRequireSession([op])) {
+			campaign.push(op);
+			continue;
+		}
+		const data = op.data || op.patch || {};
+		const refs = [op.targetClientId, data.sceneClientId, data.encounterClientId,
+			...(data.monsters || []).map((item) => item.npcClientId)].filter(Boolean);
+		const id = isSessionCreateOperation(op) ? op.clientId : op.sessionClientId || owners.get(refs[0]);
+		if (!groups.has(id) || refs.some((ref) => owners.get(ref) !== id)) {
+			throw new Error(`Missing or inconsistent sessionClientId for ${op.op} ${op.entity}.`);
+		}
+		if (op.clientId) owners.set(op.clientId, id);
+		groups.get(id).push(op);
+	}
+	return [campaign, ...groups.values()].filter((group) => group.length);
+}
+
 const FULL_PERMISSIONS = Object.freeze({
 	allowCharacters: true,
 	allowNpcs: true,
@@ -1047,12 +1094,18 @@ async function prepareChatActionCards(
 			typeof storage.readSession === "function"
 				? await storage.readSession(campaignSlug, effectiveSessionFileName).catch(() => null)
 				: null;
-		const plannedOperations = raw.typedPlan ? addExplicitEncounterSceneLinks(raw.operations) : raw.operations;
-		const normalizedOperations = normalizeActionOperationsForExecution(plannedOperations, {
-			sessionData: targetSessionData,
-			sceneId: effectiveSceneId,
-			language,
-		});
+		let groups;
+		try {
+			groups = raw.typedPlan ? groupNewSessions(raw.operations) : [raw.operations];
+		} catch (error) {
+			warnings.push(error.message);
+			continue;
+		}
+		const normalizedGroups = groups.map((group) => normalizeActionOperationsForExecution(
+			raw.typedPlan ? addExplicitEncounterSceneLinks(group) : group,
+			{ sessionData: targetSessionData, sceneId: effectiveSceneId, language },
+		));
+		const normalizedOperations = normalizedGroups.flat();
 
 		const generatedPayload = buildGeneratedOperationPayload({
 			operations: normalizedOperations,
@@ -1089,8 +1142,8 @@ async function prepareChatActionCards(
 			campaignSlug === "bestiary"
 				? { meta: { slug: "bestiary", name: "Bestiary" }, sessions: [], entities: {}, aiResponses: [] }
 				: await storage.exportCampaignBundle(campaignSlug);
-		const executeOperations = () => applyAiOperations({
-			payload: generatedPayload,
+		const executeOperations = (payload = generatedPayload) => applyAiOperations({
+			payload,
 			...(raw.typedPlan ? { typedPlan: true } : {}),
 			campaignSlug,
 			sessionFile: effectiveSessionFileName || null,
@@ -1113,7 +1166,18 @@ async function prepareChatActionCards(
 			applied = raw.typedPlan
 				? await storage.withCampaignPreview(campaignSlug, async () => {
 						signal?.throwIfAborted();
-						const result = await executeOperations();
+						let result;
+						let offset = 0;
+						for (const group of normalizedGroups) {
+							signal?.throwIfAborted();
+							const operations = generatedPayload.operations.slice(offset, offset + group.length);
+							const current = await executeOperations({ ...generatedPayload, operations });
+							if (current.warnings?.length) return current;
+							result = normalizedGroups.length === 1 ? current : {
+								customBestiaryChange: current.customBestiaryChange || result?.customBestiaryChange,
+							};
+							offset += group.length;
+						}
 						signal?.throwIfAborted();
 						previewBundle = campaignSlug === "bestiary" ? beforeApplyBundle : await storage.exportCampaignBundle(campaignSlug);
 						return result;
@@ -1126,7 +1190,7 @@ async function prepareChatActionCards(
 			}
 			throw error;
 		}
-		if (previewBundle && applied.warnings?.length) {
+		if (raw.typedPlan && applied.warnings?.length) {
 			warnings.push(...applied.warnings);
 			continue;
 		}
@@ -1283,7 +1347,7 @@ async function applyChatActionCard(
 				restored?.response?.changes?.resources ||
 				entry?.changes?.resources ||
 				[];
-			const preview = formatDiffResourcesForPreview(resources);
+			const preview = formatDiffResourcesForPreview(resources, language);
 			const nextCard = {
 				...actionCard,
 				status: "applied",
@@ -1467,6 +1531,7 @@ async function undoChatActionCard(
 
 module.exports = {
 	isDestructiveOperationList,
+	summarizeResourceStats,
 	formatDiffResourcesForPreview,
 	prepareChatActionCards,
 	applyChatActionCard,

@@ -139,7 +139,7 @@ function AiResponseModal({
 
 	const noop = () => {};
 	const renderResourceActions = (resource: PreviewResource) => (
-		<AiResponseResourceActions
+		selectedResponseEntry?.retryPayload?.chatPlanVersion !== 1 && <AiResponseResourceActions
 			resource={resource}
 			isDraft={isDraft}
 			isRestoringResponse={isRestoringResponse}

@@ -1,10 +1,57 @@
-import { lang } from "../../../../shared/lib/index.js";
+import { useRef } from "react";
+import { Tooltip, closeAllTooltips } from "../../../../shared/ui/index.js";
+import { useAiAssistantRuntime } from "../../ui/AiAssistantRuntime.tsx";
+import { lang, makeDomId } from "../../../../shared/lib/index.js";
 import {
 	formatActionCardStatValue,
 	formatActionCardTitle,
 } from "../model/aiChatLocalization.ts";
 import { renderChatMentionText } from "./renderChatMentionText.tsx";
-import type { AiActionCard } from "../model/aiChatTypes.ts";
+import type { AiActionCard, AiActionCardStat, AiActionStatItem } from "../model/aiChatTypes.ts";
+
+function ActionStat({ stat, applied }: { stat: AiActionCardStat; applied: boolean }) {
+	const runtime = useAiAssistantRuntime();
+	const list = useRef<HTMLDivElement>(null);
+	const trigger = useRef<HTMLButtonElement>(null);
+	const className = `AiActionCardV2__statPill AiActionCardV2__statPill--${stat.type || "neutral"}`;
+	const title = formatActionCardStatValue(stat);
+	if (!stat.items?.length) return <span className={className}>{title}</span>;
+
+	const available = stat.op === "changed" || (stat.op === "added" ? applied : !applied);
+	const open = (item: AiActionStatItem) => {
+		closeAllTooltips();
+		if (item.monsterName) {
+			runtime.openCreature((!applied && item.previousName) || item.monsterName);
+			return;
+		}
+		if (!item.campaign) return;
+		const kind = stat.kind?.replace(/^session_/, "");
+		const hash = kind === "session" || kind === "encounter" ? undefined
+			: makeDomId(item.fileName ? "session" : "campaign", kind, item.id);
+		runtime.openTarget(item.campaign, item.fileName, kind === "encounter" ? item.id : undefined, hash);
+	};
+
+	return (
+		<Tooltip interactive delay={0} content={
+			<div className="AiActionCardV2__statList" ref={list} role="group" aria-label={title}
+				onKeyDown={(event) => { if (event.key === "Escape") trigger.current?.focus(); }}>
+				{stat.items.map((item, index) => (
+					<button key={index} type="button"
+						disabled={!available || !(item.monsterName || (item.campaign && (item.id || stat.kind === "session")))}
+						onClick={() => open(item)}>
+						{item.label || item.id}
+						{item.owner && stat.kind !== "session" && <small>{item.owner}</small>}
+					</button>
+				))}
+			</div>
+		}>
+			<button type="button" ref={trigger} className={className}
+				onClick={() => list.current?.querySelector<HTMLButtonElement>("button:enabled")?.focus()}>
+				{title}
+			</button>
+		</Tooltip>
+	);
+}
 
 interface AiActionCardV2Props {
 	card: AiActionCard;
@@ -90,12 +137,7 @@ export default function AiActionCardV2({
 			{card.stats && card.stats.length > 0 && (
 				<div className="AiActionCardV2__stats">
 					{card.stats.map((stat, idx) => (
-						<span
-							key={idx}
-							className={`AiActionCardV2__statPill AiActionCardV2__statPill--${stat.type || "neutral"}`}
-						>
-							{formatActionCardStatValue(stat)}
-						</span>
+						<ActionStat key={idx} stat={stat} applied={isApplied} />
 					))}
 				</div>
 			)}

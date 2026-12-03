@@ -96,6 +96,8 @@ async function runChatToolTurn({
 	const contents = [{ role: "user", parts: [{ text: userPrompt }, ...attachmentParts] }];
 	const operations = [];
 	const created = new Map();
+	let correction;
+	let retries = 0;
 	let targetSessionFileName = "";
 	let selectedWorkspace = workspace;
 	const isUk = String(language).toLowerCase().startsWith("uk");
@@ -107,6 +109,10 @@ async function runChatToolTurn({
 		});
 		const parts = content.parts || [];
 		const calls = parts.flatMap((part) => part.functionCall ? [part.functionCall] : []);
+		if (correction && (calls.length !== correction.names.length ||
+			calls.some((call, i) => call.name !== correction.names[i]))) {
+			return { chatTitle: "", reply: correction.message, actions: [] };
+		}
 		if (calls.length === 0) {
 			const reply = parts.filter((part) => !part.thought).map((part) => part.text || "").join("").trim();
 			if (reply && operations.length === 0) onStreamEvent?.({ type: "delta", text: reply, replyComplete: true });
@@ -118,9 +124,27 @@ async function runChatToolTurn({
 		}
 		try {
 			if (round === MAX_TOOL_ROUNDS) throw new Error("Too many tool rounds.");
+			let resolved;
+			try {
+				resolved = calls.map((call) => resolveChatToolCall(call, bestiaryOnly));
+			} catch (error) {
+				if (++retries > 2 || round >= MAX_TOOL_ROUNDS - 1) throw error;
+				correction = {
+					names: calls.map(({ name }) => name),
+					message: (isUk ? "Не вдалося виправити аргументи. " : "Could not correct arguments. ") + error.message,
+				};
+				contents.push(content, {
+					role: "user",
+					parts: calls.map(({ name }) => ({ functionResponse: { name, response: {
+						error: error.message,
+						instruction: "This entire batch was rejected. Repeat exactly these calls in order with corrected arguments. Earlier batches are retained.",
+					} } })),
+				});
+				continue;
+			}
+			correction = undefined;
 			const responses = [];
-			for (const call of calls) {
-				const { operation, section, searchNotes, sessionFileName } = resolveChatToolCall(call, bestiaryOnly);
+			for (const { operation, section, searchNotes, sessionFileName } of resolved) {
 				if (searchNotes) {
 					responses.push({ notes: searchVisibleNotes(selectedWorkspace, searchNotes) });
 					continue;
@@ -144,7 +168,7 @@ async function runChatToolTurn({
 				}
 				if (operations.length >= MAX_PLAN_STEPS) throw new Error("Too many plan steps.");
 				if (operation.entity === "session" && operation.op === "create" &&
-					(targetSessionFileName || operations.some((step) => step.entity === "session" && step.op === "create") || operations.some(targetsExistingSession))) {
+					(targetSessionFileName || (!operations.some((step) => step.entity === "session" && step.op === "create") && operations.some(targetsExistingSession)))) {
 					throw new Error("Create a new session before proposing its changes, and do not mix it with an existing session.");
 				}
 				validateReferences(operation, created);

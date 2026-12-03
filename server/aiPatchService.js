@@ -1026,7 +1026,14 @@ function getNoteList(target) {
 function appendNote(target, note, options) {
 	const normalized = normalizeNote(note, options);
 	if (!normalized) return null;
-	getNoteList(target).push(normalized);
+	const notes = getNoteList(target);
+	let index = notes.length;
+	while (options?.typedPlan && index > 0) {
+		const last = notes[index - 1];
+		if (!last || typeof last !== "object" || last._aiIgnored || asText(last.title) || asText(last.text)) break;
+		index -= 1;
+	}
+	notes.splice(index, 0, normalized);
 	return normalized;
 }
 

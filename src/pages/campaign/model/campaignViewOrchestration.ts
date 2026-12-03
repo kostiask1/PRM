@@ -46,7 +46,15 @@ function getCampaignViewText(value: string | null | undefined): string {
 function getCampaignViewNotes(
 	value: CampaignPageCampaign["notes"] | null | undefined,
 ): SharedNote[] {
-	return value || [];
+	const notes = value || [];
+	const first = notes[0];
+	// Older AI plans appended content after the initial empty editor row.
+	if (notes.length > 1 && first && !first.title && !first.text &&
+		Object.keys(first).every((key) => ["id", "title", "text", "collapsed"].includes(key)) &&
+		notes.some((note) => note?.title || note?.text)) {
+		return [...notes.slice(1), first];
+	}
+	return notes;
 }
 
 function getCampaignViewCollapsed(value: boolean | null | undefined): boolean {

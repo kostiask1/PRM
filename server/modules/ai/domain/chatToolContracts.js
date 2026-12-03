@@ -18,7 +18,7 @@ const note = object({ title: string, text: string });
 const sessionFields = { name: string, result_text: string };
 const personFields = {
 	firstName: string, lastName: string, name: string, race: string, class: string,
-	level: number, description: string, motivation: string, trait: string,
+	level: { ...number, description: "Optional integer from 1 to 20. Omit when unknown." }, description: string, motivation: string, trait: string,
 	notes: array(note),
 };
 const locationFields = { name: string, description: string, notes: array(note) };
@@ -56,6 +56,7 @@ function identity(args) {
 		throw new Error("Supply only one of id and targetClientId.");
 	}
 	return {
+		...(args.sessionClientId !== undefined ? { sessionClientId: args.sessionClientId } : {}),
 		...(id !== undefined ? { id } : {}),
 		...(targetClientId !== undefined ? { targetClientId } : {}),
 		...(entityScope !== undefined ? { scope: entityScope } : {}),
@@ -79,7 +80,7 @@ function defineResource(entity, fields, entityScope, {
 } = {}) {
 	const scopeArgs = entityScope ? { scope: entityScope } : {};
 	const scopeRequired = entityScope === scope ? ["scope"] : [];
-	const targetArgs = implicit ? {} : target;
+	const targetArgs = implicit ? (entity === "session" ? { sessionClientId: string } : {}) : target;
 	const fixedScope = entityScope?.enum?.length === 1 ? { scope: entityScope.enum[0] } : {};
 	if (create) {
 		const sessionArgs = entityScope === sessionScope || entityScope === scope ? { sessionClientId: string } : {};
@@ -127,6 +128,7 @@ for (const entity of ["campaign", "session", "scene", "character", "npc", "locat
 	const scoped = entity === "npc" || entity === "location";
 	const owner = {
 		...(implicit ? {} : target),
+		...(entity === "session" ? { sessionClientId: string } : {}),
 		...(scoped ? { scope } : {}),
 	};
 	const required = scoped ? ["scope"] : [];
@@ -144,10 +146,10 @@ for (const entity of ["campaign", "session", "scene", "character", "npc", "locat
 
 for (const entity of ["npc", "location"]) {
 	mutation("moveScope", entity, `Move the ${entity} between the campaign and the active session.`,
-		object({ id: string, from: scope, to: scope }, ["id", "from", "to"]),
-		({ id, from, to }) => {
+		object({ id: string, from: scope, to: scope, sessionClientId: string }, ["id", "from", "to"]),
+		({ id, from, to, sessionClientId }) => {
 			if (from === to) throw new Error("Source and destination must differ.");
-			return { id, from, to };
+			return { id, from, to, ...(sessionClientId ? { sessionClientId } : {}) };
 		});
 }
 
@@ -209,6 +211,17 @@ function resolveChatToolCall({ name, args }, bestiaryOnly = false) {
 	const contract = contracts.get(name);
 	if (!contract || (bestiaryOnly && name !== "read_workspace" && !name.endsWith("_monster"))) {
 		throw new Error("The tool is unavailable in this workspace.");
+	}
+	if (/^(create|update)_(npc|character)$/.test(name)) {
+		const field = name.startsWith("create") ? "data" : "patch";
+		const value = args?.[field]?.level;
+		if (value !== undefined) {
+			const level = typeof value === "string" && /^[0-9]+$/.test(value.trim()) ? Number(value) : value;
+			if (!Number.isInteger(level) || level < 1 || level > 20) {
+				throw new Error(`${name}.${field}.level must be an integer from 1 to 20. Omit if unknown.`);
+			}
+			args = { ...args, [field]: { ...args[field], level } };
+		}
 	}
 	validate(contract.parameters, args, name);
 	if (name === "search_notes") {

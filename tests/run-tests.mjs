@@ -74914,6 +74914,62 @@ await run("AI chat mutation contracts prepare, apply and undo every registered t
 		};
 		await storage.withCampaignPreview(slug, async () => {
 			await storage.writeCustomBestiaryMonsters([{ id: customMonsterId, name: "Тестовий страж", hp: { average: 10 } }]);
+			const { runChatToolTurn } = require("../server/modules/ai/application/chatToolTurn");
+			const call = (name, args) => ({ functionCall: { name, args } });
+			const ids = ["first", "second", "third"];
+			const turns = [
+				[call("appendNote_campaign", { note: { text: "Plot" } }),
+					...ids.map((name) => call("create_location", { scope: "campaign", data: { name: "Town " + name } })),
+					...ids.slice(0, 2).map((name) => call("create_npc", { scope: "campaign", data: { firstName: "Guide " + name } })),
+					call("create_monster", { stats: { name: "Dust Beast", hp: { average: 15 } } }),
+					...ids.map((clientId) => call("create_session", { clientId, data: { name: clientId } }))],
+				...["unknown", "3"].map((level) => ids.flatMap((sessionClientId) => [
+					call("create_npc", { sessionClientId, scope: "session", clientId: "n" + sessionClientId, data: { firstName: sessionClientId, level } }),
+					call("create_scene", { sessionClientId, clientId: "s" + sessionClientId, data: { name: sessionClientId } }),
+					call("create_encounter", { sessionClientId, clientId: "e" + sessionClientId, data: {
+						name: sessionClientId, sceneClientId: "s" + sessionClientId,
+						monsters: [{ monsterName: "Dust Beast", source: "CUSTOM", npcClientId: "n" + sessionClientId }],
+					} }),
+				])),
+				[{ text: "Готово" }],
+			];
+			const turn = await runChatToolTurn({ attachmentParts: [], gateway: {
+				generateChatToolTurn: async () => ({ role: "model", parts: turns.shift() }),
+			} });
+			assert.equal(turn.actions.length, 1, turn.reply);
+			const meta = await storage.readCampaign(slug);
+			meta.notes.push({ id: "blank", title: "", text: "" });
+			await storage.writeJson(storage.campaignMetaPath(slug), meta);
+			const crossed = structuredClone(turn.actions);
+			crossed[0].operations.find((op) => op.clientId === "ethird").data.sceneClientId = "sfirst";
+			const rejected = await prepareChatActionCards(dependencies, { rawActions: crossed, campaignSlug: slug });
+			assert.equal(rejected.actionCards.length, 0);
+			assert.match(rejected.warnings.join(" "), /sessionClientId/);
+			const proposal = await prepareChatActionCards(dependencies, { rawActions: turn.actions, campaignSlug: slug });
+			assert.equal(proposal.actionCards.length, 1, proposal.warnings.join(" "));
+			const plan = await storage.getAiResponse(slug, proposal.actionCards[0].aiResponseId);
+			const stats = proposal.actionCards[0].stats;
+			for (const [kind, count] of Object.entries({ location: 3, npc: 2, session: 3, scene: 3, encounter: 3, monster: 1, session_npc: 3 })) {
+				assert.deepEqual(stats.filter((stat) => stat.kind === kind).map((stat) => stat.count), [count]);
+				const { items } = stats.find((stat) => stat.kind === kind);
+				assert.equal(items.length, count);
+				assert.ok(items.every((item) => item.label && item.id && item.campaign));
+				if (kind === "scene" || kind === "encounter") {
+					assert.deepEqual(items.map((item) => item.fileName).sort(), ids.map((id) => storage.sessionFileName(id)).sort());
+				}
+			}
+			const appliedPlan = await aiResponseHistoryService.restoreAiResponseSnapshot(plan, "after");
+			assert.deepEqual((await storage.readCampaign(slug)).notes.slice(-2).map((item) => item.text), ["Plot", ""]);
+			for (const id of ids) {
+				const { data } = await storage.readSession(slug, storage.sessionFileName(id));
+				assert.equal(data.npcs[0].firstName, id);
+				assert.equal(data.npcs[0].level, 3);
+				assert.equal(data.scenes[0].encounterId, data.encounters[0].id);
+				assert.equal(data.encounters[0].monsters[0].npcId, data.npcs[0].id);
+			}
+			await aiResponseHistoryService.restoreAiResponseSnapshot(appliedPlan.response, "before");
+			assert.equal((await storage.listSessions(slug)).length, 1);
+			assert.equal((await storage.readCustomBestiaryMonsters()).length, 1);
 			for (const [name, args] of Object.entries(cases)) {
 				const { operation } = resolveChatToolCall({ name, args });
 				const operations = [operation];

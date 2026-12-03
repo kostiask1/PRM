@@ -10,10 +10,12 @@ import {
 	dataSyncReceivedAction,
 	refreshEntitiesAction,
 	requestCampaignsReloadAction,
+	requestRulesReferenceNavigationAction,
 	setActiveCampaignAction,
 	setActiveEncounterAction,
 	setActiveSessionAction,
 } from "../../shared/model/index.js";
+import { navigateTo } from "../model/index.js";
 import { useAppDispatch, useAppSelector } from "../model/index.js";
 
 export default function AiAssistantRuntimeHost({
@@ -112,6 +114,16 @@ export default function AiAssistantRuntimeHost({
 			globalAiBasePrompt,
 			imagePromptBasePrompt,
 			navigation,
+			openCreature(name) {
+				dispatch(requestRulesReferenceNavigationAction("bestiary", name + "|CUSTOM", { forceTab: true }));
+			},
+			openTarget(campaign, fileName, encounter, hash) {
+				navigateTo(campaign, fileName, false, encounter);
+				if (hash) {
+					window.history.replaceState(window.history.state, "", "#" + encodeURIComponent(hash));
+					window.dispatchEvent(new HashChangeEvent("hashchange"));
+				}
+			},
 			publishSyncEvent,
 			refreshEntities,
 			requestCampaignReload,
@@ -122,6 +134,7 @@ export default function AiAssistantRuntimeHost({
 			showMessage,
 		}),
 		[
+			dispatch,
 			activeCampaign,
 			activeEncounter,
 			activeSession,

@@ -52,7 +52,7 @@ export function useAiResponseDraftController({
 	const [draftError, setDraftError] = useState("");
 	const [diffViewMode, setDiffViewMode] =
 		useState<AiResponseDiffViewMode>("preview");
-	const isDraft = selectedResponseEntry?.applyState === "draft";
+	const isDraft = selectedResponseEntry?.applyState === "draft" && selectedResponseEntry.retryPayload?.chatPlanVersion !== 1;
 
 	useEffect(() => {
 		setDraftEdits(

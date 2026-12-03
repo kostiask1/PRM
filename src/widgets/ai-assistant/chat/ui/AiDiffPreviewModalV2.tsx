@@ -94,6 +94,7 @@ export default function AiDiffPreviewModalV2({
 					: "draft";
 		return {
 			id: card.aiResponseId || card.id,
+			retryPayload: { chatPlanVersion: card.chatPlanVersion },
 			status: "completed",
 			applyState,
 			text: card.description || card.title,

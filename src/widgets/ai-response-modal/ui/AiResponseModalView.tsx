@@ -270,7 +270,7 @@ export default function AiResponseModalView(props: AiResponseModalViewProps) {
 				<div className="AiAssistantPanel__prompt_result_actions">
 					<ResponseToolbar
 						hasChanges={props.selectedResponseHasChanges}
-						isDraft={props.isDraft}
+						isDraft={props.selectedResponseEntry?.applyState === "draft"}
 						isCopied={props.isGeneratedPromptCopied}
 						isRestoring={props.isRestoringResponse}
 						onApply={props.onApply}

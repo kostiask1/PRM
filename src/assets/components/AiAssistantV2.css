@@ -812,6 +812,38 @@
 	color: var(--muted);
 }
 
+button.AiActionCardV2__statPill { cursor: pointer; }
+
+.AiActionCardV2__statList {
+	display: grid;
+	width: min(320px, 80vw);
+	max-height: min(320px, 45vh);
+	overflow-y: auto;
+}
+
+.AiActionCardV2__statList button {
+	text-align: left;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	background: transparent;
+	color: inherit;
+	border: 0;
+	border-radius: var(--radius-sm);
+	padding: 8px 10px;
+	font: inherit;
+}
+
+.AiActionCardV2__statList button:enabled:hover,
+.AiActionCardV2__statList button:focus-visible {
+	background: var(--border);
+	cursor: pointer;
+}
+
+.AiActionCardV2__statList small {
+	display: block;
+	opacity: 0.75;
+}
+
 .AiActionCardV2__stats {
 	display: flex;
 	flex-wrap: wrap;

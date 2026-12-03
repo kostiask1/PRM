@@ -27,7 +27,18 @@ export type AiActionCardStatKind =
 	| "session_location"
 	| "encounter";
 
+export interface AiActionStatItem {
+	label: string;
+	id: string;
+	campaign?: string;
+	fileName?: string;
+	owner?: string;
+	previousName?: string;
+	monsterName?: string;
+}
+
 export interface AiActionCardStat {
+	items?: AiActionStatItem[];
 	label: string;
 	value: string;
 	type?: "added" | "changed" | "info" | "neutral";
@@ -72,6 +83,7 @@ export interface AiActionCard {
 	diffResources?: AiHistoryResource[];
 	operations?: unknown[];
 	aiResponseId?: string | null;
+	chatPlanVersion?: number;
 	appliedAt?: number | null;
 	payload?: unknown;
 }

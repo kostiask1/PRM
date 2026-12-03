@@ -21,6 +21,8 @@ export interface AiAssistantRuntime {
 	globalAiBasePrompt: string;
 	imagePromptBasePrompt: string;
 	navigation: AiAssistantNavigation;
+	openCreature(name: string): void;
+	openTarget(campaign: string, fileName?: string, encounter?: string, hash?: string): void;
 	publishSyncEvent(event: Record<string, unknown>): void;
 	refreshEntities(): void;
 	requestCampaignReload(): void;

@@ -942,9 +942,9 @@ export function useAiChatState({
 					campaignSlug: campaignSlug || undefined,
 					sessionFileName: activeSessionFileName || undefined,
 				});
-			}
-
-			if (hasCustomMonsterChange) {
+			} else if (hasCustomMonsterChange) {
+				// The AI event above already refreshes the Bestiary. A second
+				// event would replace it before campaign subscribers render.
 				runtime.publishSyncEvent({ resource: "custom-bestiary" });
 			}
 		},
