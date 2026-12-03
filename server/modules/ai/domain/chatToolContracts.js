@@ -32,8 +32,21 @@ const sceneFields = {
 	encounterClientId: string,
 };
 const participant = object({
-	monsterName: string, name: string, instanceId: string, source: string,
-	npcId: string, npcClientId: string,
+	monsterName: {
+		...string,
+		description: "Exact official English or custom Bestiary monster name. Required when omitting instanceId (adding, replacing, or refreshing a creature).",
+	},
+	name: {
+		...string,
+		description: "Optional display label in the encounter (e.g. 'Skeleton 1'). Never put a display-only alias in monsterName.",
+	},
+	instanceId: {
+		...string,
+		description: "Exact existing participant instanceId to keep unchanged. Omit when adding, replacing, or refreshing a creature from the Bestiary.",
+	},
+	source: string,
+	npcId: string,
+	npcClientId: string,
 });
 
 const statBlock = defineChatStatBlock({ string, number, boolean, choice, array, object });
@@ -226,6 +239,17 @@ function resolveChatToolCall({ name, args }, bestiaryOnly = false) {
 		}
 	}
 	validate(contract.parameters, args, name);
+	if (name === "create_encounter" || name === "update_encounter") {
+		const field = name === "create_encounter" ? "data" : "patch";
+		const monsters = args?.[field]?.monsters;
+		if (Array.isArray(monsters)) {
+			monsters.forEach((entry, index) => {
+				if (entry.instanceId === undefined && !entry.monsterName?.trim()) {
+					throw new Error(`${name}.${field}.monsters[${index}].monsterName is required when instanceId is omitted. Use the exact Bestiary name in monsterName and put any display label in name.`);
+				}
+			});
+		}
+	}
 	if (args.stats) validateCreatureText(args.stats, name + ".stats");
 	if (name === "search_notes") {
 		if (!args.query.trim()) throw new Error("The note query is empty.");

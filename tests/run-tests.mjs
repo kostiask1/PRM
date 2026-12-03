@@ -48891,6 +48891,184 @@ await run("parser renders item filter display names", () => {
 	);
 });
 
+await run("parser localizes combat, save, and display tags for creatures and spells", async () => {
+	const uk = JSON.parse(await fs.readFile("src/langs/uk.json", "utf8"));
+	const ukTranslate = (phrase, variables = {}) => {
+		const template = uk[String(phrase || "")] || String(phrase || "");
+		return String(template).replace(/\{([a-zA-Z0-9_]+)\}/g, (full, key) =>
+			Object.prototype.hasOwnProperty.call(variables, key)
+				? String(variables[key])
+				: full,
+		);
+	};
+
+	const abilityCases = [
+		["str", "Strength", "Сила", "Strength saving throw", "Рятівний кидок Сили"],
+		["dex", "Dexterity", "Спритність", "Dexterity saving throw", "Рятівний кидок Спритності"],
+		["con", "Constitution", "Статура", "Constitution saving throw", "Рятівний кидок Статури"],
+		["int", "Intelligence", "Інтелект", "Intelligence saving throw", "Рятівний кидок Інтелекту"],
+		["wis", "Wisdom", "Мудрість", "Wisdom saving throw", "Рятівний кидок Мудрості"],
+		["cha", "Charisma", "Харизма", "Charisma saving throw", "Рятівний кидок Харизми"],
+		["WIS", "Wisdom", "Мудрість", "Wisdom saving throw", "Рятівний кидок Мудрості"],
+	];
+	for (const [code, enAbility, ukAbility, enSave, ukSave] of abilityCases) {
+		assert.equal(preprocessTags(`{@ability ${code}}`), enAbility);
+		assert.equal(preprocessTags(`{@ability ${code}}`, ukTranslate), ukAbility);
+		assert.equal(preprocessTags(`{@actSave ${code}}`), enSave);
+		assert.equal(preprocessTags(`{@actSave ${code}}`, ukTranslate), ukSave);
+		assert.equal(preprocessTags(`{@savingThrow ${code}}`), enSave);
+		assert.equal(preprocessTags(`{@savingThrow ${code}}`, ukTranslate), ukSave);
+	}
+
+	const atkCases = [
+		["mw", "Melee Weapon Attack:", "Рукопашна атака зброєю:"],
+		["rw", "Ranged Weapon Attack:", "Далекобійна атака зброєю:"],
+		["mw,rw", "Melee or Ranged Weapon Attack:", "Рукопашна або далекобійна атака зброєю:"],
+		["ms", "Melee Spell Attack:", "Рукопашна атака заклинанням:"],
+		["rs", "Ranged Spell Attack:", "Далекобійна атака заклинанням:"],
+		["ms,rs", "Melee or Ranged Spell Attack:", "Рукопашна або далекобійна атака заклинанням:"],
+		["m", "Melee Attack:", "Рукопашна атака:"],
+		["r", "Ranged Attack:", "Далекобійна атака:"],
+		["m,r", "Melee or Ranged Attack:", "Рукопашна або далекобійна атака:"],
+	];
+	for (const [code, enLabel, ukLabel] of atkCases) {
+		assert.equal(preprocessTags(`{@atk ${code}}`), enLabel);
+		assert.equal(preprocessTags(`{@atk ${code}}`, ukTranslate), ukLabel);
+	}
+
+	const atkrCases = [
+		["m", "Melee Attack: ", "Рукопашна атака: "],
+		["r", "Ranged Attack: ", "Далекобійна атака: "],
+		["m,r", "Melee or Ranged Attack: ", "Рукопашна або далекобійна атака: "],
+		["ms", "Melee Spell Attack: ", "Рукопашна атака заклинанням: "],
+		["rs", "Ranged Spell Attack: ", "Далекобійна атака заклинанням: "],
+		["ms,rs", "Melee or Ranged Spell Attack: ", "Рукопашна або далекобійна атака заклинанням: "],
+		["custom", "custom Attack: ", "Атака custom: "],
+	];
+	for (const [code, enLabel, ukLabel] of atkrCases) {
+		assert.equal(preprocessTags(`{@atkr ${code}}`), enLabel);
+		assert.equal(preprocessTags(`{@atkr ${code}}`, ukTranslate), ukLabel);
+	}
+
+	const tagCases = [
+		["{@dc 15}", "DC 15", "КС 15"],
+		["{@dcYourSpellSave}", "your spell save DC", "ваш КС рятівного кидка заклинання"],
+		["{@dcYourSpellSave custom DC}", "custom DC", "custom DC"],
+		["{@h}", "Hit: ", "Влучання: "],
+		["{@hitYourSpellAttack}", "your spell attack bonus", "ваш бонус атаки заклинанням"],
+		["{@hitYourSpellAttack custom bonus}", "custom bonus", "custom bonus"],
+		["{@actSaveFail}", "On a failure,", "У разі провалу,"],
+		["{@actSaveFail 5}", "On a failure by 5 or more,", "У разі провалу на 5 або більше,"],
+		["{@actSaveFailBy 5}", "On a failure by 5 or more,", "У разі провалу на 5 або більше,"],
+		["{@actSaveSuccess}", "On a success,", "У разі успіху,"],
+		["{@actSaveSuccessOrFail}", "On a success or failure,", "У разі успіху або провалу,"],
+		["{@actTrigger}", "Trigger:", "Тригер:"],
+		["{@actResponse}", "Response:", "Відповідь:"],
+		["{@actResponse d}", "Response—", "Відповідь — "],
+		["{@recharge}", "(Recharge 6)", "(Перезаряджання 6)"],
+		["{@recharge 5}", "(Recharge 5-6)", "(Перезаряджання 5-6)"],
+		["{@recharge 4-6}", "(Recharge 4-6)", "(Перезаряджання 4-6)"],
+		["{@d20 8}", "+8", "+8"],
+		["{@class Druid|WoW}", "Druid", "Druid"],
+		["{@class Druid|WoW|Archdruid}", "Archdruid", "Archdruid"],
+		["{@classFeature Wild Shape|Druid|XPHB|2|XPHB}", "Wild Shape", "Wild Shape"],
+		["{@classFeature Wild Shape|Druid|XPHB|2|XPHB|Beast Form}", "Beast Form", "Beast Form"],
+		["{@adventure appendix C|IDRotF|21}", "appendix C", "appendix C"],
+		["{@table Wild Magic Surge|PHB}", "Wild Magic Surge", "Wild Magic Surge"],
+		["{@table Wild Magic Surge|XPHB|Wild Magic Surge table}", "Wild Magic Surge table", "Wild Magic Surge table"],
+	];
+	for (const [tag, enExpected, ukExpected] of tagCases) {
+		assert.equal(preprocessTags(tag), enExpected, `EN: ${tag}`);
+		assert.equal(preprocessTags(tag, ukTranslate), ukExpected, `UK: ${tag}`);
+	}
+
+	const [rechargeToken] = extractContentTokens("{@recharge 5}");
+	assert.deepEqual(
+		getContentTokenRenderPlan(rechargeToken, { translate: ukTranslate }),
+		{
+			kind: "roll",
+			formula: "1d6",
+			displayText: "(Перезаряджання 5-6)",
+			keyPrefix: "re",
+			context: {
+				type: "recharge",
+				threshold: 5,
+				label: "(Перезаряджання 5-6)",
+			},
+		},
+	);
+
+	const [damageToken] = extractContentTokens(
+		"{@damage 1d10 + 3 + summonSpellLevel + PB}",
+	);
+	assert.deepEqual(
+		getContentTokenRenderPlan(damageToken, { translate: ukTranslate }),
+		{
+			kind: "damage",
+			formula: "1d10+3",
+			displayText: "1d10 + 3",
+			remainder: " + рівень заклинання + бонус майстерності",
+			keyPrefix: "d",
+		},
+	);
+
+	const [d20Token] = extractContentTokens("{@d20 8}");
+	assert.deepEqual(
+		getContentTokenRenderPlan(d20Token, { disablePlainRolls: true }),
+		{
+			kind: "roll",
+			formula: "1d20+8",
+			displayText: "+8",
+			keyPrefix: "h",
+		},
+	);
+
+	const [classToken, tableToken] = extractContentTokens(
+		"{@class Druid|WoW} uses {@table Wild Magic Surge|XPHB|Surge table}",
+	);
+	assert.equal(classToken.displayValue, "Druid");
+	assert.equal(tableToken.displayValue, "Surge table");
+
+	const tooltipParts = buildTooltipTextParts(
+		"{@actSave wis} {@dc 15} {@hitYourSpellAttack} {@recharge 5} {@damage 1d8 + summonSpellLevel + PB}",
+		ukTranslate,
+	);
+	assert.deepEqual(tooltipParts, [
+		{ kind: "text", value: "Рятівний кидок Мудрості КС 15 ваш бонус атаки заклинанням " },
+		{
+			kind: "roll",
+			formula: "1d6",
+			label: "(Перезаряджання 5-6)",
+			context: {
+				type: "recharge",
+				threshold: 5,
+				label: "(Перезаряджання 5-6)",
+			},
+		},
+		{ kind: "text", value: " " },
+		{ kind: "roll", formula: "1d8", label: "1d8" },
+		{ kind: "text", value: " + рівень заклинання + бонус майстерності" },
+	]);
+	assert.equal(
+		formatRulesTooltipText("{@actSave dex} {@dc 14} {@hitYourSpellAttack}", ukTranslate),
+		"Рятівний кидок Спритності КС 14 ваш бонус атаки заклинанням",
+	);
+
+	for (const phrase of [
+		"Expands to localized 'Hit: ' and 'DC 15'. The h tag is text only; use a hit tag when the attack bonus must be rollable. DC accepts digits only.",
+		"Expands to a localized Melee, Ranged, or Melee or Ranged Weapon, Spell, or generic Attack label.",
+		"Expands to a localized Melee, Ranged, combined, or Spell Attack label. Use lowercase codes.",
+		"Shows localized 'your spell attack bonus' or 'your spell save DC', or the custom label supplied after the tag name. It does not create a roll because no numeric modifier is known.",
+		"Expands to localized 'Trigger:', 'Response:', and 'Response—' reaction headings.",
+		"Expands to localized phrases for 'On a failure,', 'On a failure by 5 or more,', 'On a success,', and 'On a success or failure,'.",
+		"Expands a localized ability name or ability saving-throw phrase. Supported lowercase codes are str, dex, con, int, wis, and cha.",
+		"The note wrapper is removed but its text remains. Filter and adventure show only their first name segment.",
+		"Shows the sixth pipe segment when present, otherwise the first feature name segment.",
+	]) {
+		assert.ok(uk[phrase], `Missing uk.json translation for help text: ${phrase}`);
+	}
+});
+
 await run("monster stat block presentation policies normalize source variants", async () => {
 	assert.equal(getChangedFieldClass({ fields: ["name", "опис"] }, ["опис"]), "is_ai_changed_field");
 	assert.equal(getChangedFieldClass({ fields: ["name"] }, ["source"]), "");
@@ -74668,6 +74846,8 @@ await run("AI creature tag examples match the renderer and reject unsupported sa
 		assert.ok(preprocessTags(tag) !== tag || extractContentTokens(tag).length, tag);
 	}
 	assert.equal(preprocessTags("{@actSave wis} {@dc 13}"), "Wisdom saving throw DC 13");
+	assert.match(creatureTextInstruction, /рятівний кидок/);
+	assert.match(creatureTextInstruction, /NEVER write "saving throw"/);
 	for (const text of ["{@save wis|13}", "{{@save wis|13}}", "{@actSave con|12}", "{{@dc 13}}", "{@dc high}"]) {
 		assert.throws(() => resolveChatToolCall({
 			name: "create_monster",
@@ -74714,6 +74894,18 @@ await run("AI chat typed tools validate arguments and stage dependent commands a
 	assert.throws(() => resolveChatToolCall({
 		name: "update_encounter_creature", args: { id: "inst-1", stats: { typeTags: [] } },
 	}), /stats must include a field/);
+	assert.throws(() => resolveChatToolCall({
+		name: "create_encounter", args: { data: { name: "Ambush", monsters: [{ name: "Skeleton 1" }] } },
+	}), /monsterName is required when instanceId is omitted/);
+	assert.throws(() => resolveChatToolCall({
+		name: "update_encounter", args: { id: "enc-1", patch: { monsters: [{ name: "Skeleton 1" }] } },
+	}), /monsterName is required when instanceId is omitted/);
+	assert.equal(
+		resolveChatToolCall({
+			name: "update_encounter", args: { id: "enc-1", patch: { monsters: [{ instanceId: "inst-1" }] } },
+		}).operation.patch.monsters[0].instanceId,
+		"inst-1",
+	);
 	const call = (name, args) => ({ functionCall: { name, args } });
 	const rounds = [
 		[call("read_workspace", { section: "campaign" }), call("search_notes", { scope: "campaign", query: "варта" })],
@@ -74833,6 +75025,59 @@ await run("AI chat typed tools validate arguments and stage dependent commands a
 	});
 	assert.deepEqual(mixedSessionTurn.actions, []);
 	assert.match(mixedSessionTurn.reply, /do not mix it with an existing session/);
+
+	const retryRounds = [
+		[call("update_encounter", { id: "enc-1", patch: { monsters: [{ monsterName: "Пилковий Скелет 1" }] } })],
+		[call("update_encounter", { id: "enc-1", patch: { monsters: [{ monsterName: "Пилковий Скелет (Dust Skeleton)", name: "Пилковий Скелет 1" }] } })],
+		[{ text: "Оновив склад бою." }],
+	];
+	let seenRetryError = "";
+	const retryTurn = await runChatToolTurn({
+		...request,
+		resolveBestiaryMonster: async (monsterName) => monsterName === "Пилковий Скелет (Dust Skeleton)",
+		listCustomBestiaryNames: async () => ["Пилковий Скелет (Dust Skeleton)", "Ковбой-Мутант (Cursed Gunslinger)"],
+		gateway: {
+			async generateChatToolTurn({ contents }) {
+				if (retryRounds.length === 2) {
+					seenRetryError = contents.at(-1).parts[0].functionResponse.response.error;
+				}
+				return { role: "model", parts: retryRounds.shift() };
+			},
+		},
+	});
+	assert.match(seenRetryError, /Bestiary stat block not found for Пилковий Скелет 1/);
+	assert.match(seenRetryError, /Available custom monsters: Пилковий Скелет \(Dust Skeleton\), Ковбой-Мутант \(Cursed Gunslinger\)/);
+	assert.equal(retryTurn.actions.length, 1);
+	assert.equal(retryTurn.actions[0].operations[0].patch.monsters[0].monsterName, "Пилковий Скелет (Dust Skeleton)");
+	assert.equal(retryTurn.actions[0].operations[0].patch.monsters[0].name, "Пилковий Скелет 1");
+
+	const stagedMonsterRounds = [
+		[
+			call("create_monster", { stats: { name: "Пиловий Вовк", hp: { average: 18 } } }),
+			call("create_encounter", { clientId: "pack", data: { name: "Зграя", monsters: [{ monsterName: "Пиловий Вовк" }] } }),
+		],
+		[{ text: "Створено монстра й бій." }],
+	];
+	const stagedTurn = await runChatToolTurn({
+		...request,
+		resolveBestiaryMonster: async () => false,
+		listCustomBestiaryNames: async () => [],
+		gateway: { generateChatToolTurn: async () => ({ role: "model", parts: stagedMonsterRounds.shift() }) },
+	});
+	assert.equal(stagedTurn.actions.length, 1);
+
+	const unrecoveredRounds = [
+		[call("update_encounter", { id: "enc-1", patch: { monsters: [{ monsterName: "Неіснуючий Монстр" }] } })],
+		[{ text: "Я ніби оновив бій." }],
+	];
+	const unrecoveredTurn = await runChatToolTurn({
+		...request,
+		resolveBestiaryMonster: async () => false,
+		listCustomBestiaryNames: async () => ["Пилковий Скелет (Dust Skeleton)"],
+		gateway: { generateChatToolTurn: async () => ({ role: "model", parts: unrecoveredRounds.shift() }) },
+	});
+	assert.deepEqual(unrecoveredTurn.actions, []);
+	assert.match(unrecoveredTurn.reply, /Bestiary stat block not found for Неіснуючий Монстр/);
 });
 
 await run("AI Gemini tool streams retain call metadata and reject incomplete turns", async () => {
@@ -75790,7 +76035,7 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 			[
 				{ functionCall: { name: "create_session", args: { clientId: "s-bad", data: { name: "Хибна сесія" } } } },
 				{ functionCall: { name: "create_scene", args: { clientId: "sc-bad", sessionClientId: "s-bad", data: { name: "Сцена" } } } },
-				{ functionCall: { name: "create_encounter", args: { clientId: "enc-bad", sessionClientId: "s-bad", data: { sceneClientId: "sc-bad", name: "Бій", monsters: [{ monsterName: "Неіснуючий Монстр XYZ" }] } } } },
+				{ functionCall: { name: "create_encounter", args: { clientId: "enc-bad", sessionClientId: "s-bad", data: { sceneClientId: "sc-bad", name: "Бій", monsters: [{ monsterName: "Guard", npcId: "missing-npc-id" }] } } } },
 			],
 			[{ text: "Ось запропонований бій." }],
 		];
@@ -75806,13 +76051,50 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 		});
 		assert.equal(invalidPreviewTurn.assistantMessage.actionCards, undefined);
 		assert.match(invalidPreviewTurn.assistantMessage.content, /Зміни не були підготовлені/);
-		assert.match(invalidPreviewTurn.assistantMessage.content, /Bestiary stat block not found/);
+		assert.match(invalidPreviewTurn.assistantMessage.content, /The encounter NPC does not belong to this session/);
 		const deltaIdx = streamEvents.findIndex((ev) => ev.type === "delta");
 		const prepIdx = streamEvents.map((ev) => ev.type === "status" && ev.phase === "preparing_actions").lastIndexOf(true);
 		assert.ok(prepIdx >= 0 && deltaIdx > prepIdx);
 		assert.equal(streamEvents.filter((ev) => ev.type === "delta").length, 1);
 		assert.match(streamEvents[deltaIdx].text, /Зміни не були підготовлені/);
-		assert.match(streamEvents[deltaIdx].text, /Bestiary stat block not found/);
+		assert.match(streamEvents[deltaIdx].text, /The encounter NPC does not belong to this session/);
+
+		await storage.withCampaignPreview(slug, async () => {
+			await storage.writeCustomBestiaryMonsters([
+				{ id: "dust-skel-1", name: "Пилковий Скелет (Dust Skeleton)", source: "CUSTOM", hp: { average: 22, formula: "4d8 + 4" } },
+			]);
+		const e2eSelfCorrectRounds = [
+			[
+				{ functionCall: { name: "create_session", args: { clientId: "s-fix", data: { name: "Сесія з виправленням" } } } },
+				{ functionCall: { name: "create_scene", args: { clientId: "sc-fix", sessionClientId: "s-fix", data: { name: "Таверна" } } } },
+				{ functionCall: { name: "create_encounter", args: { clientId: "enc-fix", sessionClientId: "s-fix", data: { sceneClientId: "sc-fix", name: "Засідка", monsters: [{ monsterName: "Пилковий Скелет 1" }] } } } },
+			],
+			[
+				{ functionCall: { name: "create_session", args: { clientId: "s-fix", data: { name: "Сесія з виправленням" } } } },
+				{ functionCall: { name: "create_scene", args: { clientId: "sc-fix", sessionClientId: "s-fix", data: { name: "Таверна" } } } },
+				{ functionCall: { name: "create_encounter", args: { clientId: "enc-fix", sessionClientId: "s-fix", data: { sceneClientId: "sc-fix", name: "Засідка", monsters: [{ monsterName: "Пилковий Скелет (Dust Skeleton)", name: "Пилковий Скелет 1" }] } } } },
+			],
+			[{ text: "Засідку створено з оновленим скелетом." }],
+		];
+		let e2eRetryError = "";
+		const e2eSelfCorrectCommands = makeCommands(true, {
+			generateChatToolTurn: async ({ contents }) => {
+				if (e2eSelfCorrectRounds.length === 2) {
+					e2eRetryError = contents.at(-1).parts[2].functionResponse.response.error;
+				}
+				return { role: "model", parts: e2eSelfCorrectRounds.shift() };
+			},
+		});
+		const e2eSelfCorrectTurn = await e2eSelfCorrectCommands.sendMessage({
+			campaignSlug: slug,
+			chatId: "new",
+			payload: { content: "Створи засідку з пилковим скелетом", autoApply: false },
+		});
+		assert.match(e2eRetryError, /Bestiary stat block not found for Пилковий Скелет 1/);
+		assert.match(e2eRetryError, /Available custom monsters: Пилковий Скелет \(Dust Skeleton\)/);
+		assert.equal(e2eSelfCorrectTurn.assistantMessage.actionCards.length, 1);
+			assert.equal(e2eSelfCorrectTurn.assistantMessage.actionCards[0].status, "pending");
+		});
 	});
 });
 
@@ -77400,6 +77682,41 @@ await run(
 		assert.ok(instruction.includes('"instanceId"'));
 		assert.ok(instruction.includes("EXACT_INSTANCE_ID"));
 		assert.ok(instruction.includes("ENCOUNTER VIEW REMINDER"));
+	},
+);
+
+await run(
+	"chatPromptBuilder instructs omitting instanceId when replacing/refreshing encounter creatures and avoids bracketed Action Cards history lines",
+	async () => {
+		const toolInstruction = buildChatSystemInstruction({
+			responseLanguage: "uk",
+			workspaceViewType: "encounter",
+			useTools: true,
+		});
+		assert.match(toolInstruction, /OMIT instanceId when adding a participant, replacing a participant with another creature, or refreshing a participant's stat block from the Bestiary/);
+		assert.match(toolInstruction, /never write action-card status lines in your reply/);
+
+		const jsonInstruction = buildChatSystemInstruction({
+			responseLanguage: "uk",
+			workspaceViewType: "encounter",
+			useTools: false,
+		});
+		assert.match(jsonInstruction, /omit "instanceId" for newly added creatures AND whenever replacing a creature with another monster or refreshing its stat block from the Bestiary/);
+
+		const turnPrompt = buildChatTurnPrompt({
+			recentMessages: [
+				{
+					role: "assistant",
+					content: "Готово",
+					actionCards: [{ title: "Дія асистента", status: "applied" }],
+				},
+			],
+			contextPayload: {},
+			userMessage: "Онови",
+		});
+		assert.doesNotMatch(turnPrompt.userPrompt, /\[Action Cards:/);
+		assert.doesNotMatch(turnPrompt.userPrompt, /\[applied\]/);
+		assert.match(turnPrompt.userPrompt, /Дія асистента \(applied\)/);
 	},
 );
 

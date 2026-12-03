@@ -30,7 +30,7 @@ const ROLL_ROWS: readonly SyntaxHelpRow[] = [
 			"A standalone signed number also becomes a d20 roll with that modifier. This applies anywhere in rich text; write 'plus 9' or 'minus 2' when a signed value must stay plain.",
 	},
 	{
-		syntax: ["{@hit 9}", "{@hit +9}"],
+		syntax: ["{@hit 9}", "{@hit +9}", "{@d20 8}"],
 		description:
 			"Shows +9 and rolls 1d20+9. A literal English ' to hit' immediately after the tag is included in the clickable label.",
 	},
@@ -77,7 +77,7 @@ const COMBAT_TEXT_ROWS: readonly SyntaxHelpRow[] = [
 	{
 		syntax: ["{@h}", "{@dc 15}"],
 		description:
-			"Expands to 'Hit: ' and 'DC 15'. The h tag is text only; use a hit tag when the attack bonus must be rollable. DC accepts digits only.",
+			"Expands to localized 'Hit: ' and 'DC 15'. The h tag is text only; use a hit tag when the attack bonus must be rollable. DC accepts digits only.",
 	},
 	{
 		syntax: [
@@ -87,9 +87,12 @@ const COMBAT_TEXT_ROWS: readonly SyntaxHelpRow[] = [
 			"{@atk ms}",
 			"{@atk rs}",
 			"{@atk ms,rs}",
+			"{@atk m}",
+			"{@atk r}",
+			"{@atk m,r}",
 		],
 		description:
-			"Expands respectively to Melee, Ranged, or Melee or Ranged Weapon Attack, then the same three Spell Attack variants.",
+			"Expands to a localized Melee, Ranged, or Melee or Ranged Weapon, Spell, or generic Attack label.",
 	},
 	{
 		syntax: [
@@ -101,25 +104,36 @@ const COMBAT_TEXT_ROWS: readonly SyntaxHelpRow[] = [
 			"{@atkr ms,rs}",
 		],
 		description:
-			"Expands to the corresponding Melee, Ranged, combined, or Spell Attack label. Use lowercase codes. The shorter atk tag does not support m or m,r; use atkr for those codes.",
+			"Expands to a localized Melee, Ranged, combined, or Spell Attack label. Use lowercase codes.",
 	},
 	{
 		syntax: [
 			"{@hitYourSpellAttack}",
 			"{@hitYourSpellAttack custom label}",
+			"{@dcYourSpellSave}",
 		],
 		description:
-			"Shows 'your spell attack bonus', or the custom label supplied after the tag name. It does not create a roll because no numeric modifier is known.",
+			"Shows localized 'your spell attack bonus' or 'your spell save DC', or the custom label supplied after the tag name. It does not create a roll because no numeric modifier is known.",
+	},
+	{
+		syntax: [
+			"{@actTrigger}",
+			"{@actResponse}",
+			"{@actResponse d}",
+		],
+		description:
+			"Expands to localized 'Trigger:', 'Response:', and 'Response—' reaction headings.",
 	},
 	{
 		syntax: [
 			"{@actSaveFail}",
 			"{@actSaveFail 5}",
+			"{@actSaveFailBy 5}",
 			"{@actSaveSuccess}",
 			"{@actSaveSuccessOrFail}",
 		],
 		description:
-			"Expands to the standard English phrases 'On a failure,', 'On a failure by 5 or more,', 'On a success,', and 'On a success or failure,'.",
+			"Expands to localized phrases for 'On a failure,', 'On a failure by 5 or more,', 'On a success,', and 'On a success or failure,'.",
 	},
 	{
 		syntax: [
@@ -128,7 +142,7 @@ const COMBAT_TEXT_ROWS: readonly SyntaxHelpRow[] = [
 			"{@actSave wis}",
 		],
 		description:
-			"Expands an ability name or an ability saving-throw phrase. Supported lowercase codes are str, dex, con, int, wis, and cha.",
+			"Expands a localized ability name or ability saving-throw phrase. Supported lowercase codes are str, dex, con, int, wis, and cha.",
 	},
 	{
 		syntax: ["{@chance 25}", "{@chance 50|50 percent|ignored}"],
@@ -196,9 +210,18 @@ const DISPLAY_ROWS: readonly SyntaxHelpRow[] = [
 			"Converts to inline Markdown emphasis or bold text. Do not nest tags; parsing stops at the first closing brace.",
 	},
 	{
-		syntax: ["{@note visible text}", "{@filter Light|items|type=Light Armor}"],
+		syntax: [
+			"{@note visible text}",
+			"{@filter Light|items|type=Light Armor}",
+			"{@adventure name|source}",
+		],
 		description:
-			"The note wrapper is removed but its text remains. Filter shows only its first name segment.",
+			"The note wrapper is removed but its text remains. Filter and adventure show only their first name segment.",
+	},
+	{
+		syntax: ["{@classFeature name|class|source}"],
+		description:
+			"Shows the sixth pipe segment when present, otherwise the first feature name segment.",
 	},
 	{
 		syntax: [
@@ -216,6 +239,8 @@ const DISPLAY_ROWS: readonly SyntaxHelpRow[] = [
 			"{@charoption name|source|label}",
 			"{@background name|source|label}",
 			"{@race name|source|label}",
+			"{@class name|source|label}",
+			"{@table name|source|label}",
 		],
 		description:
 			"These are display-only tags, not links. They show the third segment when it is nonempty, otherwise the first. Content after the third pipe segment is ignored.",
@@ -228,16 +253,8 @@ const DISPLAY_ROWS: readonly SyntaxHelpRow[] = [
 ];
 
 const UNSUPPORTED_TAGS = [
-	"{@actTrigger ...}",
-	"{@actResponse ...}",
-	"{@adventure ...}",
 	"{@skillCheck ...}",
-	"{@table ...}",
-	"{@dcYourSpellSave}",
 	"{@footnote ...}",
-	"{@actSaveFailBy ...}",
-	"{@atk m}",
-	"{@atk m,r}",
 ] as const;
 
 const RICH_JSON_EXAMPLES = [

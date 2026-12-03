@@ -1,13 +1,20 @@
 import {
 	capitalizeWords,
 	formatModifier,
+	formatRechargeLabel,
 	type ContentToken,
+	type TagTranslate,
 } from "../../../entities/reference/model.js";
+import { lang } from "../../../shared/lib/index.js";
+
+const defaultTranslate: TagTranslate = (phrase, variables) =>
+	lang.t(phrase, variables);
 
 export interface RichContentRenderOptions {
 	disableNonRechargeRolls?: boolean;
 	disablePlainRolls?: boolean;
 	creatureSourceFallback?: string;
+	translate?: TagTranslate;
 }
 
 export type RulesReferenceType =
@@ -86,10 +93,13 @@ export function stripNotesReferenceText(text: unknown): string {
 	);
 }
 
-export function formatFormulaText(text: unknown): string {
+export function formatFormulaText(
+	text: unknown,
+	translate: TagTranslate = defaultTranslate,
+): string {
 	return String(text || "")
-		.replace(/\bsummonSpellLevel\b/g, "spell level")
-		.replace(/\bPB\b/g, "proficiency bonus");
+		.replace(/\bsummonSpellLevel\b/g, () => translate("spell level"))
+		.replace(/\bPB\b/g, () => translate("proficiency bonus"));
 }
 
 function getRechargeThreshold(recharge: string): number {
@@ -102,17 +112,18 @@ type TokenPlanHandler = (
 	options: RichContentRenderOptions,
 ) => ContentTokenRenderPlan | null;
 
-const rechargePlan: TokenPlanHandler = (token) => {
+const rechargePlan: TokenPlanHandler = (token, options) => {
 	if (!token.recharge) return null;
+	const label = formatRechargeLabel(token.recharge, options.translate);
 	return {
 		kind: "roll",
 		formula: "1d6",
-		displayText: token.recharge,
+		displayText: label,
 		keyPrefix: "re",
 		context: {
 			type: "recharge",
 			threshold: getRechargeThreshold(token.recharge),
-			label: token.recharge,
+			label,
 		},
 	};
 };
@@ -120,7 +131,7 @@ const rechargePlan: TokenPlanHandler = (token) => {
 const damagePlan: TokenPlanHandler = (token, options) => {
 	if (!token.damageRoll && !token.damageRemainder) return null;
 	const displayText = token.damageLabel || token.damageRoll;
-	const remainder = formatFormulaText(token.damageRemainder);
+	const remainder = formatFormulaText(token.damageRemainder, options.translate);
 	if (options.disableNonRechargeRolls) {
 		return { kind: "text", text: `${displayText}${remainder}`, keyPrefix: "d" };
 	}
@@ -164,7 +175,9 @@ const hitPlan: TokenPlanHandler = (token, options) => {
 	if (!token.hit) return null;
 	const disabled =
 		options.disableNonRechargeRolls ||
-		Boolean(options.disablePlainRolls && !token.fullMatch.startsWith("{@hit"));
+		Boolean(
+			options.disablePlainRolls && !/^\{@(?:hit|d20)\b/i.test(token.fullMatch),
+		);
 	if (disabled) {
 		return {
 			kind: "text",

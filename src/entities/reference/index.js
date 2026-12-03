@@ -31,6 +31,7 @@ export {
 export {
 	capitalizeWords,
 	formatModifier,
+	formatRechargeLabel,
 	getAbilityModifier,
 	getDamageBonus,
 	preprocessTags,

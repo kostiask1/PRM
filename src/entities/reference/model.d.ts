@@ -12,10 +12,12 @@ export {
 export {
 	capitalizeWords,
 	formatModifier,
+	formatRechargeLabel,
 	getAbilityModifier,
 	getDamageBonus,
 	preprocessTags,
 	type DamageAction,
+	type TagTranslate,
 } from "./model/parserTags.ts";
 export {
 	getCampaignIgnoreSourcesList,

@@ -604,6 +604,14 @@ function createAiChatCommands({
 		let rawAiText = "";
 		let parsed;
 		if (useTools) {
+			let cachedBestiaryIndexPromise = null;
+			const loadBestiaryIndex = async () => {
+				if (typeof storage.getBestiaryIndex !== "function") return null;
+				if (!cachedBestiaryIndexPromise) {
+					cachedBestiaryIndexPromise = storage.getBestiaryIndex();
+				}
+				return cachedBestiaryIndexPromise;
+			};
 			parsed = await runChatToolTurn({
 				gateway: geminiGateway, modelName: selectedModel, systemInstruction,
 				userPrompt, attachmentParts, workspace: contextPayload, bestiaryOnly: campaignSlug === "bestiary",
@@ -617,6 +625,32 @@ function createAiChatCommands({
 						data.scenes = (data.scenes || []).filter((scene) => ids.has(String(scene.id)));
 					}
 					return { fileName, name: session.name, data };
+				},
+				async resolveBestiaryMonster(monsterName, source = "") {
+					const index = await loadBestiaryIndex();
+					if (!index) return true;
+					const normalizedName = String(monsterName || "").trim().toLowerCase();
+					if (!normalizedName) return false;
+					const normalizedSource = String(source || "").trim().toUpperCase();
+					if (normalizedSource) {
+						return index.has(`${normalizedName}|${normalizedSource}`);
+					}
+					const prefix = `${normalizedName}|`;
+					for (const key of index.keys()) {
+						if (key.startsWith(prefix)) return true;
+					}
+					return false;
+				},
+				async listCustomBestiaryNames() {
+					const index = await loadBestiaryIndex();
+					if (!index) return [];
+					const names = [];
+					for (const [key, monster] of index.entries()) {
+						if (key.endsWith("|CUSTOM") && monster?.name) {
+							names.push(monster.name);
+						}
+					}
+					return names;
 				},
 			});
 		} else if (

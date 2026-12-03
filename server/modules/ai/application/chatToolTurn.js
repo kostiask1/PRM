@@ -88,14 +88,64 @@ function validateReferences(operation, created) {
 	}
 }
 
+async function validateBatchBestiaryMonsters(
+	resolved,
+	createdMonsters,
+	resolveBestiaryMonster,
+	listCustomBestiaryNames,
+) {
+	const batchMonsters = new Map(createdMonsters);
+	for (const { operation } of resolved) {
+		if (operation?.entity === "monster" && operation.op === "create") {
+			const name = String(operation.data?.name || "").trim();
+			if (name) batchMonsters.set(name.toLowerCase(), name);
+			continue;
+		}
+		if (operation?.entity === "monster" && operation.op === "update") {
+			const name = String(operation.patch?.name || "").trim();
+			if (name) batchMonsters.set(name.toLowerCase(), name);
+			continue;
+		}
+		if (operation?.entity === "encounter" && (operation.op === "create" || operation.op === "update")) {
+			for (const p of (operation.data || operation.patch)?.monsters || []) {
+				if (p.instanceId !== undefined) continue;
+				const lookupName = String(p.monsterName || p.name || "").trim();
+				const source = typeof p.source === "string" ? p.source.trim().toUpperCase() : "";
+				if (!lookupName) continue;
+				if ((!source || source === "CUSTOM") && batchMonsters.has(lookupName.toLowerCase())) continue;
+				if (typeof resolveBestiaryMonster !== "function") continue;
+				const found = await resolveBestiaryMonster(lookupName, source);
+				if (!found) {
+					const diskCustomNames = typeof listCustomBestiaryNames === "function"
+						? await listCustomBestiaryNames()
+						: [];
+					const customNames = Array.from(
+						new Set([
+							...batchMonsters.values(),
+							...(Array.isArray(diskCustomNames) ? diskCustomNames : []),
+						].map((value) => String(value || "").trim()).filter(Boolean)),
+					).slice(0, 25);
+					const hint = customNames.length
+						? ` Available custom monsters: ${customNames.join(", ")}.`
+						: "";
+					throw new Error(`Bestiary stat block not found for ${lookupName}. Set monsterName to an exact official English Bestiary name or exact custom monster name, and put any numbered/localized label in name.${hint}`);
+				}
+			}
+		}
+	}
+	return batchMonsters;
+}
+
 async function runChatToolTurn({
 	gateway, modelName, systemInstruction, userPrompt, attachmentParts, workspace,
 	bestiaryOnly, signal, onStreamEvent, language, readSelectedSession,
+	resolveBestiaryMonster, listCustomBestiaryNames,
 }) {
 	const declarations = getChatToolDeclarations(bestiaryOnly);
 	const contents = [{ role: "user", parts: [{ text: userPrompt }, ...attachmentParts] }];
 	const operations = [];
 	const created = new Map();
+	const createdMonsters = new Map();
 	let correction;
 	let retries = 0;
 	let targetSessionFileName = "";
@@ -111,6 +161,7 @@ async function runChatToolTurn({
 		const calls = parts.flatMap((part) => part.functionCall ? [part.functionCall] : []);
 		if (correction && (calls.length !== correction.names.length ||
 			calls.some((call, i) => call.name !== correction.names[i]))) {
+			onStreamEvent?.({ type: "delta", text: correction.message, replyComplete: true });
 			return { chatTitle: "", reply: correction.message, actions: [] };
 		}
 		if (calls.length === 0) {
@@ -125,8 +176,15 @@ async function runChatToolTurn({
 		try {
 			if (round === MAX_TOOL_ROUNDS) throw new Error("Too many tool rounds.");
 			let resolved;
+			let batchMonsters;
 			try {
 				resolved = calls.map((call) => resolveChatToolCall(call, bestiaryOnly));
+				batchMonsters = await validateBatchBestiaryMonsters(
+					resolved,
+					createdMonsters,
+					resolveBestiaryMonster,
+					listCustomBestiaryNames,
+				);
 			} catch (error) {
 				if (++retries > 2 || round >= MAX_TOOL_ROUNDS - 1) throw error;
 				correction = {
@@ -175,6 +233,10 @@ async function runChatToolTurn({
 				operations.push(operation);
 				responses.push({ status: "proposed" });
 			}
+			createdMonsters.clear();
+			for (const [key, value] of batchMonsters) {
+				createdMonsters.set(key, value);
+			}
 			contents.push(content, {
 				role: "user",
 				parts: responses.map((response, index) => ({ functionResponse: { name: calls[index].name, response } })),
@@ -182,7 +244,9 @@ async function runChatToolTurn({
 			if (operations.length) onStreamEvent?.({ type: "status", phase: "preparing_actions" });
 		} catch (error) {
 			const message = isUk ? "Команди відхилено через некоректні аргументи або зв’язки." : "Tool calls were rejected because of invalid arguments or references.";
-			return { chatTitle: "", reply: `${message} ${error.message}`, actions: [] };
+			const reply = `${message} ${error.message}`;
+			onStreamEvent?.({ type: "delta", text: reply, replyComplete: true });
+			return { chatTitle: "", reply, actions: [] };
 		}
 	}
 }

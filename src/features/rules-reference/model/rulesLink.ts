@@ -7,10 +7,19 @@ import {
 	capitalizeWords,
 	extractContentTokens,
 	formatModifier,
+	formatRechargeLabel,
 	preprocessTags,
 	type ReferenceRecord,
+	type TagTranslate,
 } from "../../../entities/reference/index.js";
 import type { SpellRecord } from "../../../entities/spell/index.js";
+import { lang } from "../../../shared/lib/index.js";
+
+const defaultTranslate: TagTranslate = (phrase, variables) =>
+	lang.t(phrase, variables);
+
+const TOOLTIP_PROTECTED_TAG_REGEX =
+	/\{@(?:hit|d20|damage|scaledamage|scaledice|dice|recharge)(?:\s+[^}]*)?}/gi;
 
 export type RulesReferenceType =
 	| "spell"
@@ -225,31 +234,42 @@ export function getCreatureAc(creature: BestiaryMonster): string | number {
 	return scalarPreviewValue(creature.armor_class);
 }
 
-export function formatFormulaText(text: unknown): string {
+export function formatFormulaText(
+	text: unknown,
+	translate: TagTranslate = defaultTranslate,
+): string {
 	return String(text || "")
-		.replace(/\bsummonSpellLevel\b/g, "spell level")
-		.replace(/\bPB\b/g, "proficiency bonus");
+		.replace(/\bsummonSpellLevel\b/g, () => translate("spell level"))
+		.replace(/\bPB\b/g, () => translate("proficiency bonus"));
 }
 
-export function formatRulesTooltipText(value: unknown): string {
+function preprocessTooltipText(
+	value: unknown,
+	translate?: TagTranslate,
+): string {
 	const diceTags: string[] = [];
 	const protectedText = String(value || "").replace(
-		/\{@(?:hit|damage|scaledamage|scaledice|dice|recharge)\s*[^}]*}/gi,
+		TOOLTIP_PROTECTED_TAG_REGEX,
 		(match) => {
 			const token = `__TOOLTIP_DICE_TAG_${diceTags.length}__`;
 			diceTags.push(match);
 			return token;
 		},
 	);
-	return String(preprocessTags(protectedText))
-		.replace(
-			/\{@(?:spell|creature|condition|status|disease|variantrule|skill|sense|quickref)\s+([^}]+)}/gi,
-			(_match, raw: string) => capitalizeWords(getTaggedDisplayValue(raw)),
-		)
-		.replace(
-			/__TOOLTIP_DICE_TAG_(\d+)__/g,
-			(_match, index: string) => diceTags[Number(index)] || "",
-		);
+	return String(preprocessTags(protectedText, translate)).replace(
+		/__TOOLTIP_DICE_TAG_(\d+)__/g,
+		(_match, index: string) => diceTags[Number(index)] || "",
+	);
+}
+
+export function formatRulesTooltipText(
+	value: unknown,
+	translate?: TagTranslate,
+): string {
+	return preprocessTooltipText(value, translate).replace(
+		/\{@(?:spell|creature|condition|status|disease|variantrule|skill|sense|quickref)\s+([^}]+)}/gi,
+		(_match, raw: string) => capitalizeWords(getTaggedDisplayValue(raw)),
+	);
 }
 
 function compactFormula(formula: unknown): string {
@@ -261,23 +281,27 @@ function textPart(value: unknown): TooltipTextPart {
 }
 
 type TooltipToken = ReturnType<typeof extractContentTokens>[number];
-type TooltipTokenHandler = (token: TooltipToken) => TooltipTextPart[] | null;
+type TooltipTokenHandler = (
+	token: TooltipToken,
+	translate?: TagTranslate,
+) => TooltipTextPart[] | null;
 
-const rechargeTokenHandler: TooltipTokenHandler = (token) =>
-	token.recharge
-		? [{
-			kind: "roll",
-			formula: "1d6",
-			label: token.recharge,
-			context: {
-				type: "recharge",
-				threshold: getRechargeThreshold(token.recharge),
-				label: token.recharge,
-			},
-		}]
-		: null;
+const rechargeTokenHandler: TooltipTokenHandler = (token, translate) => {
+	if (!token.recharge) return null;
+	const label = formatRechargeLabel(token.recharge, translate);
+	return [{
+		kind: "roll",
+		formula: "1d6",
+		label,
+		context: {
+			type: "recharge",
+			threshold: getRechargeThreshold(token.recharge),
+			label,
+		},
+	}];
+};
 
-const damageTokenHandler: TooltipTokenHandler = (token) => {
+const damageTokenHandler: TooltipTokenHandler = (token, translate) => {
 	if (!token.damageRoll && !token.damageRemainder) return null;
 	const parts: TooltipTextPart[] = [];
 	if (token.damageRoll) {
@@ -288,7 +312,7 @@ const damageTokenHandler: TooltipTokenHandler = (token) => {
 		});
 	}
 	if (token.damageRemainder) {
-		parts.push(textPart(formatFormulaText(token.damageRemainder)));
+		parts.push(textPart(formatFormulaText(token.damageRemainder, translate)));
 	}
 	return parts;
 };
@@ -411,16 +435,22 @@ const TOOLTIP_TOKEN_HANDLERS: TooltipTokenHandler[] = [
 	displayTokenHandler,
 ];
 
-function getTooltipTokenParts(token: TooltipToken): TooltipTextPart[] {
+function getTooltipTokenParts(
+	token: TooltipToken,
+	translate?: TagTranslate,
+): TooltipTextPart[] {
 	for (const handler of TOOLTIP_TOKEN_HANDLERS) {
-		const parts = handler(token);
+		const parts = handler(token, translate);
 		if (parts) return parts;
 	}
 	return [textPart(token.displayValue || token.fullMatch)];
 }
 
-export function buildTooltipTextParts(value: unknown): TooltipTextPart[] {
-	const text = preprocessTags(String(value || ""));
+export function buildTooltipTextParts(
+	value: unknown,
+	translate?: TagTranslate,
+): TooltipTextPart[] {
+	const text = preprocessTooltipText(value, translate);
 	const tokens = extractContentTokens(text);
 	const parts: TooltipTextPart[] = [];
 	let lastIndex = 0;
@@ -428,7 +458,7 @@ export function buildTooltipTextParts(value: unknown): TooltipTextPart[] {
 		if (token.index > lastIndex) {
 			parts.push(textPart(text.slice(lastIndex, token.index)));
 		}
-		parts.push(...getTooltipTokenParts(token));
+		parts.push(...getTooltipTokenParts(token, translate));
 		lastIndex = token.index + token.fullMatch.length;
 	}
 	if (lastIndex < text.length) parts.push(textPart(text.slice(lastIndex)));

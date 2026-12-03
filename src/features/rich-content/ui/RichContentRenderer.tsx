@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 import {
 	extractContentTokens,
 	preprocessTags,
+	type TagTranslate,
 } from "../../../entities/reference/index.js";
 import { highlightText } from "../../../shared/ui/index.js";
 import {
@@ -204,12 +205,13 @@ function pushSafeMarkdownText(
 	text: unknown,
 	key: string,
 	highlightQuery = "",
+	translate?: TagTranslate,
 ): void {
 	if (!text) return;
-	const processedText = preprocessTags(String(text));
+	const processedText = preprocessTags(String(text), translate);
 	const query = String(highlightQuery || "").trim();
 	if (query) {
-		pushHighlightedMarkdown(elements, processedText, key, query);
+		pushHighlightedMarkdown(elements, processedText, key, query, translate);
 		return;
 	}
 	const markdownText = /^[*_]+$/.test(processedText)
@@ -233,6 +235,7 @@ function pushHighlightedMarkdown(
 	text: string,
 	key: string,
 	query: string,
+	translate?: TagTranslate,
 ): void {
 	const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 	const parts = text.split(new RegExp(`(${escapedQuery})`, "gi"));
@@ -247,7 +250,7 @@ function pushHighlightedMarkdown(
 			);
 			return;
 		}
-		pushSafeMarkdownText(elements, part, `${key}-text-${index}`);
+		pushSafeMarkdownText(elements, part, `${key}-text-${index}`, "", translate);
 	});
 }
 
@@ -261,11 +264,18 @@ function pushTokenPlan(
 	plan: ContentTokenRenderPlan,
 	index: number,
 	highlightQuery: string,
+	translate?: TagTranslate,
 ): void {
 	const { RollDice, RulesLink } = runtime;
 	const key = `${plan.keyPrefix}-${index}`;
 	if (plan.kind === "text") {
-		pushSafeMarkdownText(elements, plan.text, `${key}-plain`, highlightQuery);
+		pushSafeMarkdownText(
+			elements,
+			plan.text,
+			`${key}-plain`,
+			highlightQuery,
+			translate,
+		);
 		return;
 	}
 	if (plan.kind === "reference") {
@@ -293,6 +303,7 @@ function pushTokenPlan(
 			plan.remainder,
 			`${key}-remainder`,
 			highlightQuery,
+			translate,
 		);
 		return;
 	}
@@ -320,6 +331,7 @@ function parseRollsAndSpells(
 			cleanText.slice(lastIndex, token.index),
 			`t-${index}-before`,
 			highlightQuery,
+			options.translate,
 		);
 		pushTokenPlan(
 			runtime,
@@ -327,6 +339,7 @@ function parseRollsAndSpells(
 			getContentTokenRenderPlan(token, options),
 			index,
 			highlightQuery,
+			options.translate,
 		);
 		lastIndex = token.index + token.fullMatch.length;
 	});
@@ -335,6 +348,7 @@ function parseRollsAndSpells(
 		cleanText.slice(lastIndex),
 		`t-${tokens.length}-tail`,
 		highlightQuery,
+		options.translate,
 	);
 	return elements;
 }

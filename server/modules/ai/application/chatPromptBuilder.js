@@ -490,9 +490,9 @@ function buildChatSystemInstruction({
 		useTools ? [
 			"Use the declared tools for workspace reads and changes. A change tool stages one command. Group all dependent commands in the same turn, in dependency order. Use a unique clientId for a new record and targetClientId for a later command that targets it.",
 			"For multiple new sessions give each a unique clientId, and specify sessionClientId on every session-specific creation, session note, update_session or scope move. Create custom monsters before using their exact name and source CUSTOM in fights. For a new session, create it with a clientId and use that as sessionClientId on its scenes, NPCs and encounters. For a linked fight, create the scene first with a clientId, then create the encounter with its own clientId and set data.sceneClientId to the scene reference. For an existing scene use data.sceneId. For an NPC combatant provide npcClientId or npcId, monsterName for the exact Bestiary stat block, and source if applicable.",
-			"Use exact IDs as strings. For NPCs and locations, set campaign or session scope explicitly. Existing encounter creatures use their instance IDs. Retained participants keep their instance IDs.",
+			"Use exact IDs as strings. For NPCs and locations, set campaign or session scope explicitly. Existing encounter creatures use their instance IDs in update_encounter_creature. In update_encounter, keep instanceId ONLY for unchanged participants you want to retain as-is; OMIT instanceId when adding a participant, replacing a participant with another creature, or refreshing a participant's stat block from the Bestiary (keeping instanceId preserves the old embedded stat block unchanged).",
 			"To target an existing session from campaign view, select it with select_plan_session before proposing the changes.",
-			"Use [Name]{display label} where the displayed form differs from the canonical entity name. Once tools are finished, respond in Markdown. Describe proposed changes as proposals. The application creates the cards and reports their actual status.",
+			"Use [Name]{display label} where the displayed form differs from the canonical entity name. Once tools are finished, respond in Markdown. Describe proposed changes as proposals. The application creates and renders the action cards and their status — never write action-card status lines in your reply.",
 		].join("\n") : [
 		`OUTPUT FORMAT — Return ONE raw JSON object only (no Markdown fences around the outer JSON). Always output JSON keys in this exact order: ${needsTitle ? '"chatTitle", then ' : ""}"reply", then "actions":
 {
@@ -539,7 +539,7 @@ RULES FOR OPERATIONS:
       - Creature edits are encounter-local: NEVER use entity "monster" to edit an encounter creature, NEVER modify player-character participants (participantType === "character"), NEVER put stat-block fields (trait, action, ac, hp, senses, etc.) inside entity "encounter" patch.monsters, and NEVER return unchanged fields in "patch". For array fields (trait, action, bonus, reaction, legendary, etc.), return the complete updated array.
    b) Changing encounter title or creature composition (adding/removing creatures, swapping a creature for another monster, renaming the encounter):
       - Use { "op": "update", "entity": "encounter", "scope": "session", "id": "EXACT_ENCOUNTER_ID", "patch": { "name": "...", "monsters": [...] } }.
-      - For every existing creature that stays in the encounter, preserve its exact "instanceId" ({ "instanceId": "inst-...", "monsterName": "Original Bestiary Name", "name": "Current display name" }) so its ID, HP, and local stat-block edits are preserved; omit "instanceId" ONLY for newly added creatures.
+      - For every existing creature that stays unchanged in the encounter, preserve its exact "instanceId" ({ "instanceId": "inst-...", "monsterName": "Original Bestiary Name", "name": "Current display name" }) so its ID, HP, and local stat-block edits are preserved; omit "instanceId" for newly added creatures AND whenever replacing a creature with another monster or refreshing its stat block from the Bestiary.
    c) Combined requests (e.g., add a new enemy AND buff/translate an existing creature):
       - Put the entity "encounter" update first (preserving existing "instanceId" values), followed by entity "encounter-creature" updates in the same action's "operations" array.
 6. Omit "scope" for "session", "monster" (custom bestiary), and "encounter-creature" operations.
@@ -559,7 +559,7 @@ RULES FOR OPERATIONS:
 }
 
 function summarizeActionCardForPrompt(card) {
-	return `${card.title} [${card.status}]${card.targetEntity ? ` -> ${card.targetEntity}` : ""}`;
+	return `${card.title} (${card.status})${card.targetEntity ? ` -> ${card.targetEntity}` : ""}`;
 }
 
 function formatRecentMessage(msg) {
@@ -567,7 +567,7 @@ function formatRecentMessage(msg) {
 	const lines = [`${roleLabel}: ${String(msg.content || "").trim()}`];
 	if (Array.isArray(msg.actionCards) && msg.actionCards.length > 0) {
 		const cards = msg.actionCards.map(summarizeActionCardForPrompt).join("; ");
-		lines.push(`  [Action Cards: ${cards}]`);
+		lines.push(`  (System note — UI action cards: ${cards})`);
 	}
 	return lines.join("\n");
 }

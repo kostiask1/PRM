@@ -1,3 +1,13 @@
+import { lang } from "../../../shared/lib/index.js";
+
+export type TagTranslate = (
+	phrase: string,
+	variables?: Record<string, unknown>,
+) => string;
+
+const defaultTranslate: TagTranslate = (phrase, variables) =>
+	lang.t(phrase, variables);
+
 const ABILITY_MAP: Record<string, string> = {
 	str: "Strength",
 	dex: "Dexterity",
@@ -7,14 +17,45 @@ const ABILITY_MAP: Record<string, string> = {
 	cha: "Charisma",
 };
 
-const ATTACK_TYPE_MAP: Record<string, string> = {
-	m: "Melee",
-	r: "Ranged",
-	"m,r": "Melee or Ranged",
-	ms: "Melee Spell",
-	rs: "Ranged Spell",
-	"ms,rs": "Melee or Ranged Spell",
+const SAVING_THROW_MAP: Record<string, string> = {
+	str: "Strength saving throw",
+	dex: "Dexterity saving throw",
+	con: "Constitution saving throw",
+	int: "Intelligence saving throw",
+	wis: "Wisdom saving throw",
+	cha: "Charisma saving throw",
 };
+
+const ATK_LABEL_MAP: Record<string, string> = {
+	mw: "Melee Weapon Attack:",
+	rw: "Ranged Weapon Attack:",
+	"mw,rw": "Melee or Ranged Weapon Attack:",
+	ms: "Melee Spell Attack:",
+	rs: "Ranged Spell Attack:",
+	"ms,rs": "Melee or Ranged Spell Attack:",
+	m: "Melee Attack:",
+	r: "Ranged Attack:",
+	"m,r": "Melee or Ranged Attack:",
+};
+
+const ATKR_LABEL_MAP: Record<string, string> = {
+	m: "Melee Attack:",
+	r: "Ranged Attack:",
+	"m,r": "Melee or Ranged Attack:",
+	ms: "Melee Spell Attack:",
+	rs: "Ranged Spell Attack:",
+	"ms,rs": "Melee or Ranged Spell Attack:",
+};
+
+export function formatRechargeLabel(
+	value: string,
+	translate: TagTranslate = defaultTranslate,
+): string {
+	const match = value.match(/Recharge\s+(\d+(?:-\d+)?)/i);
+	return match
+		? translate("(Recharge {range})", { range: match[1] })
+		: value;
+}
 
 export interface DamageAction extends Record<string, unknown> {
 	damage_bonus?: unknown;
@@ -47,18 +88,28 @@ export const getDamageBonus = (action: DamageAction | null | undefined): string 
 	return bonus > 0 ? `+${bonus}` : `${bonus}`;
 };
 
-export function preprocessTags<T>(text: T): T | string {
+export function preprocessTags<T>(
+	text: T,
+	translate: TagTranslate = defaultTranslate,
+): T | string {
 	if (typeof text !== "string") return text;
 	return text
-		.replace(/{@h}/gi, "Hit: ")
-		.replace(/{@dc\s+(\d+)}/gi, "DC $1")
-		.replace(/{@atk\s+mw}/gi, "Melee Weapon Attack:")
-		.replace(/{@atk\s+rw}/gi, "Ranged Weapon Attack:")
-		.replace(/{@atk\s+mw\s*,\s*rw}/gi, "Melee or Ranged Weapon Attack:")
-		.replace(/{@atk\s+ms}/gi, "Melee Spell Attack:")
-		.replace(/{@atk\s+rs}/gi, "Ranged Spell Attack:")
-		.replace(/{@atk\s+ms\s*,\s*rs}/gi, "Melee or Ranged Spell Attack:")
-		.replace(/{@hit\s+([+-]?\d+)}/gi, (_match, value: string) =>
+		.replace(/{@h}/gi, () => `${translate("Hit:")} `)
+		.replace(/{@dc\s+(\d+)}/gi, (_match, dc: string) =>
+			translate("DC {dc}", { dc }),
+		)
+		.replace(
+			/{@dcYourSpellSave(?:\s+([^}]+))?}/gi,
+			(_match, label: string) => label || translate("your spell save DC"),
+		)
+		.replace(
+			/{@atk\s+(mw\s*,\s*rw|ms\s*,\s*rs|m\s*,\s*r|mw|rw|ms|rs|m|r)}/gi,
+			(_match, rawType: string) => {
+				const key = rawType.toLowerCase().replace(/\s+/g, "");
+				return translate(ATK_LABEL_MAP[key]);
+			},
+		)
+		.replace(/{@(?:hit|d20)\s+([+-]?\d+)}/gi, (_match, value: string) =>
 			value.startsWith("+") || value.startsWith("-") ? value : `+${value}`,
 		)
 		.replace(
@@ -78,35 +129,57 @@ export function preprocessTags<T>(text: T): T | string {
 		)
 		.replace(
 			/{@hitYourSpellAttack(?:\s+([^}]+))?}/gi,
-			(_match, label: string) => label || "your spell attack bonus",
+			(_match, label: string) => label || translate("your spell attack bonus"),
 		)
-		.replace(/{@actSaveFail}/gi, "On a failure,")
-		.replace(/{@actSaveFail\s+(\d+)}/gi, "On a failure by $1 or more,")
-		.replace(/{@actSaveSuccess}/gi, "On a success,")
-		.replace(/{@actSaveSuccessOrFail}/gi, "On a success or failure,")
+		.replace(/{@actTrigger}/gi, () => translate("Trigger:"))
+		.replace(/{@actResponse\s+d}/gi, () => translate("Response—"))
+		.replace(/{@actResponse}/gi, () => translate("Response:"))
+		.replace(/{@actSaveFail}/gi, () => translate("On a failure,"))
+		.replace(/{@actSaveFail(?:By)?\s+(\d+)}/gi, (_match, margin: string) =>
+			translate("On a failure by {margin} or more,", { margin }),
+		)
+		.replace(/{@actSaveSuccess}/gi, () => translate("On a success,"))
+		.replace(/{@actSaveSuccessOrFail}/gi, () =>
+			translate("On a success or failure,"),
+		)
 		.replace(
 			/{@dice\s+([^|}]+)(?:\|([^|}]*))?[^}]*}/gi,
 			(_match, formula: string, label: string) => label || formula,
 		)
-		.replace(/{@ability\s+([a-z]{3})}/gi, (_match, ability: string) =>
-			ABILITY_MAP[ability] || ability,
-		)
+		.replace(/{@ability\s+([a-z]{3})}/gi, (_match, ability: string) => {
+			const label = ABILITY_MAP[ability.toLowerCase()];
+			return label ? translate(label) : ability;
+		})
 		.replace(
 			/{@savingThrow\s+([a-z]{3})}/gi,
-			(_match, ability: string) =>
-				`${ABILITY_MAP[ability] || ability} saving throw`,
+			(_match, ability: string) => {
+				const key = SAVING_THROW_MAP[ability.toLowerCase()];
+				return key
+					? translate(key)
+					: translate("{ability} saving throw", { ability });
+			},
 		)
-		.replace(/{@actSave\s+([a-z]{3})}/gi, (_match, ability: string) =>
-			`${ABILITY_MAP[ability] || ability} saving throw`,
-		)
+		.replace(/{@actSave\s+([a-z]{3})}/gi, (_match, ability: string) => {
+			const key = SAVING_THROW_MAP[ability.toLowerCase()];
+			return key
+				? translate(key)
+				: translate("{ability} saving throw", { ability });
+		})
 		.replace(/{@recharge(?:\s+(\d+(?:-\d+)?))?}/gi, (_match, raw: string) => {
 			const value = raw || "6";
-			if (value.includes("-")) return `(Recharge ${value})`;
-			return value === "6" ? "(Recharge 6)" : `(Recharge ${value}-6)`;
+			const range = value.includes("-")
+				? value
+				: value === "6"
+					? "6"
+					: `${value}-6`;
+			return translate("(Recharge {range})", { range });
 		})
-		.replace(/{@atkr\s+([a-z,]+)}/gi, (_match, type: string) =>
-			`${ATTACK_TYPE_MAP[type] || type} Attack: `,
-		)
+		.replace(/{@atkr\s+([a-z,]+)}/gi, (_match, type: string) => {
+			const label = ATKR_LABEL_MAP[type.toLowerCase()];
+			return label
+				? `${translate(label)} `
+				: `${translate("{type} Attack:", { type })} `;
+		})
 		.replace(
 			/{@chance\s+([^|}]+)(?:\|([^|}]*))?(?:\|([^|}]*))?(?:\|([^|}]*))?(?:\|([^|}]*))?}/gi,
 			(_match, chance: string, label: string) => label || `${chance}%`,
@@ -121,7 +194,15 @@ export function preprocessTags<T>(text: T): T | string {
 		})
 		.replace(/{@filter\s+([^|}]+)(?:\|[^}]*)?}/gi, (_match, name: string) => name)
 		.replace(
-			/{@(creature|action|link|item|book|area|hazard|trap|deck|optfeature|reward|feat|charoption|background|race)\s+([^|}]+)(?:\|([^|}]*))?(?:\|([^|}]*))?[^}]*}/gi,
+			/{@adventure\s+([^|}]+)(?:\|[^}]*)?}/gi,
+			(_match, name: string) => name,
+		)
+		.replace(/{@classFeature\s+([^}]+)}/gi, (_match, content: string) => {
+			const parts = content.split("|");
+			return (parts[5] || parts[0]).trim();
+		})
+		.replace(
+			/{@(creature|action|link|item|book|area|hazard|trap|deck|optfeature|reward|feat|charoption|background|race|class|table)\s+([^|}]+)(?:\|([^|}]*))?(?:\|([^|}]*))?[^}]*}/gi,
 			(_match, _tag: string, name: string, _source: string, label: string) =>
 				label || name,
 		)
