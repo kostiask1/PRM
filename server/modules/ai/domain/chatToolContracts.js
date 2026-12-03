@@ -1,5 +1,7 @@
 const { defineChatStatBlock, projectChatStatBlock } = require("./chatStatBlockContract");
 
+const { validateCreatureText } = require("./creatureTextTags");
+
 const string = { type: "STRING" };
 const number = { type: "NUMBER" };
 const boolean = { type: "BOOLEAN" };
@@ -153,7 +155,7 @@ for (const entity of ["npc", "location"]) {
 		});
 }
 
-mutation("create", "monster", "Create a custom monster with a structured D&D stat block. Use 5eTools tags in action text.",
+mutation("create", "monster", "Create a custom monster with a structured D&D stat block. Follow the creature text tag rules.",
 	object({ stats: object(statBlock, ["name"]) }, ["stats"]),
 	({ stats }) => {
 		const data = projectChatStatBlock(stats);
@@ -224,6 +226,7 @@ function resolveChatToolCall({ name, args }, bestiaryOnly = false) {
 		}
 	}
 	validate(contract.parameters, args, name);
+	if (args.stats) validateCreatureText(args.stats, name + ".stats");
 	if (name === "search_notes") {
 		if (!args.query.trim()) throw new Error("The note query is empty.");
 		return { searchNotes: args };

@@ -1,3 +1,5 @@
+const { creatureTextInstruction } = require("../domain/creatureTextTags");
+
 const systemInstructions = {
 	campaign: `You are an experienced Dungeon Master for Dungeons & Dragons.
 Your goal is to help with campaign planning.
@@ -108,14 +110,7 @@ If a monster casts spells, use the official-style top-level "spellcasting" array
 - "ability": one of "str", "dex", "con", "int", "wis", "cha".
 - "displayAs": "action", "bonus", or "reaction" when relevant.
 Spell list items must be spell tags such as "{@spell Gust of Wind|XPHB}" or "{@spell fire bolt}".
-Use 5eTools inline tags in entries so the app can parse rolls and rules links:
-- Attack entries must use tags like "{@atk mw} {@hit 8} to hit, reach 5 ft., one target. {@h}12 ({@damage 2d6 + 5}) slashing damage."
-- Use "{@hit N}" for attack bonuses. Do not write attack bonuses as plain "+N" and do not use separate "attack_bonus" fields.
-- Use "{@damage FORMULA}" for damage dice. Do not use separate "damage_dice" or "damage_bonus" fields.
-- Use "{@dc N}" and "{@actSave str|dex|con|int|wis|cha}" for saving throws when appropriate, for example "{@actSave dex} {@dc 11}".
-- Use spell links as "{@spell Spell Name|SOURCE}", e.g. "{@spell Gust of Wind|XPHB}". If the source is unknown, use "{@spell Spell Name}".
-- Use other supported tags where useful: "{@dice FORMULA}", "{@condition Name}", "{@recharge 5}", "{@h}", "{@actSaveFail}", "{@actSaveSuccess}", "{@actSaveSuccessOrFail}".
-- Lookup values inside 5eTools tags must stay in English and use canonical rule names, e.g. "{@condition stunned}", "{@condition poisoned}", "{@sense darkvision}", "{@skill Perception}", "{@spell Gust of Wind|XPHB}". Do not translate tag lookup values.
+${creatureTextInstruction}
 Keep calculated average damage before tagged damage when matching official style, e.g. "14 ({@damage 2d8 + 5})".`,
 };
 
@@ -519,6 +514,9 @@ function buildSystemInstruction(options) {
 	const systemInstructionParts = [
 		systemInstructions[options.useKey] || systemInstructions.prompt,
 	];
+	if (options.useKey !== "custom-monster" && (options.customMonsterGenerationEnabled || options.encounterCreatureEditingEnabled)) {
+		systemInstructionParts.push(creatureTextInstruction);
+	}
 	for (const appendPolicy of SYSTEM_INSTRUCTION_APPEND_POLICIES) {
 		appendPolicy(systemInstructionParts, options);
 	}

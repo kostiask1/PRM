@@ -74660,6 +74660,22 @@ await run("AI chat typed plan custom-monster batch handles external collisions a
 	});
 });
 
+await run("AI creature tag examples match the renderer and reject unsupported saving throws", async () => {
+	const { creatureTextInstruction, validateCreatureText } = require("../server/modules/ai/domain/creatureTextTags");
+	const { resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts");
+	for (const [tag] of creatureTextInstruction.matchAll(/\{@[^}]+}/g)) {
+		validateCreatureText(tag, "example");
+		assert.ok(preprocessTags(tag) !== tag || extractContentTokens(tag).length, tag);
+	}
+	assert.equal(preprocessTags("{@actSave wis} {@dc 13}"), "Wisdom saving throw DC 13");
+	for (const text of ["{@save wis|13}", "{{@save wis|13}}", "{@actSave con|12}", "{{@dc 13}}", "{@dc high}"]) {
+		assert.throws(() => resolveChatToolCall({
+			name: "create_monster",
+			args: { stats: { name: "Guard", action: [{ entries: [text] }] } },
+		}), /unsupported tag/);
+	}
+});
+
 await run("AI chat typed tools validate arguments and stage dependent commands as one plan", async () => {
 	const { getChatToolDeclarations, resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.js");
 	const { runChatToolTurn } = require("../server/modules/ai/application/chatToolTurn.js");

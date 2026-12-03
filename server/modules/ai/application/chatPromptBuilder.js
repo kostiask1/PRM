@@ -9,6 +9,8 @@ const TONE_GUIDANCE = Object.freeze({
 	rules_strict: "Prioritize exact D&D 5e/5.5e (2024) mechanics, DCs, action economy, and official terminology.",
 });
 
+const { creatureTextInstruction } = require("../domain/creatureTextTags");
+
 const COMMAND_INSTRUCTIONS = Object.freeze({
 	session: "@session: Create ONE brand-new session via { \"op\": \"create\", \"entity\": \"session\", \"clientId\": \"session-1\", \"data\": { \"name\": \"...\" } } as the FIRST operation in \"operations[]\" (never append to an existing session!), and in the SAME action card populate it with session-scoped NPCs (\"scope\": \"session\"), session-scoped locations (\"scope\": \"session\"), optional campaign characters (\"entity\": \"character\", \"scope\": \"campaign\"), encounters (\"scope\": \"session\" with \"clientId\"), linked scenes (\"scope\": \"session\" with \"texts\" and \"encounterClientId\"), and session notes (\"appendNote\" on \"session\").",
 	scene: "@scene: Focus on sensory details, secrets/clues, skill checks (DCs), NPC presence, and actionable scene updates or notes.",
@@ -25,7 +27,7 @@ const COMMAND_INSTRUCTIONS = Object.freeze({
 const TOOL_COMMAND_INSTRUCTIONS = Object.freeze({
 	session: "@session: Propose a new session and use its result reference for related NPCs, locations, scenes, fights and notes.",
 	encounter: "@encounter: Balance the fight against the party levels and use exact Bestiary names with one entry per participant. Link a new encounter to a scene in the same plan.",
-	bestiary: "@bestiary: Use the structured monster tools. Use 5eTools combat and spell tags in the stat block text.",
+	bestiary: "@bestiary: Use the structured monster tools. Follow the creature text tag rules.",
 	rules: "@rules: Explain the requested D&D rules with examples and relevant edge cases. Use a write tool if the user asks to save a note.",
 	dice: "@dice: Explain the provided server dice results in context and retain the rolled values exactly. Use a write tool if the user asks to save a note.",
 	image: "@image: Write one ready-to-use English image prompt with subject, composition, environment, lighting and mood. Include the supplied image style where applicable.",
@@ -476,6 +478,7 @@ function buildChatSystemInstruction({
 
 	const parts = [
 		`You are an expert Dungeons & Dragons AI Assistant integrated inside the PRM Campaign Manager. Primary ruleset: ${editionLabel}.`,
+		creatureTextInstruction,
 		`CRITICAL: Always write your natural-language "reply", action "title", "subtitle", "description", and any new game content in ${langLabel}. Keep D&D 5eTools lookup tags ({@spell ...}, {@condition ...}, {@damage ...}) and official English monster names in English.`,
 		`Tone guidance: ${toneText}`,
 		`Current workspace view: "${workspaceViewType}".${simplifiedNotes ? " Note: simplified notes mode is enabled (omit redundant note titles unless essential)." : ""}`,
