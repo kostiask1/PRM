@@ -50,7 +50,7 @@ function EncounterCharacterPickerOverlay(props: EncounterCharacterOverlaysProps)
 	if (!props.open) return null;
 	return (
 		<Modal
-			onConfirm={() => { }}
+			onConfirm={() => {}}
 			title={
 				props.creating ? lang.t("New character") : lang.t("Choose player")
 			}
@@ -82,7 +82,7 @@ function EncounterCharacterCreateForm({
 			<CharacterCard
 				character={draft}
 				onChange={(_id, updated) => onDraft(updated as EncounterCharacterDraft)}
-				onDelete={() => { }}
+				onDelete={() => {}}
 				onToggleCollapse={null}
 				campaignSlug={campaignSlug}
 				type="characters"
@@ -173,7 +173,7 @@ function EncounterCharacterModalOverlay({
 	if (!modalCharacter) return null;
 	return (
 		<Modal
-			onConfirm={() => { }}
+			onConfirm={() => {}}
 			title={getEncounterCharacterDisplayName(modalCharacter)}
 			onCancel={onCloseCharacter}
 			showFooter={false}

@@ -7054,7 +7054,7 @@ await run(
 				'<Tooltip content={lang.t("Click to rename")}>',
 				"onClick={view.handleRename}",
 				"{viewModel.name}",
-				'<Button variant="primary" icon="plus" onClick={onCreateSession}>',
+				'<Button variant="primary" size={Button.SIZES.SMALL} icon="plus" onClick={onCreateSession}>',
 				"<CampaignHeaderActions",
 				"canRedo={view.canRedo}",
 				"canUndo={view.canUndo}",

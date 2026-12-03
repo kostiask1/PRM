@@ -24,7 +24,6 @@ export const FSD_SLICE_NAMES = Object.freeze({
 		"encounter-editor",
 		"entity-link",
 		"images",
-		"monster-editor",
 		"notes",
 		"player-questions",
 		"rich-content",
@@ -34,7 +33,6 @@ export const FSD_SLICE_NAMES = Object.freeze({
 		"status-badge",
 	]),
 	pages: Object.freeze([
-		"bestiary",
 		"campaign",
 		"encounter",
 		"session",
