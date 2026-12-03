@@ -1849,10 +1849,16 @@ export function useAiChatState({
 
 	useEffect(() => {
 		const handleAiChatPrefill = (event: Event) => {
-			const detail = (event as CustomEvent<{ text?: string; focus?: boolean }>).detail;
+			const detail = (event as CustomEvent<{ text?: string; focus?: boolean; append?: boolean }>).detail;
 			const nextText = typeof detail?.text === "string" ? detail.text : "";
 			if (!nextText) return;
-			setInputValue(nextText);
+			setInputValue((draft) => {
+				if (!detail.append || !draft) return nextText;
+				const addition = /(?:^|\s)@bestiary\b/i.test(draft)
+					? nextText.replace(/^@bestiary\s+/i, "")
+					: nextText;
+				return draft + (/\s$/.test(draft) ? "" : " ") + addition;
+			});
 			setErrorMessage(null);
 			setIsCommandsInfoOpen(false);
 			if (detail?.focus === false) return;

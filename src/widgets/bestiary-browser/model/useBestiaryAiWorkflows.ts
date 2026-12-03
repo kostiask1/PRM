@@ -146,6 +146,7 @@ export function useBestiaryAiWorkflows({
 				new CustomEvent("prm:ai-chat-prefill", {
 					detail: {
 						text: `@bestiary [${monster.name}] `,
+						append: true,
 						monsterName: monster.name,
 						monsterSource: monster.source || "",
 						open: true,
