@@ -144,6 +144,6 @@
 .SessionWorkspace__editor_stream {
     display: grid;
     gap: var(--space-4);
-    max-height: 70dvh;
+    max-height: 80dvh;
     overflow-y: auto;
 }
