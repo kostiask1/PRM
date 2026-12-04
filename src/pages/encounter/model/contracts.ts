@@ -71,8 +71,8 @@ export interface EncounterViewModel {
 	fileInputRef: RefObject<HTMLInputElement | null>;
 	averageInitiative: number | string;
 	initiativeStats: InitiativeStats;
-	advanceTurn: () => void;
-	previousTurn: () => void;
+	advanceTurn: () => string | undefined;
+	previousTurn: () => string | undefined;
 	resetTurns: () => void;
 	updateMonsterInitiative: (instanceId: string, value: number | null) => void;
 	rollMonsterInitiative: (instanceId: string) => void;

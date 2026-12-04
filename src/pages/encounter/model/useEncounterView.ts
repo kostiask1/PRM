@@ -415,6 +415,7 @@ export default function useEncounterView(): EncounterViewModel {
 			applyEncounterUpdate(next, {
 				preferredId: shouldSelect ? String(nextTurnParticipant.instanceId) : undefined,
 			});
+			return shouldSelect ? String(nextTurnParticipant.instanceId) : undefined;
 		}
 	}, [applyEncounterUpdate]);
 
@@ -439,6 +440,7 @@ export default function useEncounterView(): EncounterViewModel {
 			applyEncounterUpdate(next, {
 				preferredId: shouldSelect ? String(prevTurnParticipant.instanceId) : undefined,
 			});
+			return shouldSelect ? String(prevTurnParticipant.instanceId) : undefined;
 		}
 	}, [applyEncounterUpdate]);
 

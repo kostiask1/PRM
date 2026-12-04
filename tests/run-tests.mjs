@@ -79646,6 +79646,52 @@ await run(
 	},
 );
 
+await run(
+	"Encounter next/previous turn buttons scroll and highlight the active creature in grid mode",
+	async () => {
+		const [contractsSource, viewSource, contentSource] = await Promise.all([
+			fs.readFile("src/pages/encounter/model/contracts.ts", "utf8"),
+			fs.readFile("src/pages/encounter/model/useEncounterView.ts", "utf8"),
+			fs.readFile("src/pages/encounter/ui/components/EncounterPageContent.tsx", "utf8"),
+		]);
+		assertSourceTokensInOrder(
+			contractsSource,
+			[
+				"advanceTurn: () => string | undefined;",
+				"previousTurn: () => string | undefined;",
+			],
+			"Encounter turn return types in contracts",
+		);
+		assertSourceTokensInOrder(
+			viewSource,
+			[
+				"const advanceTurn = useCallback(() => {",
+				"return shouldSelect ? String(nextTurnParticipant.instanceId) : undefined;",
+				"const previousTurn = useCallback(() => {",
+				"return shouldSelect ? String(prevTurnParticipant.instanceId) : undefined;",
+			],
+			"Encounter turn methods return active non-character instanceId",
+		);
+		assertSourceTokensInOrder(
+			contentSource,
+			[
+				"const focusMonsterInGridRef = useRef(focusMonsterInGrid);",
+				"focusMonsterInGridRef.current = focusMonsterInGrid;",
+				"useLayoutEffect(() => {",
+				"if (!turnFocus) return;",
+				'if (effectiveDisplayMode === "grid") {',
+				"focusMonsterInGridRef.current(turnFocus.instanceId);",
+				"setTurnFocus(null);",
+				"}, [turnFocus, effectiveDisplayMode]);",
+				"const changeTurn = (change: () => string | undefined) => {",
+				"onClick={() => changeTurn(view.previousTurn)}",
+				"onClick={() => changeTurn(view.advanceTurn)}",
+			],
+			"EncounterPageContent scrolls and highlights grid card on Next/Previous turn",
+		);
+	},
+);
+
 const failed = results.filter((r) => !r.ok);
 console.log(
 	`\nTotal: ${results.length}, Passed: ${results.length - failed.length}, Failed: ${failed.length}`,

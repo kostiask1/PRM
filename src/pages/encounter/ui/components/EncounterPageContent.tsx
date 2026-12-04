@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { BestiaryMonster } from "../../../../entities/bestiary/index.js";
 import {
 	getHistoryChangeSummary as getAiHistoryChangeSummary,
@@ -44,6 +44,7 @@ function getDiffResourceState(resource: AiHistoryResource) {
 
 export default function EncounterPageContent({ controller }: Props) {
 	const [conditionTarget, setConditionTarget] = useState<string | null>(null);
+	const [turnFocus, setTurnFocus] = useState<{ instanceId: string } | null>(null);
 	const {
 		aiDraft,
 		aiDraftDiffResources,
@@ -55,6 +56,7 @@ export default function EncounterPageContent({ controller }: Props) {
 		displaySettings,
 		effectiveDisplayMode,
 		effectiveGridColumns,
+		focusMonsterInGrid,
 		focusedMonsterId,
 		getParticipantInstanceId,
 		gridColumns,
@@ -73,6 +75,22 @@ export default function EncounterPageContent({ controller }: Props) {
 		toggleHeaderActions,
 		view,
 	} = controller;
+	const focusMonsterInGridRef = useRef(focusMonsterInGrid);
+	focusMonsterInGridRef.current = focusMonsterInGrid;
+	useLayoutEffect(() => {
+		if (!turnFocus) return;
+		if (effectiveDisplayMode === "grid") {
+			focusMonsterInGridRef.current(turnFocus.instanceId);
+		}
+		setTurnFocus(null);
+	}, [turnFocus, effectiveDisplayMode]);
+
+	const changeTurn = (change: () => string | undefined) => {
+		const instanceId = change();
+		if (effectiveDisplayMode === "grid" && instanceId !== undefined) {
+			setTurnFocus({ instanceId });
+		}
+	};
 
 	if (!renderContext) return null;
 	const { campaign, encounter } = renderContext;
@@ -103,11 +121,11 @@ export default function EncounterPageContent({ controller }: Props) {
 						</Button>
 					)}
 					{encounter.currentTurnId != null && (
-						<Button variant="ghost" disabled={view.isSaving} onClick={view.previousTurn}>
+						<Button variant="ghost" disabled={view.isSaving} onClick={() => changeTurn(view.previousTurn)}>
 							{lang.t("Previous turn")}
 						</Button>
 					)}
-					<Button variant="primary" disabled={view.isSaving || !encounter.monsters.some((item) => item.instanceId != null && String(item.instanceId) !== "")} onClick={view.advanceTurn}>{encounter.currentTurnId == null ? lang.t("Start turns") : lang.t("Next turn")}</Button>
+					<Button variant="primary" disabled={view.isSaving || !encounter.monsters.some((item) => item.instanceId != null && String(item.instanceId) !== "")} onClick={() => changeTurn(view.advanceTurn)}>{encounter.currentTurnId == null ? lang.t("Start turns") : lang.t("Next turn")}</Button>
 				</div>
 			</div>
 			<div className="Panel__body EncounterView__body">
