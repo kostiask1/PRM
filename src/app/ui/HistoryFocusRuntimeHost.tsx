@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useLocation } from "react-router";
+import { useEffect, useRef } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
 	HISTORY_FOCUS_EVENT,
 	focusHistoryTargetField,
@@ -8,7 +8,6 @@ import {
 	type HistoryFocusTarget,
 } from "../../entities/history/index.js";
 import { buildNavigationUrl } from "../../shared/lib/index.js";
-import { navigateTo } from "../model/index.js";
 
 import "../../assets/components/HistoryFocus.css";
 
@@ -19,10 +18,11 @@ function scheduleFocus(
 	field: string | null = null,
 	caretOffset: number | null = null,
 	caretValueRevision: string | null = null,
+	isCurrent = () => true,
 ): Array<number> {
 	let settled = false;
 	return FOCUS_DELAYS.map((delay) => window.setTimeout(() => {
-		if (settled) return;
+		if (settled || !isCurrent()) return;
 		for (const hash of hashes) {
 			const located = scrollToHistoryTarget(hash);
 			if (!located) continue;
@@ -44,9 +44,19 @@ function scheduleFocus(
 
 export default function HistoryFocusRuntimeHost() {
 	const location = useLocation();
+	const navigate = useNavigate();
+	const locationState = useRef(location.state);
+	locationState.current = location.state;
+	const cancelFocus = useRef<(() => void) | null>(null);
+	const historyHash = location.hash.startsWith("#history-") ? location.hash : "";
 
+	useEffect(() => () => cancelFocus.current?.(), []);
 	useEffect(() => {
-		if (!window.location.hash) return undefined;
+		// Wait for React Router to expose the new hash before sections read the URL.
+		window.dispatchEvent(new HashChangeEvent("hashchange"));
+	}, [historyHash]);
+	useEffect(() => {
+		if (cancelFocus.current || !window.location.hash) return undefined;
 		const timers = scheduleFocus([window.location.hash]);
 		return () => timers.forEach((timer) => window.clearTimeout(timer));
 	}, [location.pathname]);
@@ -56,26 +66,28 @@ export default function HistoryFocusRuntimeHost() {
 			const target = (event as CustomEvent<HistoryFocusTarget>).detail;
 			if (!target) return;
 			const navigation = getHistoryFocusNavigation(target);
-			const url = navigation.preserveCurrentRoute
-				? window.location.pathname
+			const current = window.location;
+			const pathname = navigation.preserveCurrentRoute
+				? current.pathname
 				: buildNavigationUrl(
 					navigation.campaignSlug,
 					navigation.sessionFileName,
 					navigation.encounterId,
 				);
-			if (!navigation.preserveCurrentRoute) {
-				navigateTo(
-					navigation.campaignSlug,
-					navigation.sessionFileName,
-					false,
-					navigation.encounterId,
-				);
-			}
-			if (!navigation.hash) return;
+			const sameRoute = pathname === current.pathname;
+			const encodedHash = navigation.hash
+				? `#${encodeURIComponent(navigation.hash)}`
+				: "";
+			cancelFocus.current?.();
+			cancelFocus.current = null;
+			navigate(
+				{ pathname, search: sameRoute ? current.search : "", hash: encodedHash },
+				{ replace: sameRoute, state: sameRoute ? locationState.current : null },
+			);
+			if (!encodedHash) return;
 
-			const encodedHash = `#${encodeURIComponent(navigation.hash)}`;
-			window.history.replaceState({}, "", `${url}${encodedHash}`);
-			window.dispatchEvent(new HashChangeEvent("hashchange"));
+			const isCurrent = () =>
+				current.pathname === pathname && current.hash === encodedHash;
 			const hashes = [
 				encodedHash,
 				...navigation.fallbackHashes.map(
@@ -87,20 +99,26 @@ export default function HistoryFocusRuntimeHost() {
 				target.field || null,
 				target.caretOffset ?? null,
 				target.caretValueRevision ?? null,
+				isCurrent,
 			);
-			window.setTimeout(() => {
+			const cleanupTimer = window.setTimeout(() => {
+				cancelFocus.current = null;
 				timers.forEach((timer) => window.clearTimeout(timer));
-				if (
-					window.location.pathname === url &&
-					window.location.hash === encodedHash
-				) {
-					window.history.replaceState({}, "", url);
+				if (isCurrent()) {
+					navigate(
+						{ pathname, search: current.search, hash: "" },
+						{ replace: true, state: locationState.current },
+					);
 				}
 			}, 3400);
+			cancelFocus.current = () => {
+				window.clearTimeout(cleanupTimer);
+				timers.forEach((timer) => window.clearTimeout(timer));
+			};
 		};
 		window.addEventListener(HISTORY_FOCUS_EVENT, handleFocus);
 		return () => window.removeEventListener(HISTORY_FOCUS_EVENT, handleFocus);
-	}, []);
+	}, [navigate]);
 
 	return null;
 }

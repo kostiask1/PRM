@@ -129,14 +129,18 @@ export function useHashItemSelection<T>(
 			const listSibling = container.parentElement?.querySelector<HTMLElement>(
 				".CampaignEntitySection__list, .CampaignNotesSection__list",
 			);
-			const scrollParent = container.closest<HTMLElement>(".Panel__body");
+			const scrollParent = event.target === container
+				? container
+				: container.closest<HTMLElement>(".Panel__body");
 			const isBottom = scrollParent
 				? scrollParent.scrollTop + scrollParent.clientHeight >= scrollParent.scrollHeight - 24
 				: typeof window !== "undefined" && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24;
 			const thresholdTop = Math.max(
 				container.getBoundingClientRect().top,
 				listSibling ? listSibling.getBoundingClientRect().top : -Infinity,
-				scrollParent ? scrollParent.getBoundingClientRect().top + 48 : -Infinity,
+				scrollParent && scrollParent !== container
+					? scrollParent.getBoundingClientRect().top + 48
+					: -Infinity,
 			);
 			const activeIndex = isBottom
 				? cards.length - 1

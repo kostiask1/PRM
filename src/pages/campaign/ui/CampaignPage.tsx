@@ -401,216 +401,211 @@ function CampaignView({ campaign }: { campaign: CampaignPageCampaign }) {
 						onOpenCharacter={(id) => { setRequestedEntity({ type: "characters", id }); setActiveSection("characters"); }}
 						onOpenSession={(session) => navigateToSession(campaign.slug, session.fileName)} renderSessionCard={renderSessionCard} />
 				</div>
-				<div className="CampaignView__layout">
-					<div role="tabpanel" id={`${tabsId}-panel-sessions`} aria-labelledby={`${tabsId}-tab-sessions`} hidden={activeSection !== "sessions"}>
-						<CampaignSessionsSection
-							canReorderSessions={canReorderSessions}
-							filteredSessions={filteredSessions}
-							onCreateSession={view.handleCreateSession}
-							onReorder={view.setSessions}
-							onReorderDrop={view.handleSessionReorderDrop}
-							onSessionSearchChange={setSessionSearch}
-							renderSessionCard={renderSessionCard}
-							sessionSearch={sessionSearch}
-						/>
-					</div>
+				<div role="tabpanel" id={`${tabsId}-panel-sessions`} aria-labelledby={`${tabsId}-tab-sessions`} hidden={activeSection !== "sessions"}>
+					<CampaignSessionsSection
+						canReorderSessions={canReorderSessions}
+						filteredSessions={filteredSessions}
+						onCreateSession={view.handleCreateSession}
+						onReorder={view.setSessions}
+						onReorderDrop={view.handleSessionReorderDrop}
+						onSessionSearchChange={setSessionSearch}
+						renderSessionCard={renderSessionCard}
+						sessionSearch={sessionSearch}
+					/>
+				</div>
+				<div role="tabpanel" id={`${tabsId}-panel-gallery`} aria-labelledby={`${tabsId}-tab-gallery`} hidden={activeSection !== "gallery"}>
+					{activeSection === "gallery" && <EmbeddedImageGallery campaignSlug={campaign.slug} />}
+				</div>
+				<div role="tabpanel" id={`${tabsId}-panel-story`} aria-labelledby={`${tabsId}-tab-story`} hidden={activeSection !== "story"}>
+					<CampaignDescriptionSection
+						renderEditor={renderCampaignDescriptionEditor}
+					/>
+				</div>
 
-					<div className="CampaignView__contentPanel">
-						<div role="tabpanel" id={`${tabsId}-panel-gallery`} aria-labelledby={`${tabsId}-tab-gallery`} hidden={activeSection !== "gallery"}>
-							{activeSection === "gallery" && <EmbeddedImageGallery campaignSlug={campaign.slug} />}
-						</div>
-						<div role="tabpanel" id={`${tabsId}-panel-story`} aria-labelledby={`${tabsId}-tab-story`} hidden={activeSection !== "story"}>
-							<CampaignDescriptionSection
-								renderEditor={renderCampaignDescriptionEditor}
-							/>
-						</div>
+				<div role="tabpanel" id={`${tabsId}-panel-notes`} aria-labelledby={`${tabsId}-tab-notes`} hidden={activeSection !== "notes"}>
+					<CampaignNotesSection
+						campaign={campaign}
+						view={view}
+						notes={notesForRender}
+						viewMode={notesViewMode}
+						onViewModeChange={handleNotesViewModeChange}
+						onToggleIgnored={toggleCampaignNoteAiIgnored}
+					/>
+				</div>
 
-						<div role="tabpanel" id={`${tabsId}-panel-notes`} aria-labelledby={`${tabsId}-tab-notes`} hidden={activeSection !== "notes"}>
-							<CampaignNotesSection
-								campaign={campaign}
-								view={view}
-								notes={notesForRender}
-								viewMode={notesViewMode}
-								onViewModeChange={handleNotesViewModeChange}
-								onToggleIgnored={toggleCampaignNoteAiIgnored}
-							/>
-						</div>
-
-						<div role="tabpanel" id={`${tabsId}-panel-characters`} aria-labelledby={`${tabsId}-tab-characters`} hidden={activeSection !== "characters"}>
-							<CampaignEntitySection
-								historyFocusId={makeHistoryTargetId(
+				<div role="tabpanel" id={`${tabsId}-panel-characters`} aria-labelledby={`${tabsId}-tab-characters`} hidden={activeSection !== "characters"}>
+					<CampaignEntitySection
+						historyFocusId={makeHistoryTargetId(
+							"campaign",
+							"character-section",
+						)}
+						title={lang.t("Characters")}
+						items={view.characters}
+						selectionRequest={requestedEntity?.type === "characters" ? requestedEntity : null}
+						listVariant="person"
+						dropType="characters"
+						onReorder={view.handleCharactersReorder}
+						onReorderDrop={characterSectionControls.onReorderDrop}
+						dragData={(character) => ({
+							kind: "campaign-character",
+							sourceType: "characters",
+							id: character.id,
+						})}
+						renderItem={(character) => (
+							<div
+								id={makeDomId("campaign", "character", character.id)}
+								data-history-focus-id={makeHistoryTargetId(
 									"campaign",
-									"character-section",
+									"character",
+									character.id,
 								)}
-								title={lang.t("Characters")}
-								items={view.characters}
-								selectionRequest={requestedEntity?.type === "characters" ? requestedEntity : null}
-								listVariant="person"
-								dropType="characters"
-								onReorder={view.handleCharactersReorder}
-								onReorderDrop={characterSectionControls.onReorderDrop}
-								dragData={(character) => ({
-									kind: "campaign-character",
-									sourceType: "characters",
-									id: character.id,
-								})}
-								renderItem={(character) => (
-									<div
-										id={makeDomId("campaign", "character", character.id)}
-										data-history-focus-id={makeHistoryTargetId(
-											"campaign",
-											"character",
-											character.id,
-										)}
-									>
-										<CharacterCard
-											character={character}
-											onChange={(id, updated) => {
-												if (id !== undefined) {
-													view.handleCharacterChange(id, updated);
-												}
-											}}
-											onNameBlur={(id, updated, oldName, newName) =>
-												id === undefined
-													? false
-													: view.handleCharacterNameBlur(id, updated, oldName, newName)
-											}
-											onDelete={(id) => {
-												if (id !== undefined) void view.handleDeleteCharacter(id);
-											}}
-											onReorderDrop={view.finishTrackedReorder}
-											campaignSlug={campaign.slug}
-											enableHistory={false}
-											type="characters"
-										/>
-									</div>
-								)}
-							/>
-
-						</div>
-						<div role="tabpanel" id={`${tabsId}-panel-npc`} aria-labelledby={`${tabsId}-tab-npc`} hidden={activeSection !== "npc"}>
-							<CampaignEntitySection
-								historyFocusId={makeHistoryTargetId(
-									"campaign",
-									"npc-section",
-								)}
-								title={lang.t("NPC")}
-								items={view.npcs}
-								selectionRequest={requestedEntity?.type === "npc" ? requestedEntity : null}
-								listVariant="person"
-								dropType="npc"
-								onReorder={view.handleNpcsReorder}
-								onReorderDrop={npcSectionControls.onReorderDrop}
-								dragData={(npc) => ({
-									kind: "campaign-character",
-									sourceType: "npc",
-									id: npc.id,
-								})}
-								isItemControlActive={(npc) => Boolean(npc._aiIgnored)}
-								renderItemControl={(npc) => (
-									<AiContextIgnoreButton
-										ignored={Boolean(npc._aiIgnored)}
-										onToggle={(ignored) =>
-											toggleCampaignEntityAiIgnored("npc", npc.id, ignored)
+							>
+								<CharacterCard
+									character={character}
+									onChange={(id, updated) => {
+										if (id !== undefined) {
+											view.handleCharacterChange(id, updated);
 										}
-									/>
-								)}
-								renderItem={(npc) => (
-									<div
-										id={makeDomId("campaign", "npc", npc.id)}
-										data-history-focus-id={makeHistoryTargetId(
-											"campaign",
-											"npc",
-											npc.id,
-										)}
-									>
-										<CharacterCard
-											character={npc}
-											headerActions={<Button variant="ghost" icon="export" onClick={() => setMoveTarget({ type: "npc", entity: npc })}>{lang.t("Move")}</Button>}
-											onChange={(id, updated) => {
-												if (id !== undefined) {
-													view.handleNpcChange(id, updated);
-												}
-											}}
-											onNameBlur={(id, updated, oldName, newName) =>
-												id === undefined
-													? false
-													: view.handleNpcNameBlur(id, updated, oldName, newName)
-											}
-											onDelete={(id) => {
-												if (id !== undefined) void view.handleNpcDelete(id);
-											}}
-											onReorderDrop={view.finishTrackedReorder}
-											campaignSlug={campaign.slug}
-											enableHistory={false}
-											type="npc"
-										/>
-									</div>
-								)}
-							/>
+									}}
+									onNameBlur={(id, updated, oldName, newName) =>
+										id === undefined
+											? false
+											: view.handleCharacterNameBlur(id, updated, oldName, newName)
+									}
+									onDelete={(id) => {
+										if (id !== undefined) void view.handleDeleteCharacter(id);
+									}}
+									onReorderDrop={view.finishTrackedReorder}
+									campaignSlug={campaign.slug}
+									enableHistory={false}
+									type="characters"
+								/>
+							</div>
+						)}
+					/>
 
-						</div>
-						<div role="tabpanel" id={`${tabsId}-panel-locations`} aria-labelledby={`${tabsId}-tab-locations`} hidden={activeSection !== "locations"}>
-							<CampaignEntitySection
-								historyFocusId={makeHistoryTargetId(
-									"campaign",
-									"location-section",
-								)}
-								title={lang.t("Locations/Factions")}
-								items={view.locations}
-								selectionRequest={requestedEntity?.type === "locations" ? requestedEntity : null}
-								listVariant="location"
-								onReorder={view.handleLocationsReorder}
-								onReorderDrop={locationSectionControls.onReorderDrop}
-								isItemControlActive={(location) =>
-									Boolean(location._aiIgnored)
+				</div>
+				<div role="tabpanel" id={`${tabsId}-panel-npc`} aria-labelledby={`${tabsId}-tab-npc`} hidden={activeSection !== "npc"}>
+					<CampaignEntitySection
+						historyFocusId={makeHistoryTargetId(
+							"campaign",
+							"npc-section",
+						)}
+						title={lang.t("NPC")}
+						items={view.npcs}
+						selectionRequest={requestedEntity?.type === "npc" ? requestedEntity : null}
+						listVariant="person"
+						dropType="npc"
+						onReorder={view.handleNpcsReorder}
+						onReorderDrop={npcSectionControls.onReorderDrop}
+						dragData={(npc) => ({
+							kind: "campaign-character",
+							sourceType: "npc",
+							id: npc.id,
+						})}
+						isItemControlActive={(npc) => Boolean(npc._aiIgnored)}
+						renderItemControl={(npc) => (
+							<AiContextIgnoreButton
+								ignored={Boolean(npc._aiIgnored)}
+								onToggle={(ignored) =>
+									toggleCampaignEntityAiIgnored("npc", npc.id, ignored)
 								}
-								renderItemControl={(location) => (
-									<AiContextIgnoreButton
-										ignored={Boolean(location._aiIgnored)}
-										onToggle={(ignored) =>
-											toggleCampaignEntityAiIgnored(
-												"locations",
-												location.id,
-												ignored,
-											)
-										}
-									/>
-								)}
-								renderItem={(location) => (
-									<div
-										id={makeDomId("campaign", "location", location.id)}
-										data-history-focus-id={makeHistoryTargetId(
-											"campaign",
-											"location",
-											location.id,
-										)}
-									>
-										<LocationCard
-											location={location}
-											headerActions={<Button variant="ghost" icon="export" onClick={() => setMoveTarget({ type: "locations", entity: location })}>{lang.t("Move")}</Button>}
-											onChange={(id, updated) => {
-												if (id !== undefined) {
-													view.handleLocationChange(id, updated);
-												}
-											}}
-											onNameBlur={(id, updated, oldName, newName) =>
-												id === undefined
-													? false
-													: view.handleLocationNameBlur(id, updated, oldName, newName)
-											}
-											onDelete={(id) => {
-												if (id !== undefined) void view.handleLocationDelete(id);
-											}}
-											onReorderDrop={view.finishTrackedReorder}
-											campaignSlug={campaign.slug}
-											enableHistory={false}
-										/>
-									</div>
-								)}
 							/>
-						</div>
-					</div>
+						)}
+						renderItem={(npc) => (
+							<div
+								id={makeDomId("campaign", "npc", npc.id)}
+								data-history-focus-id={makeHistoryTargetId(
+									"campaign",
+									"npc",
+									npc.id,
+								)}
+							>
+								<CharacterCard
+									character={npc}
+									headerActions={<Button variant="ghost" icon="export" onClick={() => setMoveTarget({ type: "npc", entity: npc })}>{lang.t("Move")}</Button>}
+									onChange={(id, updated) => {
+										if (id !== undefined) {
+											view.handleNpcChange(id, updated);
+										}
+									}}
+									onNameBlur={(id, updated, oldName, newName) =>
+										id === undefined
+											? false
+											: view.handleNpcNameBlur(id, updated, oldName, newName)
+									}
+									onDelete={(id) => {
+										if (id !== undefined) void view.handleNpcDelete(id);
+									}}
+									onReorderDrop={view.finishTrackedReorder}
+									campaignSlug={campaign.slug}
+									enableHistory={false}
+									type="npc"
+								/>
+							</div>
+						)}
+					/>
+
+				</div>
+				<div role="tabpanel" id={`${tabsId}-panel-locations`} aria-labelledby={`${tabsId}-tab-locations`} hidden={activeSection !== "locations"}>
+					<CampaignEntitySection
+						historyFocusId={makeHistoryTargetId(
+							"campaign",
+							"location-section",
+						)}
+						title={lang.t("Locations/Factions")}
+						items={view.locations}
+						selectionRequest={requestedEntity?.type === "locations" ? requestedEntity : null}
+						listVariant="location"
+						onReorder={view.handleLocationsReorder}
+						onReorderDrop={locationSectionControls.onReorderDrop}
+						isItemControlActive={(location) =>
+							Boolean(location._aiIgnored)
+						}
+						renderItemControl={(location) => (
+							<AiContextIgnoreButton
+								ignored={Boolean(location._aiIgnored)}
+								onToggle={(ignored) =>
+									toggleCampaignEntityAiIgnored(
+										"locations",
+										location.id,
+										ignored,
+									)
+								}
+							/>
+						)}
+						renderItem={(location) => (
+							<div
+								id={makeDomId("campaign", "location", location.id)}
+								data-history-focus-id={makeHistoryTargetId(
+									"campaign",
+									"location",
+									location.id,
+								)}
+							>
+								<LocationCard
+									location={location}
+									headerActions={<Button variant="ghost" icon="export" onClick={() => setMoveTarget({ type: "locations", entity: location })}>{lang.t("Move")}</Button>}
+									onChange={(id, updated) => {
+										if (id !== undefined) {
+											view.handleLocationChange(id, updated);
+										}
+									}}
+									onNameBlur={(id, updated, oldName, newName) =>
+										id === undefined
+											? false
+											: view.handleLocationNameBlur(id, updated, oldName, newName)
+									}
+									onDelete={(id) => {
+										if (id !== undefined) void view.handleLocationDelete(id);
+									}}
+									onReorderDrop={view.finishTrackedReorder}
+									campaignSlug={campaign.slug}
+									enableHistory={false}
+								/>
+							</div>
+						)}
+					/>
 				</div>
 			</div>
 			{isGlobalSearchOpen && (

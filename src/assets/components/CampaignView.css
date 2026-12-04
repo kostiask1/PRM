@@ -1,6 +1,45 @@
-.CampaignView__layout,
-.CampaignView__contentPanel {
-    min-width: 0;
+.CampaignView > .Panel__body {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+}
+
+.CampaignView > .Panel__body > [role="tabpanel"] {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+.CampaignView [role="tabpanel"] > :is(.CampaignEntitySection, .CampaignNotesSection) {
+    height: 100%;
+}
+
+.CampaignView :is(.CampaignEntitySection, .CampaignNotesSection) > .CampaignEntitySection__workspace {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+}
+
+.CampaignView :is(.CampaignEntitySection, .CampaignNotesSection) > .CampaignEntitySection__workspace >
+    :is(.CampaignEntitySection__list, .CampaignNotesSection__list, .CampaignEntitySection__detail) {
+    position: static;
+    min-height: 0;
+    max-height: none;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.CampaignView :is(.CampaignEntitySection__list, .CampaignNotesSection__list) > div {
+    flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+    .CampaignView :is(.CampaignEntitySection, .CampaignNotesSection) > .CampaignEntitySection__workspace {
+        grid-template-rows: fit-content(30%) minmax(0, 1fr);
+    }
 }
 
 .CampaignView [hidden] {
@@ -9,6 +48,7 @@
 
 .CampaignView__navigation {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;

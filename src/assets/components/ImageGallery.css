@@ -16,25 +16,6 @@
 	overflow: hidden;
 }
 
-.CampaignView:has(.ImageGallery__embedded) > .Panel__body {
-	display: flex;
-	flex-direction: column;
-	overflow: hidden;
-}
-
-.CampaignView:has(.ImageGallery__embedded) .CampaignView__navigation {
-	flex-shrink: 0;
-}
-
-.CampaignView:has(.ImageGallery__embedded) .CampaignView__layout,
-.CampaignView:has(.ImageGallery__embedded) .CampaignView__contentPanel,
-.CampaignView:has(.ImageGallery__embedded) [role="tabpanel"]:has(.ImageGallery__embedded) {
-	flex: 1;
-	min-height: 0;
-	display: flex;
-	flex-direction: column;
-}
-
 .Modal__body:has(.ImageGallery) {
 	flex-grow: 1;
 	padding: 0;
