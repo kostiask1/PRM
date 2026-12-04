@@ -109,6 +109,7 @@ export interface DatabaseUpdateStepState {
 export interface DatabaseUpdateState {
 	runId: number;
 	status: DatabaseUpdateJobStatus;
+	changed: boolean;
 	percent: number;
 	currentStepId: DatabaseUpdateStepId | null;
 	startedAt: string | null;

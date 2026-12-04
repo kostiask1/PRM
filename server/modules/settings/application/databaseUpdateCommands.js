@@ -28,6 +28,7 @@ function createIdleState() {
 	return {
 		runId: 0,
 		status: "idle",
+		changed: false,
 		percent: 0,
 		currentStepId: null,
 		startedAt: null,
@@ -122,6 +123,7 @@ function computeOverallPercent(steps) {
 
 function createDatabaseUpdateCommands({
 	runStep,
+	readDatabaseFingerprint,
 	now = () => new Date().toISOString(),
 	maxLogsPerStep = 250,
 }) {
@@ -176,6 +178,8 @@ function createDatabaseUpdateCommands({
 	}
 
 	async function runPipeline() {
+		let initialFingerprint;
+		let changed = false;
 		for (let index = 0; index < state.steps.length; index += 1) {
 			const step = state.steps[index];
 			step.status = "running";
@@ -184,6 +188,9 @@ function createDatabaseUpdateCommands({
 			emit();
 
 			try {
+				if (index === 0) {
+					initialFingerprint = await readDatabaseFingerprint();
+				}
 				const result = await runStep({
 					stepId: step.id,
 					onProgress: (progress) => {
@@ -198,6 +205,9 @@ function createDatabaseUpdateCommands({
 						emit();
 					},
 				});
+				if (index === state.steps.length - 1) {
+					changed = (await readDatabaseFingerprint()) !== initialFingerprint;
+				}
 
 				step.status = "completed";
 				step.percent = 100;
@@ -227,6 +237,7 @@ function createDatabaseUpdateCommands({
 		}
 
 		state.status = "completed";
+		state.changed = changed;
 		state.percent = 100;
 		state.currentStepId = null;
 		state.finishedAt = now();
@@ -256,6 +267,7 @@ function createDatabaseUpdateCommands({
 			state = {
 				runId: state.runId + 1,
 				status: "running",
+				changed: false,
 				percent: 0,
 				currentStepId: DATABASE_UPDATE_STEP_IDS[0],
 				startedAt: now(),

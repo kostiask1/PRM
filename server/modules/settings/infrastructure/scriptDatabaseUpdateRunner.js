@@ -1,4 +1,6 @@
 const { spawn } = require("child_process");
+const { createHash } = require("crypto");
+const fs = require("fs/promises");
 const path = require("path");
 
 const PROGRESS_LINE_PREFIX = "__PRM_PROGRESS__:";
@@ -10,6 +12,45 @@ const DATABASE_UPDATE_STEPS = Object.freeze({
 		"download-missing-bestiary-tokens.mjs",
 	),
 });
+
+function hashDatabaseJson(content) {
+	let normalized;
+	try {
+		normalized = JSON.stringify(JSON.parse(content.toString("utf8")));
+	} catch (error) {
+		if (!(error instanceof SyntaxError)) throw error;
+		// An update can replace malformed local data with valid JSON.
+		normalized = content;
+	}
+	return createHash("sha256").update(normalized).digest();
+}
+
+function createDatabaseFingerprintReader(rootDir) {
+	const databaseDir = path.join(rootDir, "database");
+
+	return async function readDatabaseFingerprint() {
+		const files = await fs.readdir(databaseDir, {
+			recursive: true,
+			withFileTypes: true,
+		}).catch((error) => {
+			if (error.code === "ENOENT" && error.path === databaseDir) return [];
+			throw error;
+		});
+		const filePaths = files
+			.filter((entry) => entry.isFile())
+			.map((entry) => path.join(entry.parentPath, entry.name))
+			.sort();
+		const hash = createHash("sha256");
+		for (const filePath of filePaths) {
+			hash.update(JSON.stringify(path.relative(databaseDir, filePath)));
+			// The updater rewrites JSON and only adds missing token files.
+			if (path.extname(filePath) === ".json") {
+				hash.update(hashDatabaseJson(await fs.readFile(filePath)));
+			}
+		}
+		return hash.digest("hex");
+	};
+}
 
 function createLineReader(onLine) {
 	let buffer = "";
@@ -122,5 +163,6 @@ function createScriptDatabaseUpdateRunner({
 module.exports = {
 	PROGRESS_LINE_PREFIX,
 	DATABASE_UPDATE_STEPS,
+	createDatabaseFingerprintReader,
 	createScriptDatabaseUpdateRunner,
 };

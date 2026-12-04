@@ -1200,6 +1200,7 @@ const {
 } = require("../server/modules/settings/application/databaseUpdateCommands.js");
 const {
 	PROGRESS_LINE_PREFIX,
+	createDatabaseFingerprintReader,
 	createScriptDatabaseUpdateRunner,
 } = require("../server/modules/settings/infrastructure/scriptDatabaseUpdateRunner.js");
 const {
@@ -78764,6 +78765,7 @@ await run(
 
 		const commands = createDatabaseUpdateCommands({
 			maxLogsPerStep: 3,
+			readDatabaseFingerprint: async () => "same",
 			now: () => "2026-12-03T10:00:00.000Z",
 			async runStep({ stepId, onProgress, onLog }) {
 				executionOrder.push(stepId);
@@ -78832,6 +78834,7 @@ await run(
 		]);
 		const completedState = commands.getState();
 		assert.equal(completedState.status, "completed");
+		assert.equal(completedState.changed, false);
 		assert.equal(completedState.percent, 100);
 		assert.equal(completedState.steps[0].status, "completed");
 		assert.equal(
@@ -78851,6 +78854,7 @@ await run(
 
 		const failOrder = [];
 		const failingCommands = createDatabaseUpdateCommands({
+			readDatabaseFingerprint: async () => "same",
 			async runStep({ stepId }) {
 				failOrder.push(stepId);
 				throw new Error("Network failure");
@@ -78864,6 +78868,60 @@ await run(
 		assert.equal(failedState.error, "Network failure");
 		assert.equal(failedState.steps[0].status, "failed");
 		assert.equal(failedState.steps[1].status, "skipped");
+	},
+);
+
+await run(
+	"databaseUpdateCommands detects JSON changes and token additions after the update",
+	async () => {
+		const os = await import("node:os");
+		const root = await fs.mkdtemp(path.join(os.tmpdir(), "prm-db-update-"));
+		try {
+			const databaseDir = path.join(root, "database");
+			const tokensDir = path.join(databaseDir, "bestiary", "tokens");
+			const referenceFile = path.join(databaseDir, "skills.json");
+			await fs.mkdir(tokensDir, { recursive: true });
+			await fs.writeFile(referenceFile, '{"version":1}');
+
+			async function update(applyStep) {
+				const commands = createDatabaseUpdateCommands({
+					readDatabaseFingerprint: createDatabaseFingerprintReader(root),
+					async runStep({ stepId }) {
+						await applyStep(stepId);
+					},
+				});
+				return new Promise((resolve) => {
+					const unsubscribe = commands.subscribe((state) => {
+						if (state.status === "running") return;
+						unsubscribe();
+						resolve(state);
+					});
+					commands.start();
+				});
+			}
+
+			for (const version of [1, 2]) {
+				const result = await update(async (stepId) => {
+					if (stepId === "database:update") {
+						const formatted = JSON.stringify({ version }, null, 2);
+						await fs.writeFile(referenceFile, `${formatted}\n`);
+					}
+				});
+				assert.equal(result.status, "completed");
+				assert.equal(result.changed, version === 2);
+			}
+
+			const result = await update(async (stepId) => {
+				if (stepId === "database:download-tokens") {
+					await fs.writeFile(path.join(tokensDir, "monster.webp"), "token");
+				}
+			});
+			assert.equal(result.status, "completed");
+			assert.equal(result.changed, true);
+		} finally {
+			assert.equal(path.dirname(path.resolve(root)), path.resolve(os.tmpdir()));
+			await fs.rm(root, { recursive: true, force: true });
+		}
 	},
 );
 
@@ -79100,6 +79158,8 @@ await run(
 			],
 		});
 		assert.equal(normalized?.runId, 3);
+		assert.equal(normalized?.changed, false);
+		assert.equal(normalizeDatabaseUpdateState({ changed: true })?.changed, true);
 		assert.equal(normalized?.percent, 100);
 		assert.deepEqual(normalized?.steps[0].highlights, ["Done: updated"]);
 		assert.equal(normalized?.steps[0].truncatedLogsCount, 2);

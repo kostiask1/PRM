@@ -17,6 +17,7 @@ const {
 	createDatabaseUpdateCommands,
 } = require("../modules/settings/application/databaseUpdateCommands");
 const {
+	createDatabaseFingerprintReader,
 	createScriptDatabaseUpdateRunner,
 } = require("../modules/settings/infrastructure/scriptDatabaseUpdateRunner");
 
@@ -27,10 +28,10 @@ const settingsCommands = createSettingsCommands(
 const storageOverviewCommands = createStorageOverviewCommands(
 	createFileStorageOverviewRepository(storage),
 );
+const rootDir = path.join(__dirname, "..", "..");
 const databaseUpdateCommands = createDatabaseUpdateCommands({
-	runStep: createScriptDatabaseUpdateRunner({
-		rootDir: path.join(__dirname, "..", ".."),
-	}),
+	runStep: createScriptDatabaseUpdateRunner({ rootDir }),
+	readDatabaseFingerprint: createDatabaseFingerprintReader(rootDir),
 });
 
 router.get("/", async (_req, res, next) => {

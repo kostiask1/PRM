@@ -141,6 +141,7 @@ export function normalizeDatabaseUpdateState(
 	return {
 		runId: Number.isFinite(runId) && runId >= 0 ? Math.trunc(runId) : 0,
 		status: normalizeJobStatus(value.status),
+		changed: value.changed === true,
 		percent: clampPercent(value.percent),
 		currentStepId: normalizeStepId(value.currentStepId),
 		startedAt: typeof value.startedAt === "string" ? value.startedAt : null,

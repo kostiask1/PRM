@@ -312,7 +312,7 @@ export function useSettingsModalController(
 
 			if (nextState.status === "completed") {
 				stopDatabaseUpdateStream();
-				if (suppressCompletionPrompt) {
+				if (suppressCompletionPrompt || !nextState.changed) {
 					handledCompletionRunIdRef.current = nextState.runId;
 					return;
 				}
@@ -857,6 +857,10 @@ export function useSettingsModalController(
 		}
 	};
 
+	const isDatabaseCacheCleared =
+		databaseUpdateState?.changed === true &&
+		databaseUpdateState.runId === cacheClearedRunId;
+
 	return {
 		notification,
 		onNotificationClose: () => setNotification(null),
@@ -923,11 +927,8 @@ export function useSettingsModalController(
 			state: databaseUpdateState,
 			isStarting: isStartingDatabaseUpdate,
 			error: databaseUpdateError,
-			isCacheCleared:
-				Boolean(databaseUpdateState) &&
-				cacheClearedRunId !== null &&
-				databaseUpdateState?.runId === cacheClearedRunId,
-			isReloadPromptOpen,
+			isCacheCleared: isDatabaseCacheCleared,
+			isReloadPromptOpen: isDatabaseCacheCleared && isReloadPromptOpen,
 			onStartUpdate: () => {
 				void handleStartDatabaseUpdate();
 			},
