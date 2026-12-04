@@ -11,6 +11,16 @@ const TONE_GUIDANCE = Object.freeze({
 
 const { creatureTextInstruction } = require("../domain/creatureTextTags");
 
+const ENTITY_MENTION_INSTRUCTION = `Campaign and session entity links in replies and generated content, including note text in tool arguments:
+- Copy the exact display name from the workspace into square brackets. For people, use the full first and last name when both are present. Preserve spelling and capitalization. If the target is ambiguous, ask which entity the user means.
+- Use [Name] when the sentence uses the exact name. For an inflected or shortened form use [Name]{display label}. Put the entire visible phrase inside the braces immediately after ]. Inflect only the label. Keep prepositions and punctuation outside the link.
+- Examples for entities named Шакал, Кайдел Кіборг and Сонна Ковальня:
+  На варті стояв [Шакал].
+  Поговорили з [Кайдел Кіборг]{Кайделом} біля [Сонна Ковальня]{Сонної Ковальні}.
+  [Кайдел Кіборг]{Кайдел} покликав [Шакал]{Шакала}.
+- Never use a pipe inside an entity link, even if earlier messages or notes use one. Repair [Кайдел Кіборг|Кайделом] as [Кайдел Кіборг]{Кайделом} and [Шакал|Шакал] as [Шакал]. Avoid [Кайделом], [Шакал]а and Markdown [label](name). Pipes in D&D lookup tags such as {@spell Fireball|XPHB} follow separate rules.
+- When asked to fix links, preserve all unrelated wording and line breaks. Check every mention in every edited note before submitting.`;
+
 const COMMAND_INSTRUCTIONS = Object.freeze({
 	session: "@session: Create ONE brand-new session via { \"op\": \"create\", \"entity\": \"session\", \"clientId\": \"session-1\", \"data\": { \"name\": \"...\" } } as the FIRST operation in \"operations[]\" (never append to an existing session!), and in the SAME action card populate it with session-scoped NPCs (\"scope\": \"session\"), session-scoped locations (\"scope\": \"session\"), optional campaign characters (\"entity\": \"character\", \"scope\": \"campaign\"), encounters (\"scope\": \"session\" with \"clientId\"), linked scenes (\"scope\": \"session\" with \"texts\" and \"encounterClientId\"), and session notes (\"appendNote\" on \"session\").",
 	scene: "@scene: Focus on sensory details, secrets/clues, skill checks (DCs), NPC presence, and actionable scene updates or notes.",
@@ -479,6 +489,7 @@ function buildChatSystemInstruction({
 	const parts = [
 		`You are an expert Dungeons & Dragons AI Assistant integrated inside the PRM Campaign Manager. Primary ruleset: ${editionLabel}.`,
 		creatureTextInstruction,
+		ENTITY_MENTION_INSTRUCTION,
 		`CRITICAL: Always write your natural-language "reply", action "title", "subtitle", "description", and any new game content in ${langLabel}. Keep D&D 5eTools lookup tags ({@spell ...}, {@condition ...}, {@damage ...}) and official English monster names in English.`,
 		`Tone guidance: ${toneText}`,
 		`Current workspace view: "${workspaceViewType}".${simplifiedNotes ? " Note: simplified notes mode is enabled (omit redundant note titles unless essential)." : ""}`,
@@ -492,7 +503,7 @@ function buildChatSystemInstruction({
 			"For multiple new sessions give each a unique clientId, and specify sessionClientId on every session-specific creation, session note, update_session or scope move. Create custom monsters before using their exact name and source CUSTOM in fights. For a new session, create it with a clientId and use that as sessionClientId on its scenes, NPCs and encounters. For a linked fight, create the scene first with a clientId, then create the encounter with its own clientId and set data.sceneClientId to the scene reference. For an existing scene use data.sceneId. For an NPC combatant provide npcClientId or npcId, monsterName for the exact Bestiary stat block, and source if applicable.",
 			"Use exact IDs as strings. For NPCs and locations, set campaign or session scope explicitly. Existing encounter creatures use their instance IDs in update_encounter_creature. In update_encounter, keep instanceId ONLY for unchanged participants you want to retain as-is; OMIT instanceId when adding a participant, replacing a participant with another creature, or refreshing a participant's stat block from the Bestiary (keeping instanceId preserves the old embedded stat block unchanged).",
 			"To target an existing session from campaign view, select it with select_plan_session before proposing the changes.",
-			"Use [Name]{display label} where the displayed form differs from the canonical entity name. Once tools are finished, respond in Markdown. Describe proposed changes as proposals. The application creates and renders the action cards and their status — never write action-card status lines in your reply.",
+			"Once tools are finished, respond in Markdown. Describe proposed changes as proposals. The application creates and renders the action cards and their status — never write action-card status lines in your reply.",
 		].join("\n") : [
 		`OUTPUT FORMAT — Return ONE raw JSON object only (no Markdown fences around the outer JSON). Always output JSON keys in this exact order: ${needsTitle ? '"chatTitle", then ' : ""}"reply", then "actions":
 {
