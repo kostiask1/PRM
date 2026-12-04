@@ -71,7 +71,6 @@
     border-radius: var(--radius-md);
     background: var(--sidebar-brand-bg);
     color: var(--sidebar-utility-text);
-    cursor: pointer;
 }
 
 .Sidebar__brandIcon:focus-visible {

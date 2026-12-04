@@ -46,17 +46,16 @@ const DB_IMPORT_STRATEGIES: Array<{
 	id: BackupImportStrategy;
 	labelKey: string;
 }> = [
-	{ id: "append", labelKey: "Add to existing data" },
-	{ id: "replace_by_id", labelKey: "Replace data by ID" },
-	{ id: "wipe_and_replace", labelKey: "Replace all existing data" },
-];
+		{ id: "append", labelKey: "Add to existing data" },
+		{ id: "replace_by_id", labelKey: "Replace data by ID" },
+		{ id: "wipe_and_replace", labelKey: "Replace all existing data" },
+	];
 
 export interface SidebarProps {
 	campaigns: SidebarCampaign[];
 	activeCampaignId?: string | null;
 	isMobileOpen?: boolean;
 	onClose?: () => void;
-	onOpenDiceCalculator: () => void;
 	onOpenGallery: () => void;
 	isGalleryActive: boolean;
 	onSelectCampaign: (campaignSlug: string) => void;
@@ -69,7 +68,6 @@ export default function Sidebar({
 	activeCampaignId = "",
 	isMobileOpen = false,
 	onClose,
-	onOpenDiceCalculator,
 	onOpenGallery,
 	isGalleryActive,
 	onSelectCampaign,
@@ -306,7 +304,7 @@ export default function Sidebar({
 				`prm-full-backup-${new Date().toISOString().slice(0, 10)}.prma.gz`,
 			);
 		} catch (error) {
-				reportError({
+			reportError({
 				title: lang.t("Backup error"),
 				message: getSidebarErrorMessage(error, lang.t("Unknown error")),
 			});
@@ -495,15 +493,12 @@ export default function Sidebar({
 				<div className="Sidebar__header">
 					<h1 className="Sidebar__title">
 						<Tooltip delay={1200} content={SIDEBAR_SHORTCUT_LABELS.diceCalculator}>
-							<button
-								type="button"
+							<div
 								className="Sidebar__brandIcon"
-								aria-label={lang.t("Dice calculator")}
-								onClick={() => {
-									setIsSidebarPinnedOpen(false);
-									onOpenDiceCalculator();
-								}}
-							><Icon name="dice" size={20} /></button>
+								onClick={() =>
+									setIsSidebarPinnedOpen(false)}
+							><Icon name="dice" size={20} />
+							</div>
 						</Tooltip>
 						<span className="Sidebar__titleText">
 							{lang.t("Session notebook")}

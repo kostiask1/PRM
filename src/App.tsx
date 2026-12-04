@@ -85,7 +85,7 @@ const APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME = Object.freeze({
 }) satisfies EditableFieldEntityLinkRuntime;
 
 export default function App() {
-	const { request: dicePanelRequest, openDicePanel } = useDicePanelRequest();
+	const { request: dicePanelRequest } = useDicePanelRequest();
 	const location = useLocation();
 	const routerNavigate = useNavigate();
 	const { isOpen: isGalleryOpen, setOpen: setGalleryOpen } = useGalleryModal();
@@ -223,10 +223,6 @@ export default function App() {
 							onOpenGallery={() => {
 								setMobileSidebarOpen(false);
 								setGalleryOpen((isOpen) => !isOpen);
-							}}
-							onOpenDiceCalculator={() => {
-								setMobileSidebarOpen(false);
-								openDicePanel();
 							}}
 							onClose={() => setMobileSidebarOpen(false)}
 							onSelectCampaign={(slug) => {
