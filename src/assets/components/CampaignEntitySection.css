@@ -56,7 +56,7 @@
 }
 
 :is(.CampaignEntitySection__list, .NoteSelectionList) {
-	max-height: 75dvh;
+	max-height: 85dvh;
 	overflow-y: auto;
 }
 
