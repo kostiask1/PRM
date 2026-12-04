@@ -149,6 +149,7 @@ export default function EncounterPageContent({ controller }: Props) {
 						setGridItemRef={setGridItemRef}
 						onAiAction={monsterAiAction.openAction}
 						onFieldEdit={monsterFieldEditing.openAction}
+						onChooseBestiarySource={view.chooseBestiarySource}
 						onOpenConditionPicker={setConditionTarget}
 						onTokenImageChange={monsterInteractions.updateTokenImage}
 						onCharacterChange={characterModal.getOnChange}
@@ -181,7 +182,7 @@ export default function EncounterPageContent({ controller }: Props) {
 
 			<EncounterBestiaryOverlay
 				open={view.showBestiary}
-				onClose={() => view.setShowBestiary(false)}
+				onClose={view.closeBestiary}
 				onAdd={view.handleAddMonster}
 				renderBestiary={(onAdd) => (
 					<EncounterBestiary
@@ -252,6 +253,7 @@ export default function EncounterPageContent({ controller }: Props) {
 			/>
 			<EncounterMonsterEditorModal
 				editingMonster={monsterFieldEditing.editingMonster}
+				saveNotice={monsterFieldEditing.willCopyStatBlock ? lang.t("Changing the stat block creates a local copy.") : undefined}
 				onCancel={monsterFieldEditing.closeEditor}
 				onSave={monsterFieldEditing.save}
 				title={lang.t("Edit encounter creature")}

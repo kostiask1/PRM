@@ -61,6 +61,8 @@ export interface EncounterViewModel {
 	setSelectedInstance: Dispatch<SetStateAction<EncounterViewParticipant | null>>;
 	showBestiary: boolean;
 	setShowBestiary: Dispatch<SetStateAction<boolean>>;
+	closeBestiary: () => void;
+	chooseBestiarySource: (monster: EncounterViewParticipant) => Promise<void>;
 	showCharacterPicker: boolean;
 	setShowCharacterPicker: Dispatch<SetStateAction<boolean>>;
 	playerCharacters: CampaignEntityRecord[];

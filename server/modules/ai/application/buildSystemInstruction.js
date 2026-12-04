@@ -232,7 +232,7 @@ If an entity type is disabled, do not output operations for that entity type.
 Do not narrow the whole response to only NPCs, only locations, only characters, or only encounters just because one of those toggles is enabled.`;
 
 const SCENE_ENCOUNTER_GENERATION_CONTRACT = `Encounter generation is enabled. Every created encounter MUST be paired with a scene create/update operation in the same response:
-1) { "op": "create", "entity": "encounter", "clientId": "encounter-1", "data": { "name": "...", "monsters": [{ "monsterName": "Official D&D Monster Name or exact custom creature name", "name": "Optional display name" }] } }
+1) { "op": "create", "entity": "encounter", "clientId": "encounter-1", "data": { "name": "...", "monsters": [{ "monsterName": "Official D&D Monster Name or exact custom creature name", "source": "XMM|MM|CUSTOM", "name": "Optional display name" }] } }
 2) { "op": "update", "entity": "scene", "id": "existing-scene-id", "patch": { "encounterClientId": "encounter-1" } }
 or
 2) { "op": "create", "entity": "scene", "clientId": "scene-1", "data": { "texts": { "summary": "...", "goal": "...", "stakes": "...", "location": "..." }, "encounterClientId": "encounter-1" } }
@@ -255,7 +255,7 @@ To edit a creature only in this encounter, output one operation per affected ins
 { "op": "update", "entity": "encounter-creature", "id": "exact instanceId", "patch": { ...changed stat-block fields only... } }
 You may edit fields such as name, size, type, alignment, ac, hp, speed, str, dex, con, int, wis, cha, cr, save, skill, senses, languages, resist, immune, vulnerable, conditionImmune, spellcasting, trait, action, bonus, reaction, and legendary.
 Use the same 5eTools-style field shapes already present in INPUT DATA. To replace or remove an array field, return its complete new array, including an empty array when it should be removed. Never return the complete unchanged creature in "patch".
-Creature edits are encounter-local. Never use entity "monster" for these edits and never change the global custom bestiary. Preserve id, instanceId, source, originalBestiaryName, participantType, _localOverride, currentHp, and imageUrl. Do not output encounter-creature operations for player-character participants.
+Creature edits are encounter-local. Never use entity "monster" for these edits and never change the global custom bestiary. Use a name-only patch for a rename. Do not edit a creature's stats when its Bestiary entry is unavailable. Preserve id, instanceId, source, originalBestiaryName, participantType, _localOverride, currentHp, and imageUrl. Do not output encounter-creature operations for player-character participants.
 When the same creature appears multiple times, update only the exact instanceIds requested. To edit every copy, output a separate encounter-creature update for every matching instanceId.
 Do not combine encounter-creature operations with any entity "encounter" operation in the same response. If both are requested, prioritize encounter-creature edits and leave the encounter name and composition unchanged.`;
 

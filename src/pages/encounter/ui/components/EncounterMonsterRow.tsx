@@ -113,7 +113,7 @@ function EncounterMonsterCombatStats({
 			<div className="EncounterMonsterRow__hp">
 				<EncounterCurrentHpInput {...{ monster, instanceId, hpDrafts, view, onHpChange, onHpBlur }} maxHp={rowStats.maxHp} />
 				<span className="muted">/</span>
-				<EncounterMaxHpInput {...{ instanceId, view }} name={String(monster.name || "")} maxHp={rowStats.maxHp} />
+				<EncounterMaxHpInput {...{ instanceId, view }} name={String(monster.name || "")} maxHp={rowStats.maxHp} linked={Boolean(monster.bestiaryRef)} disabled={Boolean(monster.bestiaryRef && (monster.bestiaryMissing || monster.hit_points === undefined))} />
 			</div>
 			<div className="EncounterMonsterRow__ac">{lang.t("AC")} {rowStats.ac}</div>
 		</>
@@ -138,10 +138,32 @@ function EncounterCurrentHpInput({ monster, instanceId, hpDrafts, view, onHpChan
 	);
 }
 
-function EncounterMaxHpInput({ instanceId, view, maxHp, name }: { instanceId: string; view: EncounterMonsterRowView; maxHp: string | number; name: string }) {
+function EncounterMaxHpInput({ instanceId, view, maxHp, name, linked, disabled }: { instanceId: string; view: EncounterMonsterRowView; maxHp: string | number; name: string; linked: boolean; disabled: boolean }) {
 	return (
-		<Tooltip content={lang.t("Max HP")}>
-			<input aria-label={lang.t("Max HP: {name}", { name })} data-history-field="hit_points" type="number" value={maxHp} onChange={(event) => view.updateMonsterMaxHp(instanceId, event.target.value)} onClick={(event) => event.stopPropagation()} className="EncounterMonsterRow__maxHpInput" />
+		<Tooltip content={lang.t(linked ? "Changing max HP creates a local copy." : "Max HP")}>
+			<input
+				key={`${instanceId}:${maxHp}`}
+				aria-label={lang.t("Max HP: {name}", { name })}
+				data-history-field="hit_points"
+				type="number"
+				disabled={disabled}
+				defaultValue={maxHp}
+				onBlur={(event) => {
+					const { value } = event.currentTarget;
+					if (value && Number(value) !== Number(maxHp)) view.updateMonsterMaxHp(instanceId, value);
+					else event.currentTarget.value = String(maxHp);
+				}}
+				onKeyDown={(event) => {
+					if (event.key === "Enter") event.currentTarget.blur();
+					if (event.key === "Escape") {
+						event.stopPropagation();
+						event.currentTarget.value = String(maxHp);
+						event.currentTarget.blur();
+					}
+				}}
+				onClick={(event) => event.stopPropagation()}
+				className="EncounterMonsterRow__maxHpInput"
+			/>
 		</Tooltip>
 	);
 }

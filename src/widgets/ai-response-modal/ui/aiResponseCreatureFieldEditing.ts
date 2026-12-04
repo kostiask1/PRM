@@ -2,6 +2,12 @@ import type { Dispatch, SetStateAction } from "react";
 
 import type { BestiaryMonster } from "../../../entities/bestiary/index.js";
 import {
+	compactBestiaryParticipant,
+	hasStatBlockChanges,
+	localizeBestiaryParticipant,
+	setLinkedParticipantName,
+} from "../../../../shared/encounterBestiary.mjs";
+import {
 	cloneSnapshot,
 	getEncounterParticipantEntries,
 	hasOwn,
@@ -92,6 +98,35 @@ function getSavedCreatureFieldEdit(
 	};
 }
 
+function finalizeEncounterParticipantEdit(
+	original: BestiaryMonster,
+	edited: BestiaryMonster,
+): BestiaryMonster {
+	if (!original.bestiaryRef) return edited;
+	if (!hasStatBlockChanges(original, edited)) {
+		const nextName = typeof edited.name === "string" ? edited.name.trim() : "";
+		const linked =
+			nextName && nextName !== String(original.name || "").trim()
+				? setLinkedParticipantName(original, nextName)
+				: original;
+		return compactBestiaryParticipant(linked) as BestiaryMonster;
+	}
+	const merged = {
+		...edited,
+		...(original.originalBestiaryName !== undefined &&
+		!hasOwn(edited, "originalBestiaryName")
+			? { originalBestiaryName: original.originalBestiaryName }
+			: {}),
+		...(original.source !== undefined && !hasOwn(edited, "source")
+			? { source: original.source }
+			: {}),
+	};
+	return localizeBestiaryParticipant({
+		...merged,
+		bestiaryRef: original.bestiaryRef,
+	}) as BestiaryMonster;
+}
+
 function updateSavedCreatureFieldEdit({
 	fieldEditingCreature,
 	resolvePreviewResource,
@@ -109,12 +144,16 @@ function updateSavedCreatureFieldEdit({
 		fieldEditingCreature.participantKey
 	) {
 		const editedResource = resolvePreviewResource(fieldEditingCreature.resource);
+		const finalized = finalizeEncounterParticipantEdit(
+			fieldEditingCreature.monster,
+			nextMonster,
+		);
 		updateDraftResourceAfter(
 			editedResource,
 			replaceEncounterParticipant(
 				editedResource.after,
 				fieldEditingCreature.participantKey,
-				nextMonster,
+				finalized,
 			),
 		);
 		return;

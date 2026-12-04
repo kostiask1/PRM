@@ -12,6 +12,14 @@ import { sessionApi } from "../../../entities/session/index.js";
 import type { EncounterUpdateResult } from "../../../entities/session/index.js";
 import { bestiaryApi } from "../../../entities/bestiary/index.js";
 import {
+	compactBestiaryParticipant,
+	createBestiaryRef,
+	hydrateBestiaryParticipant,
+	localizeBestiaryParticipant,
+	setLinkedParticipantName,
+} from "../../../../shared/encounterBestiary.mjs";
+import {
+	useEncounterBestiary,
 	useEncounterParticipantSynchronization,
 	useEncounterPersistence,
 	type EncounterEditorState,
@@ -20,7 +28,7 @@ import {
 const api = { ...campaignApi, ...sessionApi, ...bestiaryApi };
 import { lang } from "../../../shared/lib/index.js";
 import {
-	createEncounterMonsterInstance,
+	createLinkedEncounterMonster,
 	ensureEncounterMonsterId,
 	getMonsterHpFormula,
 	isEncounterCharacterParticipant,
@@ -73,6 +81,7 @@ import {
 	isEncounterEditableTarget,
 	parseEncounterImport,
 	replaceEncounterMonsterFromAi,
+	setEncounterMonsterMaximumHp,
 	shouldReloadEncounterFromSync,
 } from "./encounterPagePresentation.ts";
 
@@ -107,6 +116,7 @@ export default function useEncounterView(): EncounterViewModel {
 		diceRolledResult,
 		navigateToSession,
 		requestCampaignReload,
+		requestConfirmation,
 		requestDiceRoll,
 		requestPrompt,
 		setActiveEncounter,
@@ -122,10 +132,23 @@ export default function useEncounterView(): EncounterViewModel {
 		[campaign.slug, navigateToSession, sessionId],
 	);
 
-	const [encounter, setEncounter] = useState<EncounterViewState | null>(null);
-	const [selectedInstance, setSelectedInstance] =
-		useState<EncounterViewParticipant | null>(null);
+	const [storedEncounter, setEncounter] = useState<EncounterViewState | null>(null);
 	const [showBestiary, setShowBestiary] = useState(false);
+	const [bestiaryRevision, setBestiaryRevision] = useState(0);
+	const bestiaryRefresh = ["bestiary", "custom-bestiary", "ai", "import", "history"].includes(syncEvent?.resource || "")
+		? syncEvent?.version : undefined;
+	const encounter = useEncounterBestiary(storedEncounter, `${bestiaryRefresh ?? ""}:${bestiaryRevision}`);
+	const [selection, setSelectedInstance] =
+		useState<EncounterViewParticipant | null>(null);
+	const selectedInstance = selection?.instanceId
+		? encounter?.monsters.find((monster) => monster.instanceId === selection.instanceId) ?? null
+		: selection;
+	const [relinkTarget, setRelinkTarget] = useState<string | null>(null);
+	const closeBestiary = useCallback(() => {
+		setShowBestiary(false);
+		setRelinkTarget(null);
+		setBestiaryRevision((current) => current + 1);
+	}, []);
 	const [showCharacterPicker, setShowCharacterPicker] = useState(false);
 	const [notification, setNotification] = useState<string | null>(null);
 	const [saveFailed, setSaveFailed] = useState(false);
@@ -196,14 +219,14 @@ export default function useEncounterView(): EncounterViewModel {
 				getEncounterNavigationAction(getEncounterKeyboardInput(e, showBestiary)),
 				{
 					onHandled: () => e.preventDefault(),
-					onCloseBestiary: () => setShowBestiary(false),
+					onCloseBestiary: closeBestiary,
 					onBack: handleBack,
 				},
 			);
 		};
 		window.addEventListener("keydown", handleKeyDown);
 		return () => window.removeEventListener("keydown", handleKeyDown);
-	}, [showBestiary, handleBack]);
+	}, [showBestiary, handleBack, closeBestiary]);
 
 	const loadEncounter = useCallback(
 		async ({ retries = 3 } = {}) => {
@@ -432,11 +455,14 @@ export default function useEncounterView(): EncounterViewModel {
 		[encounter, applyEncounterUpdate],
 	);
 
+	const isLinkedMonsterLoading = (m: EncounterViewParticipant): boolean =>
+		Boolean(m.bestiaryRef && m.hit_points === undefined && !m.bestiaryMissing);
+
 	const rollMonsterInitiative = useCallback(
 		(instanceId: string) => {
 			if (!encounter) return;
 			const target = encounter.monsters.find((m) => m.instanceId === instanceId);
-			if (!target) return;
+			if (!target || isLinkedMonsterLoading(target)) return;
 			const roll = rollParticipantInitiative(target);
 			const updatedMonsters = encounter.monsters.map((m) =>
 				m.instanceId === instanceId ? { ...m, initiative: roll } : m,
@@ -448,10 +474,13 @@ export default function useEncounterView(): EncounterViewModel {
 
 	const rollAllInitiatives = useCallback(() => {
 		if (!encounter || !encounter.monsters.length) return;
-		const updatedMonsters = encounter.monsters.map((m) => ({
-			...m,
-			initiative: rollParticipantInitiative(m),
-		}));
+		const ready = encounter.monsters.some((m) => !isLinkedMonsterLoading(m));
+		if (!ready) return;
+		const updatedMonsters = encounter.monsters.map((m) => (
+			isLinkedMonsterLoading(m)
+				? m
+				: { ...m, initiative: rollParticipantInitiative(m) }
+		));
 		updatedMonsters.sort((a, b) => {
 			const initA = a.initiative != null ? Number(a.initiative) : getExpectedInitiative(a);
 			const initB = b.initiative != null ? Number(b.initiative) : getExpectedInitiative(b);
@@ -478,11 +507,6 @@ export default function useEncounterView(): EncounterViewModel {
 	const { getMonsterImageOverride, playerCharacters } =
 		useEncounterParticipantSynchronization({
 			campaignSlug: campaign.slug,
-			encounter,
-			selectedInstanceId: selectedInstance?.instanceId,
-			applyEncounterUpdate,
-			hasPendingSave,
-			syncEvent,
 			onError: reportParticipantSyncError,
 		});
 
@@ -521,8 +545,33 @@ export default function useEncounterView(): EncounterViewModel {
 	const handleAddMonster = useCallback(
 		async (m: EncounterViewParticipant) => {
 			if (!encounter) return;
+			if (relinkTarget) {
+				const bestiaryRef = createBestiaryRef(m);
+				if (!bestiaryRef) return;
+				const current = encounterRef.current;
+				if (!current) return;
+				applyEncounterUpdate({
+					...current,
+					monsters: current.monsters.map((monster) => {
+						if (monster.instanceId !== relinkTarget) return monster;
+						const existingName = String(monster.name || "").trim();
+						const preservedOverride = monster.nameOverride ||
+							(existingName && existingName !== bestiaryRef.name ? existingName : undefined);
+						const relinkedCompact = compactBestiaryParticipant({
+							...monster,
+							id: bestiaryRef.id ?? m.id ?? monster.id,
+							bestiaryRef,
+							name: preservedOverride || bestiaryRef.name,
+							...(preservedOverride ? { nameOverride: preservedOverride } : { nameOverride: undefined }),
+						});
+						return hydrateBestiaryParticipant(relinkedCompact, m);
+					}),
+				}, { preferredId: relinkTarget });
+				closeBestiary();
+				return;
+			}
 
-			const newMonster = createEncounterMonsterInstance(m);
+			const newMonster = createLinkedEncounterMonster(m);
 			const monsters = autoIndexEncounterMonsters(encounter.monsters || [], newMonster);
 			const created = monsters[monsters.length - 1];
 
@@ -538,8 +587,16 @@ export default function useEncounterView(): EncounterViewModel {
 				}),
 			);
 		},
-		[encounter, applyEncounterUpdate],
+		[encounter, applyEncounterUpdate, closeBestiary, relinkTarget],
 	);
+	const chooseBestiarySource = useCallback(async (monster: EncounterViewParticipant) => {
+		if (!monster.instanceId || !await requestConfirmation({
+			title: lang.t("Link to Bestiary"),
+			message: lang.t("Use the chosen Bestiary stat block and keep this participant’s name and combat state?"),
+		})) return;
+		setRelinkTarget(monster.instanceId);
+		setShowBestiary(true);
+	}, [requestConfirmation]);
 
 	const handleAddCharacter = useCallback(
 		(character: import("../../../entities/campaign/index.js").CampaignEntityRecord) => {
@@ -590,9 +647,11 @@ export default function useEncounterView(): EncounterViewModel {
 	const updateMonsterMaxHp = useCallback(
 		(instanceId: string, newMaxHp: string | number) => {
 			if (!encounter) return;
+			const maxHp = Math.max(0, parseInt(String(newMaxHp), 10) || 0);
 			const updatedMonsters = encounter.monsters.map((m) =>
-				m.instanceId === instanceId
-					? { ...m, hit_points: parseInt(String(newMaxHp), 10) || 0 }
+				m.instanceId === instanceId && Number(m.hit_points) !== maxHp &&
+				(!m.bestiaryRef || (m.hit_points !== undefined && !m.bestiaryMissing))
+					? setEncounterMonsterMaximumHp(m, maxHp)
 					: m,
 			);
 			const updated = { ...encounter, monsters: updatedMonsters };
@@ -624,9 +683,9 @@ export default function useEncounterView(): EncounterViewModel {
 		(instanceId: string, imageUrl: string | null) => {
 			if (!encounter) return;
 			const updatedMonsters = encounter.monsters.map((monster) =>
-				monster.instanceId === instanceId
+				monster.instanceId === instanceId && (monster.imageUrl || "") !== (imageUrl || "")
 					? {
-							...monster,
+							...localizeBestiaryParticipant(monster),
 							imageUrl: imageUrl || "",
 							_localOverride: true,
 						}
@@ -652,6 +711,7 @@ export default function useEncounterView(): EncounterViewModel {
 				options,
 			);
 			applyEncounterUpdate(updated, { preferredId: instanceId });
+			if (!options.localOverride) setBestiaryRevision((current) => current + 1);
 		},
 		[encounter, applyEncounterUpdate],
 	);
@@ -671,7 +731,7 @@ export default function useEncounterView(): EncounterViewModel {
 		if (!encounter) return;
 		const data = {
 			name: encounter.name,
-			monsters: encounter.monsters,
+			monsters: encounter.monsters.map(compactBestiaryParticipant),
 		};
 		const filename = `encounter-${encounter.name.toLowerCase().replace(/\s+/g, "-")}.json`;
 		const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -722,9 +782,12 @@ export default function useEncounterView(): EncounterViewModel {
 		(m: EncounterViewParticipant) => {
 			if (!encounter) return;
 			if (isEncounterCharacterParticipant(m)) return;
+			const nextInstanceId = typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+				? `inst-${crypto.randomUUID()}`
+				: `inst-${Date.now()}-${Math.floor(Math.random() * 10000)}`;
 			const newMonster = {
 				...ensureEncounterMonsterId(m),
-				instanceId: `inst-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+				instanceId: nextInstanceId,
 			};
 			const baseName = getBaseMonsterName(m);
 			const matching = encounter.monsters.filter(
@@ -734,11 +797,17 @@ export default function useEncounterView(): EncounterViewModel {
 			let updatedMonsters = [...encounter.monsters];
 			if (matching.length === 1) {
 				const firstIdx = updatedMonsters.findIndex((item) => item.instanceId === matching[0].instanceId);
-				if (firstIdx >= 0 && !/#\d+$/.test(String(updatedMonsters[firstIdx].name || ""))) {
-					updatedMonsters[firstIdx] = {
-						...updatedMonsters[firstIdx],
-						name: `${baseName} #1`,
-					};
+				if (firstIdx >= 0) {
+					const firstMonster = updatedMonsters[firstIdx];
+					const firstName = String(firstMonster.name || "").trim();
+					const hasCustomName = Boolean(firstMonster.nameOverride) ||
+						(Boolean(firstName) && firstName.toLowerCase() !== baseName.toLowerCase());
+					if (!hasCustomName && !/#\d+$/.test(firstName)) {
+						updatedMonsters[firstIdx] = setLinkedParticipantName(
+							firstMonster,
+							`${baseName} #1`,
+						);
+					}
 				}
 			}
 
@@ -750,12 +819,15 @@ export default function useEncounterView(): EncounterViewModel {
 					if (num > maxNum) maxNum = num;
 				}
 			});
-			newMonster.name = `${baseName} #${maxNum + 1}`;
+			const numberedNewMonster = setLinkedParticipantName(
+				newMonster,
+				`${baseName} #${maxNum + 1}`,
+			);
 
 			const index = updatedMonsters.findIndex(
 				(item) => item.instanceId === m.instanceId,
 			);
-			updatedMonsters.splice(index + 1, 0, newMonster);
+			updatedMonsters.splice(index + 1, 0, numberedNewMonster);
 
 			const updated = { ...encounter, monsters: updatedMonsters };
 			applyEncounterUpdate(updated);
@@ -905,6 +977,8 @@ export default function useEncounterView(): EncounterViewModel {
 		setSelectedInstance,
 		showBestiary,
 		setShowBestiary,
+		closeBestiary,
+		chooseBestiarySource,
 		showCharacterPicker,
 		setShowCharacterPicker,
 		playerCharacters,

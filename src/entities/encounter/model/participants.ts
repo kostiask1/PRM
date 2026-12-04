@@ -1,9 +1,14 @@
+import { createBestiaryRef, type BestiaryRef } from "../../../../shared/encounterBestiary.mjs";
+
 export type EncounterParticipantId = string | number;
 
 export interface EncounterMonster extends Record<string, unknown> {
+	bestiaryRef?: BestiaryRef;
+	bestiaryMissing?: boolean;
 	id?: EncounterParticipantId;
 	instanceId?: string;
 	name?: string;
+	nameOverride?: string;
 	hp?: { formula?: string; average?: unknown; special?: unknown } | unknown;
 	hit_dice?: string;
 	hit_points?: unknown;
@@ -89,12 +94,18 @@ export function createEncounterMonsterInstance(
 
 	return ensureEncounterMonsterId({
 		...monster,
-		instanceId: `inst-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+		instanceId: `inst-${createEncounterMonsterId()}`,
 		originalBestiaryName: monster.name,
 		currentHp: hpVal,
 		hit_points: hpVal,
 		armor_class: acVal,
 	});
+}
+
+export function createLinkedEncounterMonster(monster: EncounterMonster): EncounterMonster {
+	const participant = createEncounterMonsterInstance(monster);
+	const bestiaryRef = createBestiaryRef(monster);
+	return bestiaryRef ? { ...participant, bestiaryRef } : participant;
 }
 
 export function isEncounterCharacterParticipant(

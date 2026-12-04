@@ -119,13 +119,17 @@ function getExplicitMonsterImageUrl(
 function getMonsterTokenSource(
 	monster: MonsterRecord | null | undefined,
 ): string {
-	return String(monster?.source || "").trim();
+	const ref = monster?.bestiaryRef;
+	const refSource = ref && typeof ref === "object" ? (ref as { source?: unknown }).source : "";
+	return String(monster?.source || refSource || "").trim();
 }
 
 function getMonsterTokenName(
 	monster: MonsterRecord | null | undefined,
 ): string {
-	return String(monster?.originalBestiaryName || monster?.name || "").trim();
+	const ref = monster?.bestiaryRef;
+	const refName = ref && typeof ref === "object" ? (ref as { name?: unknown }).name : "";
+	return String(monster?.originalBestiaryName || refName || monster?.name || "").trim();
 }
 
 function buildMonsterTokenImageUrl(source: string, name: string): string {

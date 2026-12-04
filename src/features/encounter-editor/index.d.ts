@@ -11,13 +11,8 @@ export {
 export {
 	buildEntityImageMap,
 	normalizeParticipantName,
-	synchronizeCustomMonsterParticipants,
-	type CustomMonster,
-	type CustomMonsterPayload,
 	type EncounterImageEntity,
 	type EncounterParticipant,
-	type ParticipantSynchronizationResult,
-	type SynchronizableEncounter,
 } from "./model/participantSynchronization.ts";
 export {
 	useEncounterParticipantSynchronization,
@@ -31,3 +26,4 @@ export type {
 	EncounterEditorSyncEvent,
 	EncounterScene,
 } from "./model/contracts.ts";
+export { useEncounterBestiary } from "./model/useEncounterBestiary.ts";

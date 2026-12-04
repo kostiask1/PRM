@@ -1,6 +1,7 @@
 export {
 	createEncounterCharacterParticipant,
 	createEncounterMonsterInstance,
+	createLinkedEncounterMonster,
 	ensureEncounterMonsterId,
 	getEncounterCharacterDisplayName,
 	getMonsterBaseHp,

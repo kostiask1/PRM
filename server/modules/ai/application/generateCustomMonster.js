@@ -50,8 +50,8 @@ function isCustomMonsterTarget(value) {
 }
 
 function findFullCustomMonsterTarget(monsters, customMonsterTarget) {
-	const targetId = asText(customMonsterTarget.id);
-	const targetName = asText(customMonsterTarget.name).toLowerCase();
+	const targetId = asText(customMonsterTarget.bestiaryRef?.id ?? customMonsterTarget.id);
+	const targetName = asText(customMonsterTarget.bestiaryRef?.name || customMonsterTarget.name).toLowerCase();
 	return monsters.find(
 		(monster) =>
 			(targetId && asText(monster?.id) === targetId) ||
@@ -64,12 +64,13 @@ function attachSelectedMonster({
 	beforeCustomMonsters,
 	customMonsterTarget,
 	customMonsterMode,
+	encounterLocal,
 }) {
 	if (!isCustomMonsterTarget(customMonsterTarget)) {
 		return;
 	}
 
-	const fullTarget = findFullCustomMonsterTarget(
+	const fullTarget = !encounterLocal && findFullCustomMonsterTarget(
 		beforeCustomMonsters,
 		customMonsterTarget,
 	);
@@ -144,6 +145,7 @@ async function loadGenerationContext({
 		beforeCustomMonsters,
 		customMonsterTarget: payload.customMonsterTarget,
 		customMonsterMode: payload.customMonsterMode,
+		encounterLocal: payload.historyMode === "encounter",
 	});
 	const campaignContext = await loadCampaignContext({
 		requestPath: preparedRequest.requestPath,

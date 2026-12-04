@@ -808,7 +808,6 @@ import {
 } from "../src/features/session-editor/index.js";
 import {
 	buildEntityImageMap,
-	synchronizeCustomMonsterParticipants,
 } from "../src/features/encounter-editor/index.js";
 import {
 	buildEncounterTargetCampaignGroup,
@@ -6624,9 +6623,9 @@ await run(
 				'<CharacterCard character={selected} campaignSlug={props.campaignSlug} type="characters" viewMode="modal" showDeleteButton={false} onChange={props.onCharacterChange(props.getParticipantInstanceId(selected))} />',
 				"function EncounterMonsterStatBlock({ monster, props, layoutMode }",
 				"monster={monster as BestiaryMonster}",
-				"onAiAction={(value) => props.onAiAction(value as EncounterViewParticipant)}",
-				"onFieldEdit={(value) => props.onFieldEdit(value as EncounterViewParticipant)}",
-				"onTokenImageChange={(value, imageUrl) => props.onTokenImageChange(value as EncounterViewParticipant, imageUrl)}",
+				"onAiAction={sourceAvailable ? () => props.onAiAction(monster) : undefined}",
+				"onFieldEdit={sourceAvailable ? () => props.onFieldEdit(monster) : undefined}",
+				"onTokenImageChange={sourceAvailable ? (_, imageUrl) => props.onTokenImageChange(monster, imageUrl) : undefined}",
 				"tokenUploadCampaignSlug={props.campaignSlug}",
 				"tokenImageOverrideUrl={props.getMonsterImageOverride(monster)}",
 				"layoutMode={layoutMode}",
@@ -6733,9 +6732,9 @@ await run(
 				'"EncounterMonsterRow__hpInput"',
 				"view.getHpColor(toEncounterStatNumber(monster.currentHp), toEncounterStatNumber(maxHp))",
 				"function EncounterMaxHpInput({",
-				'<Tooltip content={lang.t("Max HP")}>',
+				'<Tooltip content={lang.t(linked ? "Changing max HP creates a local copy." : "Max HP")}>',
 				'type="number"',
-				"view.updateMonsterMaxHp(instanceId, event.target.value)",
+				"view.updateMonsterMaxHp(instanceId, value)",
 				"onClick={(event) => event.stopPropagation()}",
 				"function getEncounterHpInputDisplay(draft: string | undefined, currentHp: unknown): string {",
 				'return draft === undefined ? String(currentHp ?? "") : draft;',
@@ -7200,7 +7199,7 @@ await run(
 				"export default function EncounterPageContent({ controller }: Props) {",
 				"<EncounterBestiaryOverlay",
 				"open={view.showBestiary}",
-				"onClose={() => view.setShowBestiary(false)}",
+				"onClose={view.closeBestiary}",
 				"onAdd={view.handleAddMonster}",
 				"renderBestiary={(onAdd) => (",
 				"<EncounterBestiary",
@@ -9334,6 +9333,7 @@ await run(
 		);
 		assert.deepEqual(readSourceJsxPropNames(directEncounterEditorTag), [
 			"editingMonster",
+			"saveNotice",
 			"onCancel",
 			"onSave",
 			"title",
@@ -14821,7 +14821,7 @@ await run(
 			modalSource,
 			[
 				"await sessionApi.addEncounterMonster(",
-				"createEncounterMonsterInstance(monster),",
+				"compactBestiaryParticipant(createLinkedEncounterMonster(monster)),",
 				"requestCampaignsReload();",
 				"closeModal(true);",
 			],
@@ -45619,45 +45619,45 @@ await run("encounter creation policies preserve links, flushes, and result ident
 	assert.match(errors[0].message, /incomplete result/);
 });
 
-await run("Encounter participant synchronization preserves combat-local identity and HP", () => {
-	const official = { instanceId: "official", name: "Goblin", source: "MM" };
-	const character = {
-		instanceId: "character",
-		name: "Hero",
-		participantType: "character",
-	};
-	const custom = {
-		instanceId: "custom-1",
-		name: "Named Sentinel",
-		originalBestiaryName: "Sentinel",
-		source: "custom",
-		currentHp: 18,
-		hit_points: 30,
-	};
-	const result = synchronizeCustomMonsterParticipants(
-		{ id: "enc", monsters: [official, character, custom] },
-		{
-			monster: [
-				{
-					name: "Sentinel",
-					source: "",
-					hp: { average: 12 },
-					ac: [{ ac: 17 }],
-					trait: [{ name: "Updated" }],
-				},
-			],
-		},
+await run("Linked encounter creatures use stable Bestiary identity and preserve combat state", async () => {
+	const { compactBestiaryParticipant, hydrateEncounterBestiary, createBestiaryRef } =
+		await import("../shared/encounterBestiary.mjs");
+	const base = { id: 0, name: "Sentinel", source: "CUSTOM", hp: { average: 30 } };
+	const reference = createBestiaryRef(base);
+	const first = { bestiaryRef: reference, name: "Named Sentinel", instanceId: "first",
+		currentHp: 18, initiative: 16, encounterConditions: ["Poisoned"] };
+	const second = { bestiaryRef: reference, name: "Sentinel", instanceId: "second", currentHp: 8 };
+	const local = { ...base, instanceId: "local" };
+	const character = { instanceId: "character", participantType: "character" };
+	const saved = { id: "enc", name: "Ambush", monsters: [first, second, local, character] };
+	const updated = { ...base, name: "Renamed Sentinel", hp: { average: 12 }, ac: [{ ac: 17 }] };
+	const index = new Map([["renamed sentinel|CUSTOM", updated]]);
+	const loaded = hydrateEncounterBestiary(saved, index);
+	assert.equal(loaded.monsters[0].name, "Named Sentinel");
+	assert.equal(loaded.monsters[0].nameOverride, "Named Sentinel");
+	assert.equal(loaded.monsters[0].currentHp, 18);
+	assert.equal(loaded.monsters[0].initiative, 16);
+	assert.deepEqual(loaded.monsters[0].encounterConditions, ["Poisoned"]);
+	assert.equal(loaded.monsters[1].name, "Renamed Sentinel");
+	assert.equal(loaded.monsters[1].nameOverride, undefined);
+	assert.equal(loaded.monsters[1].currentHp, 8);
+	assert.equal(loaded.monsters[2], local);
+	assert.equal(loaded.monsters[3], character);
+	assert.equal(compactBestiaryParticipant(loaded.monsters[0]).ac, undefined);
+	assert.equal(hydrateEncounterBestiary(saved, new Map()).monsters[0].bestiaryMissing, true);
+	const specialHpLoaded = hydrateEncounterBestiary(
+		{ id: "enc", monsters: [{ bestiaryRef: reference, instanceId: "special", currentHp: 5 }] },
+		new Map([["renamed sentinel|CUSTOM", { ...updated, hp: { special: "special" } }]]),
 	);
-	assert.equal(result.changed, true);
-	assert.equal(result.encounter.monsters[0], official);
-	assert.equal(result.encounter.monsters[1], character);
-	assert.equal(result.encounter.monsters[2].instanceId, "custom-1");
-	assert.equal(result.encounter.monsters[2].name, "Named Sentinel");
-	assert.equal(result.encounter.monsters[2].currentHp, 12);
-	assert.equal(result.encounter.monsters[2].hit_points, 12);
-	assert.equal(result.encounter.monsters[2].armor_class, 17);
-	assert.equal(result.encounter.monsters[2].source, "CUSTOM");
-
+	assert.equal(specialHpLoaded.monsters[0].currentHp, 5);
+	const renamed = replaceEncounterMonsterFromAi(loaded, "first", { ...loaded.monsters[0], name: "Renamed locally" }, { localOverride: true });
+	assert.equal(renamed.monsters[0].name, "Renamed locally");
+	assert.ok(renamed.monsters[0].bestiaryRef);
+	const edited = replaceEncounterMonsterFromAi(loaded, "first", { ...loaded.monsters[0], ac: [20] }, { localOverride: true });
+	assert.equal(edited.monsters[0].bestiaryRef, undefined);
+	assert.deepEqual(edited.monsters[0].ac, [20]);
+	assert.deepEqual(edited.monsters[0].encounterConditions, ["Poisoned"]);
+	assert.ok(edited.monsters[1].bestiaryRef);
 	const images = buildEntityImageMap([
 		{ firstName: "Iryna", lastName: "Vale", imageUrl: "/iryna.png" },
 		{ name: "  Iryna   Vale ", imageUrl: "/duplicate.png" },
@@ -45665,21 +45665,65 @@ await run("Encounter participant synchronization preserves combat-local identity
 	assert.equal(images.get("iryna vale"), "/iryna.png");
 });
 
-await run("Encounter conditions survive custom refresh and AI monster replacement", () => {
-	const participant = {
-		instanceId: "monster-1", name: "Sentinel", source: "CUSTOM",
-		currentHp: 8, hit_points: 12, encounterConditions: ["Концентрація", "Отруєння"],
+await run("AI encounter edits resolve the current Bestiary and only detach the targeted combatant", async () => {
+	const { hydrateEncounterContext } = require("../server/modules/ai/application/encounterBestiaryContext.js");
+	const original = { id: "guard", name: "Guard", source: "CUSTOM" };
+	const updated = {
+		...original, name: "Renamed Guard", hp: { average: 20 }, ac: [14],
+		reaction: [{ name: "Parry", entries: ["Block an attack."] }],
+		legendaryGroup: { name: "Guard Unit" },
 	};
-	const encounter = { id: "enc", name: "Ambush", monsters: [participant] };
-	const refreshed = synchronizeCustomMonsterParticipants(encounter, [
-		{ name: "Sentinel", source: "CUSTOM", hp: { average: 15 } },
-	]).encounter.monsters[0];
-	assert.deepEqual(refreshed.encounterConditions, participant.encounterConditions);
-	const replaced = replaceEncounterMonsterFromAi(encounter, "monster-1", {
-		name: "Sentinel", hit_points: 20, encounterConditions: ["other"],
-	}).monsters[0];
-	assert.deepEqual(replaced.encounterConditions, participant.encounterConditions);
-	assert.deepEqual(participant.encounterConditions, ["Концентрація", "Отруєння"]);
+	const index = new Map([["renamed guard|CUSTOM", updated]]);
+	const first = {
+		id: "guard", bestiaryRef: original, instanceId: "one", name: "Watch Captain",
+		currentHp: 4, initiative: 11, encounterConditions: ["Prone"],
+	};
+	const second = { ...first, instanceId: "two", name: "Guard", currentHp: 8 };
+	const session = { data: { encounters: [{ id: "fight", name: "Ambush", monsters: [first, second] }] } };
+	const previousRead = storage.readSession;
+	const previousIndex = storage.getBestiaryIndex;
+	const previousWrite = storage.writeJson;
+	storage.readSession = async () => session;
+	storage.getBestiaryIndex = async () => index;
+	storage.writeJson = async () => {};
+	const apply = (id, patch) => aiPatchService.applyAiOperations({
+		payload: { operations: [{ op: "update", entity: "encounter-creature", id, patch }] },
+		campaignSlug: "bestiary", sessionFile: "session.json", encounterId: "fight",
+		permissions: { allowEncounterCreatureEditing: true },
+	});
+	try {
+		const context = await hydrateEncounterContext(session.data, storage.getBestiaryIndex);
+		assert.equal(context.encounters[0].monsters[1].name, "Renamed Guard");
+		assert.equal(context.encounters[0].monsters[0].hit_points, 20);
+		assert.equal(first.hit_points, undefined);
+
+		await apply("one", { name: "Captain" });
+		assert.equal(session.data.encounters[0].monsters[0].name, "Captain");
+		assert.deepEqual(session.data.encounters[0].monsters[0].bestiaryRef, original);
+
+		await apply("one", { ac: [18], reaction: [] });
+		const [edited, untouched] = session.data.encounters[0].monsters;
+		assert.equal(edited.bestiaryRef, undefined);
+		assert.equal(edited.instanceId, "one");
+		assert.equal(edited.name, "Captain");
+		assert.equal(edited.currentHp, 4);
+		assert.equal(edited.initiative, 11);
+		assert.deepEqual(edited.encounterConditions, ["Prone"]);
+		assert.deepEqual(edited.legendaryGroup, updated.legendaryGroup);
+		assert.deepEqual(edited.ac, [{ ac: 18 }]);
+		assert.equal(edited.armor_class, 18);
+		assert.equal(edited.reaction, undefined);
+		assert.equal(untouched, second);
+		assert.deepEqual(updated.ac, [14]);
+
+		index.clear();
+		await assert.rejects(apply("two", { ac: [20] }), /Bestiary stat block not found/);
+		assert.equal(session.data.encounters[0].monsters[1], second);
+	} finally {
+		storage.readSession = previousRead;
+		storage.getBestiaryIndex = previousIndex;
+		storage.writeJson = previousWrite;
+	}
 });
 
 await run("encounter add-monster targets normalize active campaign sessions", () => {
@@ -47905,7 +47949,7 @@ await run(
 		assert.equal(writtenMonsters, monsters);
 		assert.notEqual(writtenMonsters[0], previous);
 		assert.deepEqual(writtenMonsters[0], {
-			id: "submitted-id",
+			id: "stable-id",
 			name: "Новий Страж",
 			hp: { average: "18" },
 			source: "CUSTOM",
@@ -54496,8 +54540,9 @@ function connectRealtimeTestClient(server, clientId) {
 	return socket;
 }
 
-function finishRealtimeRequest(req, statusCode = 200, includeStatusCode = true) {
+function finishRealtimeRequest(req, statusCode = 200, includeStatusCode = true, locals) {
 	const response = new EventEmitter();
+	response.locals = locals;
 	if (includeStatusCode) response.statusCode = statusCode;
 	let nextCalls = 0;
 	realtimeMiddleware(req, response, () => {
@@ -54637,6 +54682,7 @@ await run("realtime middleware gates notifications after response finish", () =>
 	finishRealtimeRequest(request("POST", "/api/settings"), 400);
 	finishRealtimeRequest(request("POST", "/health", "/api/settings"));
 	finishRealtimeRequest(request("POST", undefined, "/api/settings"));
+	finishRealtimeRequest(request("POST", "/api/bestiary/resolve-references"), 200, true, { readOnly: true });
 	assert.equal(getRealtimePayloads(target).length, initialPayloads);
 
 	finishRealtimeRequest(request("POST", "/api/settings"), 399);
@@ -64377,10 +64423,10 @@ await run(
 		assert.equal(focusedEncounter.name, "Оновлений бій");
 		assert.equal(focusedEncounter.monsters.length, 2);
 		assert.equal(focusedEncounter.monsters[0].id, "wolf-base");
-		assert.equal(focusedEncounter.monsters[0].originalBestiaryName, "Вовк");
+		assert.deepEqual(focusedEncounter.monsters[0].bestiaryRef, { name: "Вовк", source: "MM" });
 		assert.equal(focusedEncounter.monsters[0].currentHp, 11);
-		assert.equal(focusedEncounter.monsters[0].hit_points, 11);
-		assert.equal(focusedEncounter.monsters[0].armor_class, 13);
+		assert.equal(focusedEncounter.monsters[0].hit_points, undefined);
+		assert.equal(focusedEncounter.monsters[0].armor_class, undefined);
 		assert.ok(focusedEncounter.monsters[0].instanceId.startsWith("inst-"));
 		assert.equal(focusedEncounter.monsters[1].name, "Іменний звір");
 		assert.equal(
@@ -64849,25 +64895,22 @@ await run(
 
 		const monsters = result.updated.data.encounters[0].monsters;
 		assert.equal(monsters.length, 4);
-		assert.deepEqual(
-			monsters.map((monster) => monster.instanceId),
-			Array(4).fill("inst-123456-4567"),
-		);
+		assert.equal(new Set(monsters.map((monster) => monster.instanceId)).size, 4);
+		assert.ok(monsters.every((monster) => monster.instanceId.startsWith("inst-")));
 		assert.equal(monsters[0].id, "caller-guard");
 		assert.equal(monsters[0].name, "Варта героя");
-		assert.equal(monsters[0].originalBestiaryName, "Варта першого джерела");
-		assert.equal(monsters[0].source, "FIRST");
-		assert.equal(monsters[0].marker, "first-match");
+		assert.deepEqual(monsters[0].bestiaryRef, { name: "Варта першого джерела", source: "FIRST" });
+		assert.equal(monsters[0].marker, undefined);
 		assert.equal(monsters[0].currentHp, 17);
-		assert.equal(monsters[0].hit_points, 17);
-		assert.equal(monsters[0].armor_class, 14);
+		assert.equal(monsters[0].hit_points, undefined);
+		assert.equal(monsters[0].armor_class, undefined);
 		assert.equal(monsters[1].id, "bear-base");
 		assert.equal(monsters[1].currentHp, 22);
-		assert.equal(monsters[1].armor_class, 15);
+		assert.equal(monsters[1].armor_class, undefined);
 		assert.ok(monsters[2].id);
 		assert.equal(monsters[2].currentHp, 9);
-		assert.equal(monsters[2].hit_points, 9);
-		assert.equal(monsters[2].armor_class, 12);
+		assert.equal(monsters[2].hit_points, undefined);
+		assert.equal(monsters[2].armor_class, undefined);
 		assert.equal(monsters[3].name, "Невідомий");
 		assert.equal(monsters[3].originalBestiaryName, "Невідомий");
 		assert.equal(monsters[3].source, "UA-HOME");
@@ -75180,7 +75223,7 @@ await run("AI chat mutation contracts prepare, apply and undo every registered t
 		create_scene: { data: { texts: { summary: "Наступна сцена" } } },
 		update_scene: { id: "scene", patch: { texts: { summary: "Нові відомості" } } },
 		delete_scene: { id: "scene" },
-		create_encounter: { clientId: "new-encounter", data: { name: "Нова сутичка", monsters: [{ monsterName: "Guard" }] } },
+		create_encounter: { clientId: "new-encounter", data: { name: "Нова сутичка", monsters: [{ monsterName: "Guard", source: "MM" }] } },
 		update_encounter: { id: "encounter", patch: { name: "Нова назва бою" } },
 		delete_encounter: { id: "encounter" },
 		update_encounter_creature: { id: "instance", encounterId: "encounter", stats: { name: "Новий вартовий", hp: { average: 20 } } },
@@ -75443,7 +75486,7 @@ await run("AI chat typed encounter NPC links and custom monster stat-block field
 								patch: {
 									monsters: [
 										{ instanceId: "inst-npc", npcId: "npc-1" },
-										{ monsterName: "Guard" },
+										{ monsterName: "Guard", source: "MM" },
 									],
 								},
 							},
@@ -76001,7 +76044,7 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 				{ functionCall: { name: "create_session", args: { clientId: "next", data: { name: "Втеча з архіву" } } } },
 				{ functionCall: { name: "create_scene", args: { clientId: "gate", sessionClientId: "next", data: { name: "Брама" } } } },
 				{ functionCall: { name: "create_npc", args: { clientId: "captain", sessionClientId: "next", scope: "session", data: { firstName: "Капітан Варти" } } } },
-				{ functionCall: { name: "create_encounter", args: { clientId: "battle", sessionClientId: "next", data: { sceneClientId: "gate", name: "Бій біля брами", monsters: [{ npcClientId: "captain", monsterName: "Guard" }] } } } },
+				{ functionCall: { name: "create_encounter", args: { clientId: "battle", sessionClientId: "next", data: { sceneClientId: "gate", name: "Бій біля брами", monsters: [{ npcClientId: "captain", monsterName: "Guard", source: "MM" }] } } } },
 			],
 			[{ text: "Запропонував сесію з боєм." }],
 		];
@@ -76094,7 +76137,7 @@ await run("AI chat commands execute full lifecycle: auto-titling, draft diff pre
 			[
 				{ functionCall: { name: "create_session", args: { clientId: "s-bad", data: { name: "Хибна сесія" } } } },
 				{ functionCall: { name: "create_scene", args: { clientId: "sc-bad", sessionClientId: "s-bad", data: { name: "Сцена" } } } },
-				{ functionCall: { name: "create_encounter", args: { clientId: "enc-bad", sessionClientId: "s-bad", data: { sceneClientId: "sc-bad", name: "Бій", monsters: [{ monsterName: "Guard", npcId: "missing-npc-id" }] } } } },
+				{ functionCall: { name: "create_encounter", args: { clientId: "enc-bad", sessionClientId: "s-bad", data: { sceneClientId: "sc-bad", name: "Бій", monsters: [{ monsterName: "Guard", source: "MM", npcId: "missing-npc-id" }] } } } },
 			],
 			[{ text: "Ось запропонований бій." }],
 		];
@@ -77465,7 +77508,11 @@ await run(
 			assert.equal(afterApplySession.data.encounters[0].monsters.length, 2);
 			assert.equal(afterApplySession.data.encounters[0].monsters[0].name, "Кобольд-розвідник 1");
 			assert.equal(afterApplySession.data.encounters[0].monsters[1].name, "Кобольд-розвідник 2");
-			assert.ok(Number(afterApplySession.data.encounters[0].monsters[0].hit_points) > 0);
+			const savedMonsters = afterApplySession.data.encounters[0].monsters;
+			assert.equal(savedMonsters[0].bestiaryRef.name, "Kobold");
+			assert.equal(savedMonsters[0].hit_points, undefined);
+			assert.ok(Number(savedMonsters[0].currentHp) > 0);
+			assert.notEqual(savedMonsters[0].instanceId, savedMonsters[1].instanceId);
 
 			// Undo restores clean empty session
 			const undone = await commands.undoAction({
@@ -79195,6 +79242,407 @@ await run(
 		]);
 		assert.equal(cacheResult.notifiedServiceWorker, true);
 		assert.deepEqual(postedMessages, [{ type: "CLEAR_CACHES" }]);
+	},
+);
+
+await run(
+	"Linked encounter nameOverride, relinked IDs, grid grouping, auto-indexing, and AI edits stay consistent",
+	async () => {
+		const {
+			compactBestiaryParticipant,
+			createBestiaryRef,
+			hydrateEncounterBestiary,
+			setLinkedParticipantName,
+		} = await import("../shared/encounterBestiary.mjs");
+
+		// 1. Explicit nameOverride survives Wolf -> Bob -> Bestiary renamed Bob -> saved -> Bear -> stays Bob
+		const wolfRef = createBestiaryRef({ id: "wolf-1", name: "Wolf", source: "CUSTOM" });
+		const bobInitial = setLinkedParticipantName(
+			{ bestiaryRef: wolfRef, instanceId: "w-1", name: "Wolf", currentHp: 11 },
+			"Bob",
+		);
+		const bobWhenBestiaryIsBob = hydrateEncounterBestiary(
+			{ id: "enc", monsters: [bobInitial] },
+			new Map([["bob|CUSTOM", { id: "wolf-1", name: "Bob", source: "CUSTOM", hp: { average: 11 } }]]),
+		);
+		const savedBob = compactBestiaryParticipant(bobWhenBestiaryIsBob.monsters[0]);
+		assert.equal(savedBob.nameOverride, "Bob");
+		const bobWhenBestiaryIsBear = hydrateEncounterBestiary(
+			{ id: "enc", monsters: [savedBob] },
+			new Map([["bear|CUSTOM", { id: "wolf-1", name: "Bear", source: "CUSTOM", hp: { average: 34 } }]]),
+		);
+		assert.equal(bobWhenBestiaryIsBear.monsters[0].name, "Bob");
+		assert.equal(bobWhenBestiaryIsBear.monsters[0].nameOverride, "Bob");
+		assert.equal(bobWhenBestiaryIsBear.monsters[0].bestiaryRef.name, "Bear");
+
+		// 2. Relinked participant receives new CUSTOM id instead of keeping stale id
+		const relinkedHydrated = hydrateEncounterBestiary(
+			{
+				id: "enc",
+				monsters: [{ bestiaryRef: { source: "CUSTOM", name: "New", id: "new-id" }, id: "stale-id", instanceId: "r-1", name: "Local" }],
+			},
+			new Map([["new|CUSTOM", { id: "new-id", name: "New", source: "CUSTOM", hp: { average: 20 } }]]),
+		);
+		assert.equal(relinkedHydrated.monsters[0].id, "new-id");
+
+		// 3. Global rename updates non-overridden linked monster, preserves overridden one, and create-based retargets
+		const linkedEncounter = {
+			id: "enc",
+			name: "Fight",
+			monsters: [
+				{ bestiaryRef: wolfRef, id: "wolf-1", instanceId: "plain", name: "Wolf", originalBestiaryName: "Wolf", source: "CUSTOM", hit_points: 11, currentHp: 11 },
+				{ ...bobInitial, id: "wolf-1", instanceId: "custom", originalBestiaryName: "Wolf", source: "CUSTOM", hit_points: 11 },
+			],
+		};
+		const globalRenamed = replaceEncounterMonsterFromAi(
+			linkedEncounter,
+			"plain",
+			{ id: "wolf-1", name: "Dire Wolf", source: "CUSTOM", hp: { average: 22 } },
+			{ localOverride: false },
+		);
+		assert.equal(globalRenamed.monsters[0].name, "Dire Wolf");
+		assert.equal(globalRenamed.monsters[0].bestiaryRef.name, "Dire Wolf");
+
+		const createBased = replaceEncounterMonsterFromAi(
+			linkedEncounter,
+			"custom",
+			{ id: "winter-wolf-9", name: "Winter Wolf", source: "CUSTOM", hp: { average: 75 } },
+			{ localOverride: false },
+		);
+		assert.equal(createBased.monsters[1].name, "Winter Wolf");
+		assert.equal(createBased.monsters[1].nameOverride, undefined);
+		assert.equal(createBased.monsters[1].bestiaryRef.id, "winter-wolf-9");
+
+		// 4. autoIndexEncounterMonsters preserves custom nameOverride and numbers unrenamed copies
+		const namedGoblin = setLinkedParticipantName(
+			{ bestiaryRef: { source: "MM", name: "Goblin" }, originalBestiaryName: "Goblin", name: "Goblin", instanceId: "g-1" },
+			"Бос Сніг",
+		);
+		const secondGoblin = { bestiaryRef: { source: "MM", name: "Goblin" }, originalBestiaryName: "Goblin", name: "Goblin", instanceId: "g-2" };
+		const indexedWithCustom = autoIndexEncounterMonsters([namedGoblin], secondGoblin);
+		assert.equal(indexedWithCustom[0].name, "Бос Сніг");
+		assert.equal(indexedWithCustom[1].name, "Goblin #2");
+		assert.equal(indexedWithCustom[1].nameOverride, "Goblin #2");
+
+		// 5. Grid grouping separates unique custom local names & missing Bestiary, while keeping #1/#2 grouped
+		const copyOne = setLinkedParticipantName({ bestiaryRef: { source: "MM", name: "Goblin" }, originalBestiaryName: "Goblin", source: "MM", instanceId: "1" }, "Goblin #1");
+		const copyTwo = setLinkedParticipantName({ bestiaryRef: { source: "MM", name: "Goblin" }, originalBestiaryName: "Goblin", source: "MM", instanceId: "2" }, "Goblin #2");
+		assert.equal(getEncounterGridMonsterKey(copyOne), getEncounterGridMonsterKey(copyTwo));
+		assert.notEqual(getEncounterGridMonsterKey(namedGoblin), getEncounterGridMonsterKey(copyOne));
+		assert.match(getEncounterGridMonsterKey({ ...copyOne, bestiaryMissing: true }), /^local:/);
+
+		// 6. Global field edit pre-fills bestiaryRef.name and drops local nameOverride
+		const globalFieldEdit = getMonsterFieldEditPlan(
+			"edit",
+			{ instanceId: "custom", name: "Bob", nameOverride: "Bob", bestiaryRef: { source: "CUSTOM", name: "Wolf", id: "wolf-1" }, source: "CUSTOM" },
+			"Істота",
+		);
+		assert.equal(globalFieldEdit.kind, "edit");
+		assert.equal(globalFieldEdit.monster.name, "Wolf");
+		assert.equal(globalFieldEdit.monster.nameOverride, undefined);
+
+		// 7. EncounterLocalMonsterAiFlow preserves link on op: "create" rename-only and updates armor_class on stat edit
+		const flow = new EncounterLocalMonsterAiFlow({
+			historyWriter: {
+				formatGeneratedContent: () => "ok",
+				buildRequestSnapshot: () => ({}),
+				cloneRetryPayload: () => ({}),
+				addResponse: async (entry) => ({ id: "resp-1", ...entry }),
+				saveFailed: async () => { throw new Error("unexpected saveFailed"); },
+			},
+			buildAiChangeSummary: () => [],
+		});
+		const linkedTarget = {
+			id: "wolf-1",
+			instanceId: "inst-w",
+			bestiaryRef: { source: "CUSTOM", name: "Wolf", id: "wolf-1" },
+			name: "Wolf",
+			source: "CUSTOM",
+			ac: [{ ac: 13 }],
+			hp: { average: 11, formula: "2d8 + 2" },
+			hit_points: 11,
+			currentHp: 11,
+		};
+		const baseSession = {
+			data: {
+				encounters: [{ id: "enc-1", monsters: [compactBestiaryParticipant(linkedTarget)] }],
+			},
+		};
+		const renameDraft = await flow.createDraft({
+			payload: { historyMode: "encounter", path: { campaign: "c", session: "s.json", encounter: "enc-1" }, targetInstanceId: "inst-w" },
+			generatedContent: { operations: [{ op: "create", entity: "monster", data: { name: "Shadow Fang", ac: [13], hp: { average: 11, formula: "2d8 + 2" } } }] },
+			customMonsterTarget: linkedTarget,
+			customSession: baseSession,
+		});
+		assert.equal(renameDraft.status, 200);
+		const renamedSaved = renameDraft.body.aiResponse.changes.resources[0].after.data.encounters[0].monsters[0];
+		assert.equal(renamedSaved.name, "Shadow Fang");
+		assert.equal(renamedSaved.nameOverride, "Shadow Fang");
+		assert.deepEqual(renamedSaved.bestiaryRef, linkedTarget.bestiaryRef);
+
+		const statEditDraft = await flow.createDraft({
+			payload: { historyMode: "encounter", path: { campaign: "c", session: "s.json", encounter: "enc-1" }, targetInstanceId: "inst-w" },
+			generatedContent: { operations: [{ op: "create", entity: "monster", data: { name: "Shadow Fang", ac: [17], hp: { average: 25, formula: "4d8 + 7" } } }] },
+			customMonsterTarget: linkedTarget,
+			customSession: baseSession,
+		});
+		assert.equal(statEditDraft.status, 200);
+		const localizedSaved = statEditDraft.body.aiResponse.changes.resources[0].after.data.encounters[0].monsters[0];
+		assert.equal(localizedSaved.bestiaryRef, undefined);
+		assert.equal(localizedSaved._localOverride, true);
+		assert.equal(localizedSaved.armor_class, 17);
+		assert.equal(localizedSaved.hit_points, 25);
+	},
+);
+
+await run(
+	"AI chat disambiguates multi-source Bestiary monsters, supports CUSTOM bestiaryId, hydrates context, and guards preview",
+	async () => {
+		const { resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts.js");
+		const { runChatToolTurn } = require("../server/modules/ai/application/chatToolTurn.js");
+		const { hydrateEncounterContext } = require("../server/modules/ai/application/encounterBestiaryContext.js");
+		const { buildPromptContext } = require("../server/modules/ai/application/buildPromptContext.js");
+		const { prepareChatActionCards } = require("../server/modules/ai/application/chatActionExecutor.js");
+		const {
+			PREVIEW_IGNORED_KEYS,
+			getEncounterParticipantMeta,
+		} = await import("../src/widgets/ai-response-modal/model/aiResponseModal.ts");
+		const {
+			createAiResponseCreatureFieldEditing,
+		} = await import("../src/widgets/ai-response-modal/ui/aiResponseCreatureFieldEditing.ts");
+
+		// 1. Tool contract supports bestiaryId and rejects non-CUSTOM source with bestiaryId
+		const byIdCall = resolveChatToolCall({
+			name: "create_encounter",
+			args: { clientId: "e1", data: { name: "Boss", monsters: [{ bestiaryId: "wolf-1", source: "CUSTOM" }] } },
+		});
+		assert.equal(byIdCall.operation.data.monsters[0].bestiaryId, "wolf-1");
+		assert.throws(
+			() => resolveChatToolCall({
+				name: "create_encounter",
+				args: { clientId: "e1", data: { name: "Boss", monsters: [{ bestiaryId: "wolf-1", source: "MM" }] } },
+			}),
+			/bestiaryId can only be used with source CUSTOM/,
+		);
+
+		// 2. Ambiguous monster triggers self-correction in runChatToolTurn, then succeeds with source
+		const rounds = [
+			[{ functionCall: { name: "create_encounter", args: { clientId: "e1", data: { name: "Watch", monsters: [{ monsterName: "Guard" }] } } } }],
+			[{ functionCall: { name: "create_encounter", args: { clientId: "e1", data: { name: "Watch", monsters: [{ monsterName: "Guard", source: "XMM" }] } } } }],
+			[{ text: "Готово." }],
+		];
+		let observedCorrection = "";
+		const turnResult = await runChatToolTurn({
+			modelName: "test",
+			systemInstruction: "",
+			userPrompt: "",
+			attachmentParts: [],
+			workspace: {},
+			language: "uk",
+			resolveBestiaryMonster: async (_name, source) => source
+				? { status: "ok", sources: [source] }
+				: { status: "ambiguous", sources: ["MM", "XMM"] },
+			gateway: {
+				generateChatToolTurn: async ({ contents }) => {
+					if (rounds.length === 2) {
+						observedCorrection = contents.at(-1).parts[0].functionResponse.response.error;
+					}
+					return { role: "model", parts: rounds.shift() };
+				},
+			},
+		});
+		assert.match(observedCorrection, /Ambiguous Bestiary monster "Guard": multiple sources exist \(MM, XMM\)/);
+		assert.equal(turnResult.actions.length, 1);
+		assert.equal(turnResult.actions[0].operations[0].data.monsters[0].source, "XMM");
+
+		// 3. Tool mode system instruction documents source, bestiaryId, rename-only, and bestiaryMissing
+		const toolSys = buildChatSystemInstruction({ useTools: true, responseLanguage: "uk", workspaceViewType: "encounter" });
+		assert.match(toolSys, /bestiaryId/);
+		assert.match(toolSys, /bestiaryMissing/);
+		assert.match(toolSys, /rename-only/);
+
+		// 4. hydrateEncounterContext handles null index without throwing and buildPromptContext uses bestiaryRef.name
+		const rawSessionData = {
+			encounters: [{
+				id: "enc-1",
+				name: "Ambush",
+				monsters: [{ bestiaryRef: { source: "MM", name: "Wolf" }, instanceId: "i-1", name: "Bob", nameOverride: "Bob" }],
+			}],
+		};
+		assert.equal(await hydrateEncounterContext(rawSessionData, async () => null), rawSessionData);
+		const promptCtx = buildPromptContext({
+			session: { id: "s1", name: "S1", data: rawSessionData },
+			encounterId: "enc-1",
+			encounterCreatureEditingEnabled: false,
+		});
+		assert.equal(promptCtx.currentEncounter.monsters[0].monsterName, "Wolf");
+
+		// 5. aiPatchService rejects ambiguous typed encounter monster and resolves CUSTOM by bestiaryId
+		await withTestSlug("ai-bestiary-disambiguation", async (slug) => {
+			await storage.writeJson(storage.campaignMetaPath(slug), { id: "c1", slug, name: "Тест" });
+			await storage.writeJson(storage.sessionPath(slug, "s1.json"), {
+				id: "s1",
+				name: "Сесія",
+				data: {
+					notes: [],
+					npcs: [],
+					locations: [],
+					scenes: [
+						{ id: "sc-1", texts: { summary: "Вхід" }, encounterId: "enc-1" },
+						{ id: "sc-2", texts: { summary: "Двір" }, encounterId: "" },
+					],
+					encounters: [{
+						id: "enc-1",
+						name: "Сутичка",
+						monsters: [{ bestiaryRef: { source: "MM", name: "Missing" }, instanceId: "missing-1", name: "Missing", bestiaryMissing: true }],
+					}],
+				},
+			});
+
+			await storage.withCampaignPreview(slug, async () => {
+				await storage.writeCustomBestiaryMonsters([
+					{ id: "custom-wolf-id", name: "Унікальний Тіньовий Вовк", source: "CUSTOM", hp: { average: 33 } },
+				]);
+				await assert.rejects(
+					aiPatchService.applyAiOperations({
+						payload: {
+							version: 2,
+							chatPlanVersion: 1,
+							operations: [
+								{
+									op: "update",
+									entity: "scene",
+									scope: "session",
+									id: "sc-2",
+									patch: { encounterClientId: "e-amb" },
+								},
+								{
+									op: "create",
+									entity: "encounter",
+									scope: "session",
+									clientId: "e-amb",
+									data: { sceneId: "sc-2", name: "Амбівалентний бій", monsters: [{ monsterName: "Guard" }] },
+								},
+							],
+						},
+						campaignSlug: slug,
+						sessionFile: "s1.json",
+						typedPlan: true,
+					}),
+					{ code: "AI_PLAN_INVALID", message: /Ambiguous Bestiary monster "Guard"/ },
+				);
+
+				const byIdApplied = await aiPatchService.applyAiOperations({
+					payload: {
+						version: 2,
+						chatPlanVersion: 1,
+						operations: [{
+							op: "update",
+							entity: "encounter",
+							scope: "session",
+							id: "enc-1",
+							patch: { monsters: [{ bestiaryId: "custom-wolf-id", source: "CUSTOM", name: "Вожак" }] },
+						}],
+					},
+					campaignSlug: slug,
+					sessionFile: "s1.json",
+					typedPlan: true,
+				});
+				const createdCustom = byIdApplied.updated.data.encounters[0].monsters[0];
+				assert.deepEqual(createdCustom.bestiaryRef, { source: "CUSTOM", name: "Унікальний Тіньовий Вовк", id: "custom-wolf-id" });
+				assert.equal(createdCustom.name, "Вожак");
+				assert.equal(createdCustom.nameOverride, "Вожак");
+			});
+
+			// Non-typed JSON mode catches AI_PLAN_INVALID on bestiaryMissing stat edits cleanly as warning
+			const jsonInvalid = await prepareChatActionCards(
+				{
+					storage,
+					historyWriter: new AiHistoryWriter(),
+					applyAiOperations: aiPatchService.applyAiOperations,
+					restoreAiResponseSnapshot: aiResponseHistoryService.restoreAiResponseSnapshot,
+					buildCustomMonsterChangeResources: aiResponseHistoryService.buildCustomMonsterChangeResources,
+					fillCurrentTargetIds,
+					applyMentionsToGeneratedContent: mentionProcessing.applyMentionsToGeneratedContent,
+					validateAiGeneratedContent: aiPayloadSchemas.validateAiGeneratedContent,
+				},
+				{
+					rawActions: [{
+						kind: "diff",
+						title: "Змінити зниклу істоту",
+						operations: [{ op: "update", entity: "encounter-creature", id: "missing-1", patch: { ac: [18] } }],
+					}],
+					campaignSlug: slug,
+					sessionFileName: "s1.json",
+					encounterId: "enc-1",
+				},
+			);
+			assert.equal(jsonInvalid.actionCards.length, 0);
+			assert.match(jsonInvalid.warnings.join(" "), /Bestiary stat block not found/);
+		});
+
+		// 6. AiResponseModal metadata & draft creature field edit preserve link on rename-only and localize on stat edit
+		assert.match(
+			getEncounterParticipantMeta({ bestiaryRef: { source: "XMM", name: "Wolf" }, currentHp: 11 }),
+			/XMM.*HP 11/,
+		);
+		assert.equal(PREVIEW_IGNORED_KEYS.has("bestiaryRef"), true);
+		assert.equal(PREVIEW_IGNORED_KEYS.has("nameOverride"), true);
+
+		const savedDrafts = [];
+		const initialMonster = {
+			bestiaryRef: { source: "MM", name: "Wolf" },
+			instanceId: "w-1",
+			name: "Wolf",
+			ac: [{ ac: 13 }],
+			currentHp: 11,
+		};
+		const draftResource = {
+			id: "res-1",
+			kind: "encounter",
+			after: {
+				id: "enc-1",
+				monsters: [initialMonster],
+			},
+		};
+		let currentEdit = {
+			resource: draftResource,
+			monster: initialMonster,
+			mode: "encounter-participant",
+			participantKey: "monster:id:w-1:1",
+		};
+		const editing = createAiResponseCreatureFieldEditing({
+			fieldEditingCreature: currentEdit,
+			setFieldEditingCreature: (next) => { currentEdit = next; },
+			isDraft: true,
+			resolvePreviewResource: (res) => res,
+			updateDraftResourceAfter: (_res, nextAfter) => savedDrafts.push(nextAfter),
+			toBestiaryMonster: (s) => s,
+		});
+		editing.saveCreatureFieldEdit({ ...initialMonster, name: "Alpha Wolf" });
+		const renamedDraftParticipant = savedDrafts[0].monsters[0];
+		assert.deepEqual(renamedDraftParticipant.bestiaryRef, { source: "MM", name: "Wolf" });
+		assert.equal(renamedDraftParticipant.nameOverride, "Alpha Wolf");
+		assert.equal(renamedDraftParticipant.ac, undefined);
+
+		const editingStat = createAiResponseCreatureFieldEditing({
+			fieldEditingCreature: {
+				resource: draftResource,
+				monster: initialMonster,
+				mode: "encounter-participant",
+				participantKey: "monster:id:w-1:1",
+			},
+			setFieldEditingCreature: () => {},
+			isDraft: true,
+			resolvePreviewResource: (res) => res,
+			updateDraftResourceAfter: (_res, nextAfter) => savedDrafts.push(nextAfter),
+			toBestiaryMonster: (s) => s,
+		});
+		editingStat.saveCreatureFieldEdit({ ...initialMonster, ac: [{ ac: 16 }] });
+		const localizedDraftParticipant = savedDrafts[1].monsters[0];
+		assert.equal(localizedDraftParticipant.bestiaryRef, undefined);
+		assert.equal(localizedDraftParticipant._localOverride, true);
+		assert.deepEqual(localizedDraftParticipant.ac, [{ ac: 16 }]);
 	},
 );
 

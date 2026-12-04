@@ -34,7 +34,11 @@ const sceneFields = {
 const participant = object({
 	monsterName: {
 		...string,
-		description: "Exact official English or custom Bestiary monster name. Required when omitting instanceId (adding, replacing, or refreshing a creature).",
+		description: "Exact official English or custom Bestiary monster name. Required when omitting instanceId and bestiaryId (adding, replacing, or refreshing a creature).",
+	},
+	bestiaryId: {
+		...string,
+		description: "Optional exact ID of an existing CUSTOM Bestiary monster from customBestiary.monsterRefs. Use with source \"CUSTOM\" when omitting instanceId.",
 	},
 	name: {
 		...string,
@@ -44,7 +48,10 @@ const participant = object({
 		...string,
 		description: "Exact existing participant instanceId to keep unchanged. Omit when adding, replacing, or refreshing a creature from the Bestiary.",
 	},
-	source: string,
+	source: {
+		...string,
+		description: "Exact Bestiary source code (e.g. XMM, MM, CUSTOM). Required whenever a monster name exists in multiple Bestiary sources.",
+	},
 	npcId: string,
 	npcClientId: string,
 });
@@ -211,7 +218,7 @@ function validate(schema, value, path) {
 		(schema.enum && !schema.enum.includes(value))) {
 		throw new Error(`${path} has an invalid value.`);
 	}
-	if (/\.(?:id|noteId|clientId|targetClientId|sessionClientId|sceneId|sceneClientId|encounterId|encounterClientId|instanceId|npcId|npcClientId)$/.test(path) && !value.trim()) {
+	if (/\.(?:id|noteId|clientId|targetClientId|sessionClientId|sceneId|sceneClientId|encounterId|encounterClientId|instanceId|npcId|npcClientId|bestiaryId)$/.test(path) && !value.trim()) {
 		throw new Error(`${path} must be a nonempty ID.`);
 	}
 }
@@ -244,8 +251,11 @@ function resolveChatToolCall({ name, args }, bestiaryOnly = false) {
 		const monsters = args?.[field]?.monsters;
 		if (Array.isArray(monsters)) {
 			monsters.forEach((entry, index) => {
-				if (entry.instanceId === undefined && !entry.monsterName?.trim()) {
+				if (entry.instanceId === undefined && !entry.monsterName?.trim() && !entry.bestiaryId?.trim()) {
 					throw new Error(`${name}.${field}.monsters[${index}].monsterName is required when instanceId is omitted. Use the exact Bestiary name in monsterName and put any display label in name.`);
+				}
+				if (entry.bestiaryId !== undefined && entry.source && entry.source.trim().toUpperCase() !== "CUSTOM") {
+					throw new Error(`${name}.${field}.monsters[${index}].bestiaryId can only be used with source CUSTOM.`);
 				}
 			});
 		}

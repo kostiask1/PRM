@@ -57,6 +57,7 @@ export interface EncounterPageRuntime {
 	requestCampaignReload(): void;
 	requestDiceRoll(request: EncounterPageDiceRollRequest): void;
 	requestPrompt(copy: EncounterPagePrompt): Promise<unknown>;
+	requestConfirmation(copy: EncounterPageMessage): Promise<unknown>;
 	setActiveEncounter(encounter: unknown): void;
 	setActiveSession(session: unknown): void;
 	showMessage(message: EncounterPageMessage): void;

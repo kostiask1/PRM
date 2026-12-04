@@ -55,6 +55,7 @@ export interface MonsterStatBlockProps {
 	monster: BestiaryMonster;
 	onNameClick?: (monster: BestiaryMonster) => void;
 	nameTitle?: ReactNode;
+	nameAccessory?: ReactNode;
 	onFavoriteChange?: Dispatch<SetStateAction<BestiaryFavorite[]>>;
 	favoriteActive?: boolean | null;
 	tokenImageOverrideUrl?: string | null;
@@ -95,6 +96,7 @@ export default function MonsterStatBlock({
 	monster,
 	onNameClick,
 	nameTitle,
+	nameAccessory,
 	onFavoriteChange,
 	favoriteActive = null,
 	tokenImageOverrideUrl = null,
@@ -282,6 +284,7 @@ export default function MonsterStatBlock({
 					showFavoriteAction={showFavoriteAction}
 					showAddToEncounterPicker={showAddToEncounterPicker}
 					nameTitle={nameTitle}
+					nameAccessory={nameAccessory}
 					onNameClick={onNameClick}
 					onFavorite={() => { void handleToggleFavorite(); }}
 					onAddToEncounter={handleAddToEncounter}

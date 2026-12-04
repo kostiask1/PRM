@@ -91,7 +91,7 @@ A session lives at `campaigns/<slug>/sessions/<fileName>`. Its outer record has 
 
 ### Encounters and participants
 
-`data.encounters[]` contains `{ id, name, monsters: [] }`. The `monsters` list includes all participant types, including player characters and NPCs. Each participant is an inline snapshot with a unique `instanceId` for that combatant. Multiple copies of a Bestiary monster can share a source identity and must have distinct instance IDs.
+`data.encounters[]` contains `{ id, name, monsters: [] }`. The `monsters` list includes all participant types, including player characters and NPCs. Every combatant has a unique `instanceId`. Linked monsters store a `bestiaryRef` (`source`, last known `name`, and `id` for CUSTOM) alongside their display name, optional local `nameOverride`, and combat state. The application reads their stat block from the current Bestiary. The first encounter-only stat change stores an independent inline stat block. Older inline participants are read as local creatures.
 
 For an authored monster participant, include `name`, `source`, `ac`, `hp`, and any stat block fields needed to run it. Track the initial/current combat state with `armor_class`, `hit_points` (maximum), and `currentHp`. Bestiary-derived snapshots can retain `originalBestiaryName` for source matching. Character snapshots use `participantType: "character"` and can reference `originalCharacterId` and `originalCharacterSlug`. Keep existing source/link metadata, `_localOverride`, and instance state when making targeted edits. `scene.encounterId` is null or the ID of an encounter in that session. Give each linked encounter one owning scene because deleting a scene also deletes its linked encounter.
 

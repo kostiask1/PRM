@@ -1184,7 +1184,7 @@ async function prepareChatActionCards(
 					})
 				: await executeOperations();
 		} catch (error) {
-			if (raw.typedPlan && error?.code === "AI_PLAN_INVALID") {
+			if (error?.code === "AI_PLAN_INVALID") {
 				warnings.push(error.message);
 				continue;
 			}

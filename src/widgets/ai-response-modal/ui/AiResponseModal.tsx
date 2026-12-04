@@ -36,6 +36,7 @@ import {
 	type SnapshotRecord,
 } from "../model/aiResponseModal.ts";
 import { useAiResponseDraftController } from "../model/useAiResponseDraftController.ts";
+import { useAiResponseBestiaryHydration } from "../model/useAiResponseBestiaryHydration.ts";
 import AiResponseCardDiff from "./AiResponseCardDiff.tsx";
 import AiResponseEncounterParticipantList from "./AiResponseEncounterParticipantList.tsx";
 import AiResponseEncounterMonsterChange from "./AiResponseEncounterMonsterChange.tsx";
@@ -134,6 +135,10 @@ function AiResponseModal({
 		invalidDraftMessage: lang.t("Invalid draft changes"),
 		emptyDraftMessage: lang.t("Draft value cannot be empty."),
 	});
+	const hydrateEncounterSnapshot = useAiResponseBestiaryHydration([
+		...(selectedResponseDiffResources || []),
+		...draftResources,
+	]);
 
 	if (!generatedPrompt) return null;
 
@@ -496,8 +501,13 @@ function AiResponseModal({
 
 	const renderEncounterDiff = (resource: PreviewResource) => {
 		resource = getEditedPreviewResource(resource);
-		const before = resource.before || null;
-		const after = resource.after || null;
+		const rawBefore = resource.before || null;
+		const rawAfter = resource.after || null;
+		const before = hydrateEncounterSnapshot(rawBefore);
+		const after = hydrateEncounterSnapshot(rawAfter);
+		if (before !== rawBefore || after !== rawAfter) {
+			resource = { ...resource, before, after };
+		}
 		const title = String(
 			(isObjectSnapshot(after) ? after.name : "") ||
 				(isObjectSnapshot(before) ? before.name : "") ||

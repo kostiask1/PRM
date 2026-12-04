@@ -1,4 +1,5 @@
 const fs = require("fs/promises");
+const { hydrateEncounterContext } = require("./encounterBestiaryContext");
 const path = require("path");
 const crypto = require("crypto");
 const { runChatToolTurn } = require("./chatToolTurn");
@@ -619,27 +620,51 @@ function createAiChatCommands({
 				async readSelectedSession(fileName) {
 					if (effectiveSettings.includeCurrentScene === false) return undefined;
 					const session = await storage.readSession(campaignSlug, fileName);
-					const data = filterSessionDataForAiContext(session.data || {});
+					const resolved = await hydrateEncounterContext(session.data, loadBestiaryIndex);
+					const data = filterSessionDataForAiContext(resolved || {});
 					if (Array.isArray(effectiveSettings.selectedSceneIds)) {
 						const ids = new Set(effectiveSettings.selectedSceneIds.map(String));
 						data.scenes = (data.scenes || []).filter((scene) => ids.has(String(scene.id)));
 					}
 					return { fileName, name: session.name, data };
 				},
-				async resolveBestiaryMonster(monsterName, source = "") {
+				async resolveBestiaryMonster(monsterName, source = "", bestiaryId = "") {
 					const index = await loadBestiaryIndex();
-					if (!index) return true;
-					const normalizedName = String(monsterName || "").trim().toLowerCase();
-					if (!normalizedName) return false;
+					if (!index) return { status: "ok", sources: [] };
 					const normalizedSource = String(source || "").trim().toUpperCase();
+					const normalizedId = String(bestiaryId ?? "").trim();
+					if (normalizedId) {
+						if (normalizedSource && normalizedSource !== "CUSTOM") {
+							return { status: "invalid_source", sources: [] };
+						}
+						for (const monster of index.values()) {
+							if (monster?.source === "CUSTOM" && monster.id != null && String(monster.id) === normalizedId) {
+								return { status: "ok", sources: ["CUSTOM"] };
+							}
+						}
+						return { status: "not_found", sources: [] };
+					}
+					const normalizedName = String(monsterName || "").trim().toLowerCase();
+					if (!normalizedName) return { status: "not_found", sources: [] };
 					if (normalizedSource) {
-						return index.has(`${normalizedName}|${normalizedSource}`);
+						return index.has(`${normalizedName}|${normalizedSource}`)
+							? { status: "ok", sources: [normalizedSource] }
+							: { status: "not_found", sources: [] };
 					}
 					const prefix = `${normalizedName}|`;
-					for (const key of index.keys()) {
-						if (key.startsWith(prefix)) return true;
+					const sources = [];
+					const seen = new Set();
+					for (const [key, monster] of index.entries()) {
+						if (!key.startsWith(prefix)) continue;
+						const entrySource = String(monster?.source || key.slice(prefix.length)).toUpperCase();
+						if (entrySource && !seen.has(entrySource)) {
+							seen.add(entrySource);
+							sources.push(entrySource);
+						}
 					}
-					return false;
+					if (sources.length === 0) return { status: "not_found", sources: [] };
+					if (sources.length === 1) return { status: "ok", sources };
+					return { status: "ambiguous", sources };
 				},
 				async listCustomBestiaryNames() {
 					const index = await loadBestiaryIndex();

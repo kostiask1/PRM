@@ -16,6 +16,16 @@ interface EncounterMonsterActionModalsProps {
 	onFieldChoose(action: MonsterAiAction): void;
 }
 
+function canEditGlobalBestiaryMonster(
+	monster: EncounterViewParticipant | null,
+): boolean {
+	return Boolean(
+		monster &&
+			isCustomBestiarySource(monster.source) &&
+			(!monster._localOverride || monster.bestiaryRef),
+	);
+}
+
 export default function EncounterMonsterActionModals({
 	aiActionMonster,
 	fieldActionMonster,
@@ -29,7 +39,7 @@ export default function EncounterMonsterActionModals({
 			<MonsterAiActionModal
 				aiActionMonster={aiActionMonster as BestiaryMonster | null}
 				showLocalEdit={true}
-				showGlobalEdit={isCustomBestiarySource(aiActionMonster?.source)}
+				showGlobalEdit={canEditGlobalBestiaryMonster(aiActionMonster)}
 				targetLabel={lang.t("Encounter creature")}
 				onCancel={onAiCancel}
 				onChoose={onAiChoose}
@@ -37,7 +47,7 @@ export default function EncounterMonsterActionModals({
 			<MonsterAiActionModal
 				aiActionMonster={fieldActionMonster as BestiaryMonster | null}
 				showLocalEdit={true}
-				showGlobalEdit={isCustomBestiarySource(fieldActionMonster?.source)}
+				showGlobalEdit={canEditGlobalBestiaryMonster(fieldActionMonster)}
 				targetLabel={lang.t("Encounter creature")}
 				title={lang.t("Edit creature")}
 				actionIcon="edit"

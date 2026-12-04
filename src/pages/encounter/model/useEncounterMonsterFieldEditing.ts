@@ -107,6 +107,7 @@ export function useEncounterMonsterFieldEditing(options: Options) {
 	return {
 		actionMonster,
 		editingMonster: editing?.monster || null,
+		willCopyStatBlock: editing?.mode === "local-edit" && Boolean(editing.original.bestiaryRef),
 		openAction,
 		closeAction,
 		chooseAction,

@@ -67,17 +67,33 @@
 
 .EncounterView__headerActions {
 	display: flex;
+	align-items: center;
+	align-self: center;
 	gap: var(--space-2);
 	position: relative;
 }
 
 .EncounterView__headerActionsToggle {
-	display: none !important;
+	display: inline-flex;
 }
 
 .EncounterView__headerActionsMenu {
-	display: flex;
+	position: absolute;
+	top: calc(100% + var(--space-1));
+	right: 0;
+	z-index: 20;
+	display: none;
+	align-items: center;
 	gap: var(--space-2);
+	padding: var(--space-2);
+	border: 1px solid color-mix(in srgb, var(--border), transparent 35%);
+	border-radius: var(--radius-md);
+	background: var(--panel);
+	box-shadow: var(--shadow);
+}
+
+.EncounterView__headerActions.is_open .EncounterView__headerActionsMenu {
+	display: flex;
 }
 
 .EncounterView__historyControls {
@@ -89,17 +105,15 @@
 .EncounterView__viewModeSwitch {
 	display: flex;
 	gap: var(--space-1);
-	padding-right: var(--space-1);
+	padding-right: var(--space-2);
 	border-right: 1px solid color-mix(in srgb, var(--border), transparent 50%);
-	margin-right: var(--space-1);
 }
 
 .EncounterView__gridColumnsSwitch {
 	display: flex;
 	gap: var(--space-1);
-	padding-right: var(--space-1);
+	padding-right: var(--space-2);
 	border-right: 1px solid color-mix(in srgb, var(--border), transparent 50%);
-	margin-right: var(--space-1);
 }
 
 .EncounterView__gridColumnsSwitch .Button {
@@ -197,6 +211,17 @@
 	border: 0;
 }
 
+.EncounterView__bestiaryBadge {
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	padding: 0.15rem 0.45rem;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+
 .EncounterView__monsterConditions {
 	padding-bottom: var(--space-3);
 }
@@ -220,18 +245,13 @@
 
 .EncounterView__gridItem .MonsterStatBlock__token_wrapper {
 	width: var(--monster-token-size);
-	height: var(--monster-token-size);
+	height: auto;
 	z-index: 1;
 }
 
 .EncounterView__gridItem .MonsterStatBlock__token_wrapper:has(.ImageDropzone) {
 	height: auto;
 	width: 160px;
-}
-
-.MonsterStatBlock__tokenDragProxy {
-	width: 100%;
-	height: 100%;
 }
 
 .EncounterView__gridItem .MonsterStatBlock__replaceTokenButton {
@@ -249,35 +269,6 @@
 
 	.EncounterView__headerActions {
 		margin-left: var(--space-1);
-	}
-
-	.EncounterView__headerActionsToggle {
-		display: inline-flex !important;
-	}
-
-	.EncounterView__headerActionsMenu {
-		position: absolute;
-		top: calc(100% + var(--space-1));
-		right: 0;
-		z-index: 20;
-		display: none;
-		align-items: center;
-		gap: var(--space-2);
-		padding: var(--space-2);
-		border: 1px solid color-mix(in srgb, var(--border), transparent 35%);
-		border-radius: var(--radius-md);
-		background: var(--panel);
-		box-shadow: var(--shadow);
-	}
-
-	.EncounterView__headerActions.is_open .EncounterView__headerActionsMenu {
-		display: flex;
-	}
-
-	.EncounterView__viewModeSwitch,
-	.EncounterView__gridColumnsSwitch {
-		padding-right: var(--space-2);
-		margin-right: 0;
 	}
 }
 

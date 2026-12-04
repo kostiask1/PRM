@@ -323,6 +323,7 @@ interface HeaderDetailsProps {
 	showFavoriteAction: boolean;
 	showAddToEncounterPicker: boolean;
 	nameTitle?: ReactNode;
+	nameAccessory?: ReactNode;
 	onNameClick?: (monster: BestiaryMonster) => void;
 	onFavorite: () => void;
 	onAddToEncounter: () => void;
@@ -376,6 +377,7 @@ function MonsterNameRow(props: HeaderDetailsProps) {
 				onNameClick={props.onNameClick}
 				highlight={helpers.highlight}
 			/>
+			{props.nameAccessory}
 			<MonsterFavoriteAction
 				presentation={presentation}
 				onFavorite={props.onFavorite}

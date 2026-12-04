@@ -1,3 +1,5 @@
+const { hydrateEncounterContext } = require("./encounterBestiaryContext");
+
 const MAX_RECENT_CHAT_MESSAGES = 12;
 const SUMMARY_TRIGGER_UNSUMMARIZED = 14;
 const SUMMARY_KEEP_RECENT = 10;
@@ -223,7 +225,8 @@ async function buildChatWorkspaceContext(
 	const visibleLocations = locations.filter((l) => !l?._aiIgnored).map(stripIgnoredNotesFromEntity);
 	const customMonsters = Array.isArray(customBestiaryRaw?.monster) ? customBestiaryRaw.monster : [];
 
-	const filteredSessionData = session?.data ? filterSessionDataForAiContext(session.data) : null;
+	const currentSessionData = await hydrateEncounterContext(session?.data, () => storage.getBestiaryIndex());
+	const filteredSessionData = currentSessionData ? filterSessionDataForAiContext(currentSessionData) : null;
 	const scenes = Array.isArray(filteredSessionData?.scenes) ? filteredSessionData.scenes : [];
 	const encounters = Array.isArray(filteredSessionData?.encounters) ? filteredSessionData.encounters : [];
 	const currentScene = sceneId ? scenes.find((s) => String(s?.id ?? "") === sceneId) || null : null;
@@ -380,6 +383,9 @@ async function buildChatWorkspaceContext(
 			: customMonsters;
 		contextPayload.customBestiary = {
 			monsterNames: filteredCustomMonsters.map((m) => m?.name).filter(Boolean),
+			monsterRefs: filteredCustomMonsters
+				.filter((m) => m?.name)
+				.map((m) => ({ id: m.id, name: m.name, source: "CUSTOM" })),
 			...(commands.includes("bestiary") || contextSettings.includeBestiary
 				? {
 						monsters: (hasExplicitBestiary
@@ -391,12 +397,16 @@ async function buildChatWorkspaceContext(
 		};
 	}
 
+	const mentionedSession =
+		session && currentSessionData !== session.data
+			? { ...session, data: currentSessionData }
+			: session;
 	const mentionedEntities = resolveMentionedEntities({
 		mentionedNames,
 		characters,
 		npcs,
 		locations,
-		session,
+		session: mentionedSession,
 		customMonsters,
 	});
 	const matchedKeys = new Set();
@@ -501,7 +511,7 @@ function buildChatSystemInstruction({
 		useTools ? [
 			"Use the declared tools for workspace reads and changes. A change tool stages one command. Group all dependent commands in the same turn, in dependency order. Use a unique clientId for a new record and targetClientId for a later command that targets it.",
 			"For multiple new sessions give each a unique clientId, and specify sessionClientId on every session-specific creation, session note, update_session or scope move. Create custom monsters before using their exact name and source CUSTOM in fights. For a new session, create it with a clientId and use that as sessionClientId on its scenes, NPCs and encounters. For a linked fight, create the scene first with a clientId, then create the encounter with its own clientId and set data.sceneClientId to the scene reference. For an existing scene use data.sceneId. For an NPC combatant provide npcClientId or npcId, monsterName for the exact Bestiary stat block, and source if applicable.",
-			"Use exact IDs as strings. For NPCs and locations, set campaign or session scope explicitly. Existing encounter creatures use their instance IDs in update_encounter_creature. In update_encounter, keep instanceId ONLY for unchanged participants you want to retain as-is; OMIT instanceId when adding a participant, replacing a participant with another creature, or refreshing a participant's stat block from the Bestiary (keeping instanceId preserves the old embedded stat block unchanged).",
+			"Use exact IDs as strings. For NPCs and locations, set campaign or session scope explicitly. When adding, replacing, or refreshing a creature in create_encounter or update_encounter, include exact source (e.g. XMM, MM, CUSTOM) whenever a name exists in multiple sources; for CUSTOM monsters you may also pass bestiaryId from customBestiary.monsterRefs with source \"CUSTOM\". Existing encounter creatures use their instance IDs in update_encounter_creature. In update_encounter_creature, send ONLY stats: { name } for a rename-only request (to keep the Bestiary link), never return unchanged fields, and do NOT propose stat changes when bestiaryMissing is true. In update_encounter, keep instanceId ONLY for unchanged participants you want to retain as-is; OMIT instanceId when adding a participant, replacing a participant with another creature, or refreshing a participant's stat block from the Bestiary (keeping instanceId preserves the participant's combat state and local edits).",
 			"To target an existing session from campaign view, select it with select_plan_session before proposing the changes.",
 			"Once tools are finished, respond in Markdown. Describe proposed changes as proposals. The application creates and renders the action cards and their status — never write action-card status lines in your reply.",
 		].join("\n") : [
@@ -538,7 +548,7 @@ RULES FOR OPERATIONS:
 1. NEVER invent existing IDs. Always use the exact "id" (or "slug"/"name" if id absent) found in WORKSPACE CONTEXT or mentionedEntities.
 2. When a current session is active, always specify "scope": "campaign" or "scope": "session" on npc/location operations. Scenes ALWAYS use "scope": "session" (never "scope": "campaign") and "data": { "texts": { "summary": "...", "goal": "...", "stakes": "...", "location": "..." } } with non-empty fields in ${langLabel}.
 3. For NEW sessions (whenever the DM asks to create/plan a new session, adventure session, or @session): ALWAYS emit { "op": "create", "entity": "session", "clientId": "session-1", "data": { "name": "..." } } (omit "scope") as the FIRST operation in "operations[]" (NEVER append into an existing session!), and in the SAME action's "operations[]" populate it immediately after with any requested session notes ({ "op": "appendNote", "entity": "session", "note": { "title": "...", "text": "..." } }), session NPCs ({ "op": "create", "entity": "npc", "scope": "session", "data": { "firstName": "...", ... } }), session locations ({ "op": "create", "entity": "location", "scope": "session", "data": { "name": "...", ... } }), player characters ({ "op": "create", "entity": "character", "scope": "campaign", "data": { "firstName": "...", ... } }), custom monsters ("entity": "monster"), encounters ("scope": "session" with "clientId"), and linked scenes ("scope": "session" with "texts" and "encounterClientId").
-4. For NEW encounters: every "create" "encounter" operation MUST use "scope": "session", MUST define a unique "clientId" (e.g. "encounter-1"), MUST omit final "id", MUST list each creature instance as its own item in "monsters": [{ "monsterName": "Official English Name or Custom Monster Name", "name": "Optional label" }] (do NOT use count/quantity), and MUST be paired inside the SAME action's "operations" array with either:
+4. For NEW encounters: every "create" "encounter" operation MUST use "scope": "session", MUST define a unique "clientId" (e.g. "encounter-1"), MUST omit final "id", MUST list each creature instance as its own item in "monsters": [{ "monsterName": "Official English Name or Custom Monster Name", "source": "XMM|MM|CUSTOM", "name": "Optional label" }] (include "bestiaryId" for CUSTOM monsters from customBestiary.monsterRefs when known; do NOT use count/quantity), and MUST be paired inside the SAME action's "operations" array with either:
    - { "op": "update", "entity": "scene", "scope": "session", "id": "EXACT_EXISTING_SCENE_ID", "patch": { "encounterClientId": "encounter-1" } } (only if the existing scene does not already have an "encounterId"), OR
    - { "op": "create", "entity": "scene", "scope": "session", "clientId": "scene-1", "data": { "texts": { "summary": "...", "goal": "...", "stakes": "...", "location": "..." }, "encounterClientId": "encounter-1" } }.
    Optionally include a tactical combat-mechanics note on that scene via appendNote ("targetClientId": "scene-1" or existing scene "id") in the same action card.
@@ -547,10 +557,10 @@ RULES FOR OPERATIONS:
       - ALWAYS emit one { "op": "update", "entity": "encounter-creature", "id": "EXACT_INSTANCE_ID", "patch": { ...changed stat-block fields only... } } per creature (omit "scope"). For translating or editing multiple creatures, emit multiple "encounter-creature" operations in the same action's "operations[]" array — NEVER use entity "encounter" with full stat blocks inside "patch.monsters" for stat edits or translations!
       - CRITICAL: "id" MUST be the creature's exact "instanceId" from currentEncounter.monsters (NOT its base "id"!).
       - Editable fields: name, size, type, alignment, ac, hp, speed, str, dex, con, int, wis, cha, cr, save, skill, senses, languages, resist, immune, vulnerable, conditionImmune, spellcasting, trait, action, bonus, reaction, legendary.
-      - Creature edits are encounter-local: NEVER use entity "monster" to edit an encounter creature, NEVER modify player-character participants (participantType === "character"), NEVER put stat-block fields (trait, action, ac, hp, senses, etc.) inside entity "encounter" patch.monsters, and NEVER return unchanged fields in "patch". For array fields (trait, action, bonus, reaction, legendary, etc.), return the complete updated array.
+      - Creature edits are encounter-local: NEVER use entity "monster" to edit an encounter creature, NEVER modify player-character participants (participantType === "character"), NEVER put stat-block fields (trait, action, ac, hp, senses, etc.) inside entity "encounter" patch.monsters, and NEVER return unchanged fields in "patch". For a rename, send only "name". If bestiaryMissing is true, do not propose stat changes for that participant. For array fields (trait, action, bonus, reaction, legendary, etc.), return the complete updated array.
    b) Changing encounter title or creature composition (adding/removing creatures, swapping a creature for another monster, renaming the encounter):
       - Use { "op": "update", "entity": "encounter", "scope": "session", "id": "EXACT_ENCOUNTER_ID", "patch": { "name": "...", "monsters": [...] } }.
-      - For every existing creature that stays unchanged in the encounter, preserve its exact "instanceId" ({ "instanceId": "inst-...", "monsterName": "Original Bestiary Name", "name": "Current display name" }) so its ID, HP, and local stat-block edits are preserved; omit "instanceId" for newly added creatures AND whenever replacing a creature with another monster or refreshing its stat block from the Bestiary.
+      - For every existing creature that stays unchanged in the encounter, preserve its exact "instanceId" ({ "instanceId": "inst-...", "monsterName": "Original Bestiary Name", "source": "XMM|MM|CUSTOM", "name": "Current display name" }) so its ID, HP, and local stat-block edits are preserved; omit "instanceId" for newly added creatures AND whenever replacing a creature with another monster or refreshing its stat block from the Bestiary (supplying "source", and "bestiaryId" for CUSTOM when known).
    c) Combined requests (e.g., add a new enemy AND buff/translate an existing creature):
       - Put the entity "encounter" update first (preserving existing "instanceId" values), followed by entity "encounter-creature" updates in the same action's "operations" array.
 6. Omit "scope" for "session", "monster" (custom bestiary), and "encounter-creature" operations.
@@ -793,7 +803,8 @@ async function buildChatContextPreview(
 	const visibleNpcs = npcs.filter((n) => !n?._aiIgnored).map(stripIgnoredNotesFromEntity);
 	const visibleLocations = locations.filter((l) => !l?._aiIgnored).map(stripIgnoredNotesFromEntity);
 	const customMonsters = Array.isArray(customBestiaryRaw?.monster) ? customBestiaryRaw.monster : [];
-	const filteredSessionData = session?.data ? filterSessionDataForAiContext(session.data) : null;
+	const currentSessionData = await hydrateEncounterContext(session?.data, () => storage.getBestiaryIndex());
+	const filteredSessionData = currentSessionData ? filterSessionDataForAiContext(currentSessionData) : null;
 	const scenes = Array.isArray(filteredSessionData?.scenes) ? filteredSessionData.scenes : [];
 	const encounters = Array.isArray(filteredSessionData?.encounters) ? filteredSessionData.encounters : [];
 	const currentScene = sceneId ? scenes.find((s) => String(s?.id ?? "") === sceneId) || null : null;

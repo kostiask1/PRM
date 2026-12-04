@@ -70,6 +70,7 @@ import "../../../assets/components/MonsterFieldEditModal.css";
 export interface MonsterFieldEditModalProps {
 	editingMonster?: MonsterData | null;
 	title?: ReactNode;
+	saveNotice?: ReactNode;
 	onCancel: () => void;
 	onSave?: (monster: NamedMonsterData) => void | Promise<void>;
 	RulesReferenceContent?: ComponentType<MonsterParserReferenceContentProps> | null;
@@ -119,6 +120,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
 export default function MonsterFieldEditModal({
 	editingMonster,
 	title = lang.t("Edit creature"),
+	saveNotice,
 	onCancel,
 	onSave,
 	RulesReferenceContent = null,
@@ -596,6 +598,7 @@ export default function MonsterFieldEditModal({
 							{error && (
 								<div className="MonsterFieldEditModal__error">{error}</div>
 							)}
+							{saveNotice && <p className="muted">{saveNotice}</p>}
 							<div className="MonsterFieldEditModal__mode_switch">
 								<Button
 									variant={editMode === "fields" ? "primary" : "ghost"}

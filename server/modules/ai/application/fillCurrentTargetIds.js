@@ -28,12 +28,12 @@ function assignSceneTarget(operation, targets) {
 
 function assignCustomMonsterTarget(operation, targets) {
 	if (!targets.customMonsterTarget) return;
-	const id = asText(targets.customMonsterTarget.id);
+	const id = asText(targets.customMonsterTarget.bestiaryRef?.id ?? targets.customMonsterTarget.id);
 	if (id) {
 		operation.id = id;
 		return;
 	}
-	const name = asText(targets.customMonsterTarget.name);
+	const name = asText(targets.customMonsterTarget.bestiaryRef?.name || targets.customMonsterTarget.name);
 	if (name) operation.name = name;
 }
 

@@ -1,5 +1,6 @@
 import { request } from "../../../shared/api/index.ts";
 import type { MonsterData } from "../model/MonsterStatBlockModel.ts";
+import type { BestiaryRef } from "../../../../shared/encounterBestiary.mjs";
 
 export interface BestiaryMonster extends MonsterData {
 	name: string;
@@ -27,6 +28,12 @@ function withNoCache(options: RequestInit): RequestInit {
 }
 
 export const bestiaryApi = {
+	resolveReferences: (refs: BestiaryRef[], signal?: AbortSignal) =>
+		request<(BestiaryMonster | null)[]>("/bestiary/resolve-references", {
+			method: "POST",
+			body: JSON.stringify({ refs }),
+			signal,
+		}),
 	getBestiarySources: (options: RequestInit = {}) =>
 		request<BestiarySource[]>("/bestiary/sources", options),
 	getBestiaryData: (source: string, options: RequestInit = {}) =>

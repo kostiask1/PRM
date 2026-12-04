@@ -5,6 +5,7 @@ import type {
 	SessionDomainId,
 } from "../../../entities/session/index.js";
 import type { EncounterEditorState } from "./contracts.ts";
+import { compactBestiaryParticipant } from "../../../../shared/encounterBestiary.mjs";
 
 export interface EncounterFlushOptions {
 	throwOnError?: boolean;
@@ -65,7 +66,10 @@ export function useEncounterPersistence({
 			if (updateUi) setIsSaving(true);
 			const save = saveQueueRef.current.then(async () => {
 				try {
-					const result = await sessionApi.updateEncounter(campaignSlug, sessionId, encounterId, pendingEncounter);
+					const result = await sessionApi.updateEncounter(campaignSlug, sessionId, encounterId, {
+						...pendingEncounter,
+						monsters: pendingEncounter.monsters?.map(compactBestiaryParticipant),
+					});
 					lastSaveFailureRef.current = null;
 					if (result) onSaved?.(result, queuedCountRef.current > 1 || Boolean(pendingEncounterRef.current));
 					return result;

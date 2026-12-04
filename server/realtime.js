@@ -226,6 +226,7 @@ function notifyChange(req) {
 function shouldNotifyRealtimeChange(req, res) {
 	if (!req.originalUrl?.startsWith("/api/")) return false;
 	if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return false;
+	if (res.locals?.readOnly) return false;
 	return !(res.statusCode >= 400);
 }
 

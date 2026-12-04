@@ -1,3 +1,11 @@
+import {
+	bestiaryRefKey,
+	createBestiaryRef,
+	hasStatBlockChanges,
+	hydrateBestiaryParticipant,
+	localizeBestiaryParticipant,
+	setLinkedParticipantName,
+} from "../../../../shared/encounterBestiary.mjs";
 import type {
 	CampaignEntityRecord,
 	CampaignRecord,
@@ -332,12 +340,29 @@ export function isCustomBestiarySource(source: unknown): boolean {
 	return String(source || "").toUpperCase() === "CUSTOM";
 }
 
+function escapeRegex(value: string): string {
+	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasCustomLocalDisplayName(monster: EncounterViewParticipant): boolean {
+	if (!monster.bestiaryRef || !monster.nameOverride) return false;
+	const override = String(monster.nameOverride).trim();
+	const baseName = getBaseMonsterName(monster);
+	if (!override || !baseName) return false;
+	if (override.toLowerCase() === baseName.toLowerCase()) return false;
+	return !new RegExp(`^${escapeRegex(baseName)}\\s+#\\d+$`, "i").test(override);
+}
+
 export function getEncounterGridMonsterKey(
 	monster: EncounterViewParticipant,
 ): string {
-	return monster._localOverride
-		? getLocalMonsterKey(monster)
-		: getOfficialMonsterGridKey(monster);
+	if (monster._localOverride || monster.bestiaryMissing) {
+		return getLocalMonsterKey(monster);
+	}
+	const baseKey = getOfficialMonsterGridKey(monster);
+	return hasCustomLocalDisplayName(monster)
+		? `${baseKey}|${normalizeKeyPart(monster.nameOverride)}`
+		: baseKey;
 }
 
 function getOfficialMonsterGridKey(monster: EncounterViewParticipant): string {
@@ -347,7 +372,7 @@ function getOfficialMonsterGridKey(monster: EncounterViewParticipant): string {
 }
 
 function getPreferredGridMonsterName(monster: EncounterViewParticipant): unknown {
-	return monster.originalBestiaryName || monster.name;
+	return monster.originalBestiaryName || monster.bestiaryRef?.name || monster.name;
 }
 
 export function getEncounterGridProjection(
@@ -944,10 +969,40 @@ function mergeEncounterMonsterFromAi(
 	instanceId: string,
 	options: MonsterAiUpdateOptions,
 ): EncounterViewParticipant {
-	const maxHp = getNextMonsterMaxHp(next, current);
+	if (current.bestiaryRef && options.localOverride && !hasStatBlockChanges(current, next)) {
+		const nextName = String(next.name || "").trim();
+		return nextName && nextName !== String(current.name || "").trim()
+			? setLinkedParticipantName(current, nextName)
+			: current;
+	}
+	const linked = current.bestiaryRef;
+	const nextRef = linked && !options.localOverride ? createBestiaryRef(next) : undefined;
+	if (linked && nextRef) {
+		if (bestiaryRefKey(linked) === bestiaryRefKey(nextRef)) {
+			return hydrateBestiaryParticipant(current, next);
+		}
+		const { nameOverride: _droppedOverride, ...retargeted } = current;
+		return hydrateBestiaryParticipant(
+			{
+				...retargeted,
+				bestiaryRef: nextRef,
+				name: String(next.name || current.name || ""),
+				...(nextRef.id !== undefined ? { id: nextRef.id } : {}),
+			},
+			next,
+		);
+	}
+	const averageChanged = getStructuredMonsterAverageHp(next.hp) !== getStructuredMonsterAverageHp(current.hp);
+	const maxHp = averageChanged && next.hit_points === current.hit_points
+		? parseInteger(getStructuredMonsterAverageHp(next.hp)) || getNextMonsterMaxHp(next, current)
+		: getNextMonsterMaxHp(next, current);
 	const currentHp = getNextMonsterCurrentHp(next, current, maxHp, options);
 	return {
-		...ensureEncounterMonsterId(next),
+		...(linked ? localizeBestiaryParticipant(current) : {}),
+		...ensureEncounterMonsterId(localizeBestiaryParticipant(next)),
+		...(linked && current.id !== undefined ? { id: current.id } : {}),
+		...(current.initiative !== undefined ? { initiative: current.initiative } : {}),
+		...(current.npcId !== undefined ? { npcId: current.npcId } : {}),
 		instanceId,
 		...(current.encounterConditions !== undefined ? { encounterConditions: current.encounterConditions } : {}),
 		...getLocalMonsterIdentity(current, next, options.localOverride),
@@ -1109,13 +1164,33 @@ function replaceMonsterHp(
 	if (index < 0) return monsters;
 	return monsters.map((monster, monsterIndex) =>
 		monsterIndex === index
-			? { ...monster, hit_points: hp, currentHp: hp }
+			? { ...setEncounterMonsterMaximumHp(monster, hp), currentHp: hp }
 			: monster,
 	);
 }
 
-export function getBaseMonsterName(monster: { name?: unknown; originalBestiaryName?: unknown }): string {
-	const raw = String(monster.originalBestiaryName || monster.name || "").trim();
+export function setEncounterMonsterMaximumHp(monster: EncounterViewParticipant, maxHp: number): EncounterViewParticipant {
+	const local = localizeBestiaryParticipant(monster);
+	const hp = local.hp;
+	const currentHp = Number(local.currentHp);
+	return {
+		...local,
+		...(hp && typeof hp === "object" ? { hp: { ...hp, average: maxHp, special: undefined } } : {}),
+		hit_points: maxHp,
+		currentHp: Number.isFinite(currentHp)
+			? (maxHp > 0 ? Math.min(currentHp, maxHp) : currentHp)
+			: maxHp,
+	};
+}
+
+export function getBaseMonsterName(monster: {
+	name?: unknown;
+	originalBestiaryName?: unknown;
+	bestiaryRef?: { name?: unknown } | null;
+}): string {
+	const raw = String(
+		monster.originalBestiaryName || monster.bestiaryRef?.name || monster.name || "",
+	).trim();
 	return raw.replace(/\s+#\d+$/, "").trim();
 }
 
@@ -1146,11 +1221,11 @@ export function autoIndexEncounterMonsters(
 	if (matchingIndexes.length === 1) {
 		const firstIndex = matchingIndexes[0];
 		const firstMonster = updated[firstIndex];
-		if (!/#\d+$/.test(String(firstMonster.name || ""))) {
-			updated[firstIndex] = {
-				...firstMonster,
-				name: `${baseName} #1`,
-			};
+		const currentName = String(firstMonster.name || "").trim();
+		const hasCustomName = Boolean(firstMonster.nameOverride) ||
+			(Boolean(currentName) && currentName.toLowerCase() !== baseName.toLowerCase());
+		if (!hasCustomName && !/#\d+$/.test(currentName)) {
+			updated[firstIndex] = setLinkedParticipantName(firstMonster, `${baseName} #1`);
 		}
 	}
 
@@ -1163,10 +1238,10 @@ export function autoIndexEncounterMonsters(
 		}
 	});
 
-	const indexedNewMonster = {
-		...newMonster,
-		name: `${baseName} #${maxNum + 1}`,
-	};
+	const indexedNewMonster = setLinkedParticipantName(
+		newMonster,
+		`${baseName} #${maxNum + 1}`,
+	);
 
 	return [...updated, indexedNewMonster];
 }

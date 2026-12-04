@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { classNames, lang } from "../../../../shared/lib/index.js";
+import { Tooltip } from "../../../../shared/ui/index.js";
 import type { BestiaryMonster } from "../../../../entities/bestiary/index.js";
 import { isEncounterCharacterParticipant } from "../../../../entities/encounter/index.js";
 import {
@@ -25,6 +26,7 @@ interface EncounterDetailProps {
 	setGridItemRef: (instanceId: string, node: HTMLDivElement | null) => void;
 	onAiAction: (monster: EncounterViewParticipant) => void;
 	onFieldEdit: (monster: EncounterViewParticipant) => void;
+	onChooseBestiarySource: EncounterViewModel["chooseBestiarySource"];
 	onOpenConditionPicker: (instanceId: string) => void;
 	onTokenImageChange: (
 		monster: EncounterViewParticipant,
@@ -82,6 +84,7 @@ function EncounterSelectedDetail(props: EncounterDetailProps) {
 }
 
 function EncounterMonsterStatBlock({ monster, props, layoutMode }: { monster: EncounterViewParticipant; props: EncounterDetailProps; layoutMode?: "grid" }) {
+	const sourceAvailable = !monster.bestiaryRef || (monster.hit_points !== undefined && !monster.bestiaryMissing);
 	return (
 		<div className="EncounterView__monsterCard">
 			<div className="EncounterView__monsterConditions">
@@ -89,9 +92,16 @@ function EncounterMonsterStatBlock({ monster, props, layoutMode }: { monster: En
 			</div>
 		<MonsterStatBlock
 			monster={monster as BestiaryMonster}
-			onAiAction={(value) => props.onAiAction(value as EncounterViewParticipant)}
-			onFieldEdit={(value) => props.onFieldEdit(value as EncounterViewParticipant)}
-			onTokenImageChange={(value, imageUrl) => props.onTokenImageChange(value as EncounterViewParticipant, imageUrl)}
+			nameAccessory={(!monster.bestiaryRef || monster.bestiaryMissing) && (
+				<Tooltip content={lang.t(monster.bestiaryMissing ? "Choose a replacement Bestiary source" : "This stat block belongs to this encounter. Click to link to the Bestiary.")}>
+					<button type="button" className="EncounterView__bestiaryBadge" onClick={() => void props.onChooseBestiarySource(monster)}>
+						{lang.t(monster.bestiaryMissing ? "Bestiary entry missing" : "Local creature")}
+					</button>
+				</Tooltip>
+			)}
+			onAiAction={sourceAvailable ? () => props.onAiAction(monster) : undefined}
+			onFieldEdit={sourceAvailable ? () => props.onFieldEdit(monster) : undefined}
+			onTokenImageChange={sourceAvailable ? (_, imageUrl) => props.onTokenImageChange(monster, imageUrl) : undefined}
 			tokenUploadCampaignSlug={props.campaignSlug}
 			tokenImageOverrideUrl={props.getMonsterImageOverride(monster)}
 			layoutMode={layoutMode}

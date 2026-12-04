@@ -73,8 +73,8 @@ function validateReferences(operation, created) {
 		}
 	}
 	for (const participant of (operation.data || operation.patch)?.monsters || []) {
-		const { npcId, npcClientId, monsterName } = participant;
-		if ((npcId || npcClientId) && (!monsterName?.trim() || (npcId && npcClientId))) {
+		const { npcId, npcClientId, monsterName, bestiaryId } = participant;
+		if ((npcId || npcClientId) && ((!monsterName?.trim() && !bestiaryId?.trim()) || (npcId && npcClientId))) {
 			throw new Error("An NPC participant needs one NPC reference and a Bestiary stat block.");
 		}
 		if (npcClientId) {
@@ -86,6 +86,16 @@ function validateReferences(operation, created) {
 		if (created.has(clientId)) throw new Error(`Duplicate result reference ${clientId}.`);
 		created.set(clientId, { entity, scope });
 	}
+}
+
+function normalizeResolutionResult(raw) {
+	if (typeof raw === "boolean") {
+		return raw ? { status: "ok", sources: [] } : { status: "not_found", sources: [] };
+	}
+	if (raw && typeof raw === "object" && typeof raw.status === "string") {
+		return { status: raw.status, sources: Array.isArray(raw.sources) ? raw.sources : [] };
+	}
+	return { status: raw ? "ok" : "not_found", sources: [] };
 }
 
 async function validateBatchBestiaryMonsters(
@@ -110,12 +120,38 @@ async function validateBatchBestiaryMonsters(
 			for (const p of (operation.data || operation.patch)?.monsters || []) {
 				if (p.instanceId !== undefined) continue;
 				const lookupName = String(p.monsterName || p.name || "").trim();
+				const bestiaryId = String(p.bestiaryId ?? "").trim();
 				const source = typeof p.source === "string" ? p.source.trim().toUpperCase() : "";
-				if (!lookupName) continue;
-				if ((!source || source === "CUSTOM") && batchMonsters.has(lookupName.toLowerCase())) continue;
+				if (!lookupName && !bestiaryId) continue;
+				if (bestiaryId) {
+					if (source && source !== "CUSTOM") {
+						throw new Error("bestiaryId can only be used with source CUSTOM.");
+					}
+					if (typeof resolveBestiaryMonster === "function") {
+						const resolution = normalizeResolutionResult(
+							await resolveBestiaryMonster(lookupName, "CUSTOM", bestiaryId),
+						);
+						if (resolution.status !== "ok") {
+							throw new Error(`Bestiary stat block not found for custom monster ID ${bestiaryId}.`);
+						}
+					}
+					continue;
+				}
+				const inBatch = (!source || source === "CUSTOM") && batchMonsters.has(lookupName.toLowerCase());
+				if (source === "CUSTOM" && inBatch) continue;
 				if (typeof resolveBestiaryMonster !== "function") continue;
-				const found = await resolveBestiaryMonster(lookupName, source);
-				if (!found) {
+				const resolution = normalizeResolutionResult(await resolveBestiaryMonster(lookupName, source));
+				const allSources = inBatch
+					? Array.from(new Set(["CUSTOM", ...resolution.sources]))
+					: resolution.sources;
+				if (!source && allSources.length > 1) {
+					throw new Error(`Ambiguous Bestiary monster "${lookupName}": multiple sources exist (${allSources.join(", ")}). Specify source (or bestiaryId for a CUSTOM monster).`);
+				}
+				if (inBatch) continue;
+				if (resolution.status === "ambiguous") {
+					throw new Error(`Ambiguous Bestiary monster "${lookupName}": multiple sources exist (${resolution.sources.join(", ")}). Specify source (or bestiaryId for a CUSTOM monster).`);
+				}
+				if (resolution.status !== "ok") {
 					const diskCustomNames = typeof listCustomBestiaryNames === "function"
 						? await listCustomBestiaryNames()
 						: [];

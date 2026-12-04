@@ -6,9 +6,10 @@ import {
 } from "../../../entities/campaign/index.js";
 import { sessionApi } from "../../../entities/session/index.js";
 import {
-	createEncounterMonsterInstance,
+	createLinkedEncounterMonster,
 	type EncounterMonster,
 } from "../../../entities/encounter/index.js";
+import { compactBestiaryParticipant } from "../../../../shared/encounterBestiary.mjs";
 import { Button } from "../../../shared/ui/index.js";
 import { lang } from "../../../shared/lib/index.js";
 import "../../../assets/components/AddMonsterToEncounterModal.css";
@@ -132,7 +133,7 @@ export default function AddMonsterToEncounterModalContent({
 				campaign.slug,
 				session.fileName,
 				encounter.id,
-				createEncounterMonsterInstance(monster),
+				compactBestiaryParticipant(createLinkedEncounterMonster(monster)),
 			);
 			requestCampaignsReload();
 			closeModal(true);

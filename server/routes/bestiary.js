@@ -33,6 +33,15 @@ router.get("/search", async (req, res, next) => {
 	}
 });
 
+router.post("/resolve-references", async (req, res, next) => {
+	res.locals.readOnly = true;
+	try {
+		res.json(await bestiaryCommands.resolveReferences(req.body || {}));
+	} catch (error) {
+		next(error);
+	}
+});
+
 router.get("/favorites", async (req, res, next) => {
 	try {
 		res.json(await bestiaryCommands.listFavorites());

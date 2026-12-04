@@ -98,6 +98,12 @@ export const PREVIEW_IGNORED_KEYS = new Set([
 	"isCharactersCollapsed",
 	"isNpcsCollapsed",
 	"isLocationsCollapsed",
+	"bestiaryRef",
+	"bestiaryMissing",
+	"nameOverride",
+	"_localOverride",
+	"originalBestiaryName",
+	"instanceId",
 ]);
 export const CARD_IGNORED_KEYS = new Set([
 	...PREVIEW_IGNORED_KEYS,
@@ -288,8 +294,13 @@ export function getEncounterParticipantMeta(
 	const ac = getEncounterParticipantAc(participant);
 	const hp = getEncounterParticipantHp(participant);
 	const challenge = participant.cr || participant.challenge;
+	const source =
+		participant.source ||
+		(isObjectSnapshot(participant.bestiaryRef)
+			? participant.bestiaryRef.source
+			: "");
 	return [
-		formatSource(participant.source),
+		formatSource(source),
 		ac ? `AC ${String(ac)}` : "",
 		hp ? `HP ${String(hp)}` : "",
 		challenge ? `CR ${String(challenge)}` : "",
@@ -305,6 +316,10 @@ const ENCOUNTER_PARTICIPANT_STAT_IGNORED_KEYS = new Set([
 	"originalCharacterId",
 	"originalCharacterSlug",
 	"participantType",
+	"bestiaryRef",
+	"bestiaryMissing",
+	"nameOverride",
+	"_localOverride",
 ]);
 
 function getEncounterMonsterStatSnapshot(

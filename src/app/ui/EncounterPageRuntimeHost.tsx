@@ -7,6 +7,7 @@ import {
 import { getThemeColorScheme } from "../../shared/lib/index.js";
 import {
 	alert,
+	confirm,
 	prompt,
 	refreshEntitiesAction,
 	requestCampaignsReloadAction,
@@ -79,6 +80,10 @@ export default function EncounterPageRuntimeHost({
 		(copy) => dispatch(prompt(copy)),
 		[dispatch],
 	);
+	const requestConfirmation = useCallback<EncounterPageRuntime["requestConfirmation"]>(
+		(copy) => dispatch(confirm(copy)),
+		[dispatch],
+	);
 	const setActiveEncounter = useCallback<
 		EncounterPageRuntime["setActiveEncounter"]
 	>((encounter) => {
@@ -110,6 +115,7 @@ export default function EncounterPageRuntimeHost({
 			requestCampaignReload,
 			requestDiceRoll,
 			requestPrompt,
+			requestConfirmation,
 			setActiveEncounter,
 			setActiveSession,
 			showMessage,
@@ -130,6 +136,7 @@ export default function EncounterPageRuntimeHost({
 			requestCampaignReload,
 			requestDiceRoll,
 			requestPrompt,
+			requestConfirmation,
 			setActiveEncounter,
 			setActiveSession,
 			showMessage,

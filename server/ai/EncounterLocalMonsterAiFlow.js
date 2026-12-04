@@ -1,4 +1,10 @@
 const { normalizeCustomMonster } = require("../aiCustomMonsterService");
+const {
+	hasStatBlockChanges,
+	localizeBestiaryParticipant,
+	mergeEncounterStatPatch,
+	setLinkedParticipantName,
+} = require("../../shared/encounterBestiary.mjs");
 const { asText } = require("./AiHistoryWriter");
 
 const LOCAL_MONSTER_ERROR = "AI did not return any valid creature.";
@@ -122,6 +128,39 @@ function buildLocalEncounterMonsterFromOperation(
 ) {
 	const operation = findMonsterOperation(generatedContent);
 	if (!operation || !targetMonster) return null;
+	if (targetMonster.bestiaryRef) {
+		const opName = normalizeOperationValue(operation.op);
+		const payloadFields = opName === "update" ? operationPatch(operation) : operationData(operation);
+		if (!hasStatBlockChanges(targetMonster, payloadFields, { partial: opName === "update" })) {
+			const nextName = asText(
+				payloadFields.name ||
+					(opName === "update" ? getUpdatedMonsterName(operation, targetMonster) : targetMonster.name),
+			) || targetMonster.name;
+			return { name: nextName, nameOverride: nextName, bestiaryRef: targetMonster.bestiaryRef };
+		}
+		if (targetMonster.bestiaryMissing) return null;
+		const raw = {
+			...targetMonster,
+			...payloadFields,
+			id: opName === "update"
+				? getUpdatedMonsterId(operation, targetMonster)
+				: (payloadFields.id || targetMonster.id),
+			name: payloadFields.name || targetMonster.name,
+		};
+		inheritOriginalBestiaryName(raw, targetMonster);
+		inheritTargetImage(raw, targetMonster);
+		const normalized = normalizeCustomMonster(raw);
+		if (!normalized) return null;
+		const normalizedTarget = normalizeCustomMonster(targetMonster);
+		if (normalizedTarget && !hasStatBlockChanges(normalizedTarget, normalized)) {
+			const nextName = asText(normalized.name) || targetMonster.name;
+			return { name: nextName, nameOverride: nextName, bestiaryRef: targetMonster.bestiaryRef };
+		}
+		const editable = { ...payloadFields };
+		for (const key of ["bestiaryRef", "bestiaryMissing", "nameOverride", "instanceId", "initiative", "encounterConditions", "currentHp", "npcId"]) delete editable[key];
+		return mergeEncounterStatPatch(localizeBestiaryParticipant(targetMonster), editable, normalized);
+	}
+	if (targetMonster.bestiaryMissing) return null;
 	const raw = createRawMonsterInput(operation, targetMonster);
 	inheritOriginalBestiaryName(raw, targetMonster);
 	inheritTargetImage(raw, targetMonster);
@@ -191,16 +230,27 @@ function getSafeCurrentHp(monster, nextMaxHp) {
 }
 
 function createLocalParticipant(monster, nextMonster, targetInstanceId) {
+	if (monster.bestiaryRef && nextMonster.bestiaryRef) {
+		return setLinkedParticipantName(monster, nextMonster.name);
+	}
 	const nextMaxHp = getMonsterMaxHp(nextMonster, monster.hit_points);
+	const firstAc = Array.isArray(nextMonster.ac) && nextMonster.ac.length > 0 ? nextMonster.ac[0] : undefined;
+	const nextAc = firstAc !== undefined
+		? (typeof firstAc === "object" && firstAc ? firstAc.ac : firstAc)
+		: undefined;
 	return {
+		...(monster.bestiaryRef ? localizeBestiaryParticipant(monster) : {}),
 		...nextMonster,
 		instanceId: targetInstanceId,
-		source: monster.source,
+		source: monster.bestiaryRef?.source || monster.source,
 		originalBestiaryName:
-			monster.originalBestiaryName ||
+			monster.bestiaryRef?.name || monster.originalBestiaryName ||
 			nextMonster.originalBestiaryName ||
 			nextMonster.name,
 		_localOverride: true,
+		...(monster.initiative !== undefined ? { initiative: monster.initiative } : {}),
+		...(monster.encounterConditions !== undefined ? { encounterConditions: monster.encounterConditions } : {}),
+		...(nextAc !== undefined ? { armor_class: nextAc } : {}),
 		currentHp: getSafeCurrentHp(monster, nextMaxHp),
 		hit_points: nextMaxHp,
 	};

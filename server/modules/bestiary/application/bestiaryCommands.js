@@ -245,6 +245,7 @@ async function replaceCustomMonster({
 	rawMonster,
 }) {
 	const next = buildReplacementCustomMonster(previous, rawMonster);
+	if (previous.id != null) next.id = previous.id;
 	requireReplacementMonsterName(next);
 	const nextNameKey = monsterNameKey(next);
 	requireUniqueCustomMonsterName(monsters, index, nextNameKey);
@@ -409,6 +410,15 @@ function createBestiaryCommands(repository) {
 	}
 
 	return {
+		async resolveReferences({ refs }) {
+			if (!Array.isArray(refs) || refs.some((ref) =>
+				!ref || typeof ref.source !== "string" || typeof ref.name !== "string" ||
+				(ref.id != null && typeof ref.id !== "string" && typeof ref.id !== "number"),
+			)) fail("Invalid bestiary references.", 400);
+			if (!refs.length) return [];
+			const { resolveBestiaryRefs } = await import("../../../../shared/encounterBestiary.mjs");
+			return resolveBestiaryRefs(refs, await repository.getIndex());
+		},
 		async listSources() {
 			const all = await repository.readAllMonsters();
 			const sources = all.exists

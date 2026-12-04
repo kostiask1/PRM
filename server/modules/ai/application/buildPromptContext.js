@@ -220,7 +220,7 @@ function projectEncounterMonster(monster) {
 	const value = valueOr(monster, {});
 	return {
 		name: value.name,
-		monsterName: firstTruthy([value.originalBestiaryName, value.name]),
+		monsterName: firstTruthy([value.originalBestiaryName, value.bestiaryRef?.name, value.name]),
 		cr: firstTruthy([value.cr, value.challenge_rating]),
 	};
 }

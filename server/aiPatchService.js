@@ -1,4 +1,14 @@
 const storage = require("./storage");
+const { randomUUID } = require("node:crypto");
+const {
+	compactBestiaryParticipant,
+	createBestiaryRef,
+	hydrateBestiaryParticipant,
+	localizeBestiaryParticipant,
+	mergeEncounterStatPatch,
+	resolveBestiaryRefs,
+	setLinkedParticipantName,
+} = require("../shared/encounterBestiary.mjs");
 const { createSessionCommands } = require("./modules/session/application/sessionCommands");
 const { createFileSessionRepository } = require("./modules/session/infrastructure/fileSessionRepository");
 const { normalizeCustomMonster } = require("./aiCustomMonsterService");
@@ -616,16 +626,28 @@ function getMonsterLookupName(monster) {
 	return asText(monster?.monsterName || monster?.name);
 }
 
-function findBestiaryMonsterByName(bestiaryIndex, monsterName) {
+function findBestiaryMonstersByName(bestiaryIndex, monsterName) {
 	const searchPrefix = `${monsterName.toLowerCase()}|`;
+	const matches = [];
 	for (const [key, monster] of bestiaryIndex.entries()) {
-		if (key.startsWith(searchPrefix)) return monster;
+		if (key.startsWith(searchPrefix)) matches.push(monster);
 	}
-	return null;
+	return matches;
 }
 
-function createMonsterInstanceId(now = Date.now(), random = Math.random()) {
-	return `inst-${now}-${Math.floor(random * 10000)}`;
+function findBestiaryMonsterByName(bestiaryIndex, monsterName) {
+	return findBestiaryMonstersByName(bestiaryIndex, monsterName)[0] || null;
+}
+
+function findBestiaryMonsterById(bestiaryIndex, bestiaryId) {
+	const targetId = String(bestiaryId ?? "").trim();
+	if (!targetId) return null;
+	for (const monster of bestiaryIndex.values()) {
+		if (monster?.source === "CUSTOM" && monster.id != null && String(monster.id) === targetId) {
+			return monster;
+		}
+	}
+	return null;
 }
 
 function getMonsterInstanceId(monster, resolved) {
@@ -650,7 +672,7 @@ function projectMonsterIdentity(monster, resolved, monsterName) {
 	return {
 		...resolved,
 		id: getMonsterInstanceId(monster, resolved),
-		instanceId: createMonsterInstanceId(),
+		instanceId: `inst-${randomUUID()}`,
 		name: getMonsterDisplayName(monster, resolved, monsterName),
 		originalBestiaryName: getOriginalBestiaryName(resolved, monsterName),
 		source: getMonsterSource(monster, resolved),
@@ -694,18 +716,36 @@ function projectMonsterCombatStats(resolved) {
 
 function buildMonsterInstance(monster, bestiaryIndex) {
 	const monsterName = getMonsterLookupName(monster);
-	if (!monsterName) return null;
-	const resolved = monster[TYPED_BESTIARY_SOURCE]
-		? bestiaryIndex.get(`${monsterName.toLowerCase()}|${String(monster.source).toUpperCase()}`)
-		: findBestiaryMonsterByName(bestiaryIndex, monsterName);
-	if (monster[TYPED_BESTIARY_SOURCE] && !resolved) {
-		throw invalidAiPlan(`Bestiary stat block not found for ${monsterName}.`);
+	const hasBestiaryId = monster?.bestiaryId !== undefined && asText(monster.bestiaryId) !== "";
+	if (!monsterName && !hasBestiaryId) return null;
+	let resolved = null;
+	if (monster[TYPED_BESTIARY_SOURCE]) {
+		resolved = hasBestiaryId
+			? findBestiaryMonsterById(bestiaryIndex, monster.bestiaryId)
+			: bestiaryIndex.get(`${monsterName.toLowerCase()}|${String(monster.source).toUpperCase()}`);
+	} else if (hasBestiaryId) {
+		resolved = findBestiaryMonsterById(bestiaryIndex, monster.bestiaryId);
+	} else if (asText(monster.source)) {
+		resolved = bestiaryIndex.get(`${monsterName.toLowerCase()}|${asText(monster.source).toUpperCase()}`) ||
+			findBestiaryMonsterByName(bestiaryIndex, monsterName);
+	} else {
+		resolved = findBestiaryMonsterByName(bestiaryIndex, monsterName);
 	}
-	return {
-		...projectMonsterIdentity(monster, resolved, monsterName),
+	if (monster[TYPED_BESTIARY_SOURCE] && !resolved) {
+		throw invalidAiPlan(`Bestiary stat block not found for ${monsterName || monster.bestiaryId}.`);
+	}
+	const participant = {
+		...projectMonsterIdentity(monster, resolved, monsterName || resolved?.name || ""),
 		...projectMonsterCombatStats(resolved),
 		...(monster[TYPED_BESTIARY_SOURCE] && monster.npcId !== undefined ? { npcId: monster.npcId } : {}),
 	};
+	const bestiaryRef = resolved && createBestiaryRef(resolved);
+	if (!bestiaryRef) return participant;
+	const explicitName = asText(monster?.name);
+	const linked = explicitName && explicitName !== resolved.name
+		? { ...participant, bestiaryRef, nameOverride: explicitName }
+		: { ...participant, bestiaryRef };
+	return compactBestiaryParticipant(linked);
 }
 
 function normalizeEncounterFromAi(rawEncounter, bestiaryIndex, fallbackName) {
@@ -2270,17 +2310,39 @@ function resolveTypedEncounterParticipants(context, input, previous = []) {
 			return entry;
 		}
 		const name = asText(entry.monsterName || entry.name);
-		const bestiaryEntry = entry.source ? bestiaryIndex.get(`${name.toLowerCase()}|${entry.source.trim().toUpperCase()}`)
-			: findBestiaryMonsterByName(bestiaryIndex, name);
-		if (!bestiaryEntry) throw invalidAiPlan(`Bestiary stat block not found for ${name}.`);
+		let bestiaryEntry = null;
+		if (entry.bestiaryId !== undefined) {
+			if (entry.source && entry.source.trim().toUpperCase() !== "CUSTOM") {
+				throw invalidAiPlan("bestiaryId can only be used with source CUSTOM.");
+			}
+			bestiaryEntry = findBestiaryMonsterById(bestiaryIndex, entry.bestiaryId);
+			if (!bestiaryEntry) {
+				throw invalidAiPlan(`Bestiary stat block not found for custom monster ID ${entry.bestiaryId}.`);
+			}
+		} else if (entry.source) {
+			bestiaryEntry = bestiaryIndex.get(`${name.toLowerCase()}|${entry.source.trim().toUpperCase()}`);
+			if (!bestiaryEntry) throw invalidAiPlan(`Bestiary stat block not found for ${name}.`);
+		} else {
+			const matches = findBestiaryMonstersByName(bestiaryIndex, name);
+			if (matches.length === 0) {
+				throw invalidAiPlan(`Bestiary stat block not found for ${name}.`);
+			}
+			if (matches.length > 1) {
+				throw invalidAiPlan(`Ambiguous Bestiary monster "${name}": multiple sources exist (${matches.map((m) => m.source).join(", ")}). Specify source (or bestiaryId for a CUSTOM monster).`);
+			}
+			bestiaryEntry = matches[0];
+		}
+		const customBestiaryMeta = bestiaryEntry.source === "CUSTOM" && bestiaryEntry.id != null
+			? { bestiaryId: bestiaryEntry.id }
+			: {};
 		if (entry.npcClientId === undefined && entry.npcId === undefined) {
-			return { ...entry, source: bestiaryEntry.source, monsterName: bestiaryEntry.name, [TYPED_BESTIARY_SOURCE]: true };
+			return { ...entry, ...customBestiaryMeta, source: bestiaryEntry.source, monsterName: bestiaryEntry.name, [TYPED_BESTIARY_SOURCE]: true };
 		}
 		const id = entry.npcClientId === undefined ? entry.npcId : state.clientIdMap.get(entry.npcClientId)?.id;
 		const npcs = state.sessionData?.data?.npcs;
 		const npc = id === undefined ? null : findByIdentity(npcs, { id }, "npc");
 		if (!npc) throw invalidAiPlan("The encounter NPC does not belong to this session.");
-		return { ...entry, source: bestiaryEntry.source, monsterName: bestiaryEntry.name, npcId: npc.id, name: entry.name || getCharacterDisplayName(npc), [TYPED_BESTIARY_SOURCE]: true };
+		return { ...entry, ...customBestiaryMeta, source: bestiaryEntry.source, monsterName: bestiaryEntry.name, npcId: npc.id, name: entry.name || getCharacterDisplayName(npc), [TYPED_BESTIARY_SOURCE]: true };
 	});
 }
 
@@ -2325,7 +2387,7 @@ function getMonsterMatchingPredicates() {
 			const lookupName = getMonsterLookupName(entry).toLowerCase();
 			if (!lookupName) return false;
 			const existingBaseName = asText(
-				existing.originalBestiaryName || existing.name,
+				existing.bestiaryRef?.name || existing.originalBestiaryName || existing.name,
 			).toLowerCase();
 			const existingDisplayName = asText(existing.name).toLowerCase();
 			const reqDisplayName = asText(entry.name).toLowerCase();
@@ -2339,13 +2401,19 @@ function getMonsterMatchingPredicates() {
 			if (existing.participantType === "character") return false;
 			const lookupName = getMonsterLookupName(entry).toLowerCase();
 			if (!lookupName) return false;
-			const existingBaseName = asText(existing.originalBestiaryName).toLowerCase();
+			const existingBaseName = asText(existing.bestiaryRef?.name || existing.originalBestiaryName).toLowerCase();
 			return Boolean(existingBaseName && existingBaseName === lookupName);
 		},
 	];
 }
 
 const ENCOUNTER_COMPOSITION_META_KEYS = new Set([
+	"bestiaryId",
+	"bestiaryRef",
+	"bestiaryMissing",
+	"nameOverride",
+	"initiative",
+	"encounterConditions",
 	"npcClientId",
 	"npcId",
 	"id",
@@ -2419,9 +2487,12 @@ function reconcileEncounterMonsters(
 				) {
 					const statPatch = extractEncounterMonsterStatPatch(entry);
 					if (statPatch) {
-						const edited = buildEditedEncounterCreature(matched, statPatch);
+						const edited = buildEditedEncounterCreature(matched, statPatch, bestiaryIndex);
 						if (edited) return edited;
 					}
+				}
+				if (matched.bestiaryRef && nextName && nextName !== asText(matched.name)) {
+					return setLinkedParticipantName(matched, nextName);
 				}
 				return {
 					...matched,
@@ -2473,6 +2544,13 @@ async function applyEncounterOperation(state, operation) {
 }
 
 const ENCOUNTER_CREATURE_PROTECTED_FIELDS = Object.freeze([
+	"bestiaryId",
+	"bestiaryRef",
+	"bestiaryMissing",
+	"nameOverride",
+	"initiative",
+	"encounterConditions",
+	"npcId",
 	"id",
 	"instanceId",
 	"source",
@@ -2555,7 +2633,41 @@ function getEncounterCreatureCurrentHp(monster, nextMaxHp) {
 		: nextMaxHp;
 }
 
-function buildEditedEncounterCreature(monster, patch) {
+function buildEditedEncounterCreature(monster, patch, bestiaryIndex) {
+	const linked = monster.bestiaryRef;
+	if (linked) {
+		if (Object.keys(patch).every((key) => key === "name")) {
+			const nextName = asText(patch.name);
+			return nextName ? setLinkedParticipantName(monster, nextName) : monster;
+		}
+		const [source] = resolveBestiaryRefs([linked], bestiaryIndex);
+		if (!source) throw invalidAiPlan(`Bestiary stat block not found for ${linked.name}.`);
+		monster = hydrateBestiaryParticipant(monster, source);
+		const normalizedSource = normalizeCustomMonster(monster);
+		const normalizedPreview = normalizeCustomMonster({
+			...monster,
+			...patch,
+			id: monster.id,
+			name: patch.name || monster.name,
+		});
+		const onlyNameOrNoop = Object.keys(patch).every(
+			(key) =>
+				key === "name" ||
+				JSON.stringify(patch[key]) === JSON.stringify(monster[key]) ||
+				(normalizedSource &&
+					normalizedPreview &&
+					hasOwn(normalizedSource, key) &&
+					hasOwn(normalizedPreview, key) &&
+					JSON.stringify(normalizedPreview[key]) === JSON.stringify(normalizedSource[key])),
+		);
+		if (onlyNameOrNoop) {
+			const updated = hasOwn(patch, "name") && asText(patch.name)
+				? setLinkedParticipantName(monster, patch.name)
+				: monster;
+			return compactBestiaryParticipant(updated);
+		}
+		monster = localizeBestiaryParticipant(monster);
+	}
 	const normalized = normalizeCustomMonster({
 		...monster,
 		...patch,
@@ -2563,12 +2675,11 @@ function buildEditedEncounterCreature(monster, patch) {
 		name: patch.name || monster.name,
 	});
 	if (!normalized) return null;
-	const nextMaxHp = getEncounterCreatureMaxHp(
-		normalized,
-		monster.hit_points,
-	);
+	const nextMaxHp = linked && !hasOwn(patch, "hp")
+		? getEncounterCreatureMaxHp({ hit_points: patch.hit_points }, monster.hit_points)
+		: getEncounterCreatureMaxHp(normalized, monster.hit_points);
 	const editedMonster = {
-		...normalized,
+		...(linked ? mergeEncounterStatPatch(monster, patch, normalized) : normalized),
 		instanceId: monster.instanceId,
 		source: monster.source,
 		originalBestiaryName:
@@ -2582,10 +2693,11 @@ function buildEditedEncounterCreature(monster, patch) {
 	for (const key of ["id", "participantType", "imageUrl", "npcId"]) {
 		if (hasOwn(monster, key)) editedMonster[key] = monster[key];
 	}
+	if (linked && hasOwn(patch, "ac")) editedMonster.armor_class = getOfficialMonsterArmorClass(editedMonster);
 	return editedMonster;
 }
 
-function replaceEncounterCreatureTargets(monsters, targetId, patch, requireInstanceId = false) {
+function replaceEncounterCreatureTargets(monsters, targetId, patch, requireInstanceId, bestiaryIndex) {
 	const hasInstanceMatch = monsters.some((monster) =>
 		isEncounterCreatureTarget(monster, targetId),
 	);
@@ -2595,7 +2707,7 @@ function replaceEncounterCreatureTargets(monsters, targetId, patch, requireInsta
 	let saved = null;
 	const nextMonsters = monsters.map((monster) => {
 		if (!isMatch(monster, targetId)) return monster;
-		const nextMonster = buildEditedEncounterCreature(monster, patch);
+		const nextMonster = buildEditedEncounterCreature(monster, patch, bestiaryIndex);
 		if (!nextMonster) return monster;
 		saved ||= nextMonster;
 		return nextMonster;
@@ -2603,18 +2715,21 @@ function replaceEncounterCreatureTargets(monsters, targetId, patch, requireInsta
 	return { nextMonsters, saved };
 }
 
-function applyEncounterCreatureUpdate(state, operation) {
+async function applyEncounterCreatureUpdate(state, operation) {
 	const encounters = getSessionEncounters(state.sessionData);
 	const encounter = findEncounterById(encounters, asText((state.typedPlan && operation.encounterId) || state.encounterId));
 	const targetId = getEncounterCreatureTargetId(operation);
 	const patch = getEncounterCreaturePatch(operation);
 	if (!encounter || !targetId || Object.keys(patch).length === 0) return null;
 	const monsters = Array.isArray(encounter.monsters) ? encounter.monsters : [];
+	const bestiaryIndex = monsters.some((monster) => monster?.bestiaryRef) && Object.keys(patch).some((key) => key !== "name")
+		? await storage.getBestiaryIndex() : new Map();
 	const replacement = replaceEncounterCreatureTargets(
 		monsters,
 		targetId,
 		patch,
 		state.typedPlan,
+		bestiaryIndex,
 	);
 	if (!replacement.saved) return null;
 	encounter.monsters = replacement.nextMonsters;
@@ -3163,9 +3278,9 @@ async function dispatchEncounterOperation(state, operation) {
 	return operationOutcome(result, false, true);
 }
 
-function dispatchEncounterCreatureOperation(state, operation) {
+async function dispatchEncounterCreatureOperation(state, operation) {
 	return operationOutcome(
-		applyEncounterCreatureOperation(state, operation),
+		await applyEncounterCreatureOperation(state, operation),
 		false,
 		true,
 	);

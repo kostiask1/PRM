@@ -176,7 +176,7 @@ function getPersistentMonsterFieldSavePlan(
 		kind: "persistent",
 		mode: mode === "edit" ? "edit" : "create",
 		instanceId: original.instanceId,
-		originalName: String(original.name || ""),
+		originalName: String((original.bestiaryRef as { id?: string | number } | undefined)?.id ?? original.name ?? ""),
 		monster,
 		normalizedName: normalizeMonsterName(monster.name),
 	};
@@ -201,6 +201,14 @@ function getMonsterFieldEditDraft(
 	target: EncounterMonsterTarget,
 	defaultName: string,
 ): EncounterMonsterTarget {
+	if (mode === "edit") {
+		const refName = (target.bestiaryRef as { name?: unknown } | undefined)?.name;
+		if (typeof refName === "string" && refName.trim()) {
+			const { nameOverride: _dropped, ...rest } = target;
+			return { ...rest, name: refName };
+		}
+		return target;
+	}
 	if (mode !== "create-based") return target;
 	return {
 		...target,
@@ -224,7 +232,11 @@ function getNamedCustomMonster(
 	draft: Record<string, unknown>,
 ): BestiaryMonster | null {
 	if (typeof draft.name !== "string" || !draft.name.trim()) return null;
-	return { ...draft, name: draft.name, source: "CUSTOM" };
+	const monster = { ...draft, name: draft.name, source: "CUSTOM" };
+	for (const key of ["bestiaryRef", "bestiaryMissing", "nameOverride", "instanceId", "initiative", "currentHp", "encounterConditions", "npcId"] as const) {
+		delete (monster as Record<string, unknown>)[key];
+	}
+	return monster;
 }
 
 export function normalizeMonsterName(value: unknown): string {
@@ -284,11 +296,15 @@ function getLocalAiGenerationPlan(
 	monster: EncounterMonsterTarget,
 	translate: (value: string) => string,
 ): MonsterAiGenerationPlan {
+	const renameHint = monster.bestiaryRef
+		? translate("If the request only changes the creature's name, keep all other stat-block fields unchanged.")
+		: "";
 	return {
 		finalInstructions: [
 			translate(
 				"Edit the selected creature for this encounter only. Return a complete custom creature stat block and do not change the global bestiary creature.",
 			),
+			renameHint,
 			`${translate("Current encounter creature")}:\n${JSON.stringify(monster, null, 2)}`,
 			instructions,
 		]

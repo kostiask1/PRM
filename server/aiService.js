@@ -1,3 +1,5 @@
+const { getBestiaryIndex } = require("./storage");
+const { hydrateEncounterContext } = require("./modules/ai/application/encounterBestiaryContext");
 const {
 	buildPromptContext,
 } = require("./modules/ai/application/buildPromptContext");
@@ -208,10 +210,29 @@ async function generateContent({
 		imagePromptBasePrompt,
 	});
 
+	let cachedIndexPromise = null;
+	const loadBestiaryIndex = () => {
+		if (!cachedIndexPromise) cachedIndexPromise = getBestiaryIndex();
+		return cachedIndexPromise;
+	};
+	const resolvedSessionData = await hydrateEncounterContext(session?.data, loadBestiaryIndex);
+	const resolvedCurrentSessionData = contextData?.currentSession?.data
+		? await hydrateEncounterContext(contextData.currentSession.data, loadBestiaryIndex)
+		: contextData?.currentSession?.data;
+	const hydratedContextData =
+		resolvedCurrentSessionData !== contextData?.currentSession?.data
+			? {
+					...contextData,
+					currentSession: {
+						...contextData.currentSession,
+						data: resolvedCurrentSessionData,
+					},
+				}
+			: contextData;
 	const contextJson = buildPromptContext({
 		campaign,
-		session,
-		contextData,
+		session: resolvedSessionData === session?.data ? session : { ...session, data: resolvedSessionData },
+		contextData: hydratedContextData,
 		entityTargetScope,
 		encounterId,
 		simplifiedNotesEnabled,
