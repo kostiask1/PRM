@@ -58,7 +58,7 @@ export default function CampaignEntityCardNotes<Entity extends CardEntity>({
 	onReorderDrop,
 }: CampaignEntityCardNotesProps<Entity>) {
 	const { showAll, setShowAll } = useCardNotesViewMode();
-	const stream = historyKind !== "character" && showAll;
+	const stream = showAll;
 	const updateNotes = (notes: CardNote[]) => onChange(entityId, model.withField("notes", notes));
 	const highlightedId = notesForRender.find((note) => getCampaignNoteHighlightFields(highlightFields, note)?.length)?.id;
 	const highlightedSelection = useMemo(() => highlightedId == null ? null : { id: highlightedId }, [entityId, highlightedId]);
@@ -74,9 +74,7 @@ export default function CampaignEntityCardNotes<Entity extends CardEntity>({
 		<div className={`${classPrefix}__notes`}>
 			<div className={`${classPrefix}__notesHeader`}>
 				<label>{label}</label>
-				{historyKind !== "character" && (
-					<NoteViewMode value={showAll} onChange={setShowAll} />
-				)}
+				<NoteViewMode value={showAll} onChange={setShowAll} />
 			</div>
 			<div className="CampaignEntitySection__workspace">
 				<DraggableList<CardNote>
