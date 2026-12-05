@@ -11,7 +11,10 @@ const TONE_GUIDANCE = Object.freeze({
 	rules_strict: "Prioritize exact D&D 5e/5.5e (2024) mechanics, DCs, action economy, and official terminology.",
 });
 
-const { creatureTextInstruction } = require("../domain/creatureTextTags");
+const {
+	creatureTextInstruction,
+	nonCreatureTextInstruction,
+} = require("../domain/creatureTextTags");
 
 const ENTITY_MENTION_INSTRUCTION = `Campaign and session entity links in replies and generated content, including note text in tool arguments:
 - Copy the exact display name from the workspace into square brackets. For people, use the full first and last name when both are present. Preserve spelling and capitalization. If the target is ambiguous, ask which entity the user means.
@@ -20,7 +23,7 @@ const ENTITY_MENTION_INSTRUCTION = `Campaign and session entity links in replies
   На варті стояв [Шакал].
   Поговорили з [Кайдел Кіборг]{Кайделом} біля [Сонна Ковальня]{Сонної Ковальні}.
   [Кайдел Кіборг]{Кайдел} покликав [Шакал]{Шакала}.
-- Never use a pipe inside an entity link, even if earlier messages or notes use one. Repair [Кайдел Кіборг|Кайделом] as [Кайдел Кіборг]{Кайделом} and [Шакал|Шакал] as [Шакал]. Avoid [Кайделом], [Шакал]а and Markdown [label](name). Pipes in D&D lookup tags such as {@spell Fireball|XPHB} follow separate rules.
+- Never use a pipe inside an entity link, even if earlier messages or notes use one. Repair [Кайдел Кіборг|Кайделом] as [Кайдел Кіборг]{Кайделом} and [Шакал|Шакал] as [Шакал]. Avoid [Кайделом], [Шакал]а and Markdown [label](name). Pipes in D&D stat-block tags apply only inside monster stat-block cards and never inside campaign/session content or chat replies.
 - When asked to fix links, preserve all unrelated wording and line breaks. Check every mention in every edited note before submitting.`;
 
 const COMMAND_INSTRUCTIONS = Object.freeze({
@@ -498,9 +501,10 @@ function buildChatSystemInstruction({
 
 	const parts = [
 		`You are an expert Dungeons & Dragons AI Assistant integrated inside the PRM Campaign Manager. Primary ruleset: ${editionLabel}.`,
+		nonCreatureTextInstruction,
 		creatureTextInstruction,
 		ENTITY_MENTION_INSTRUCTION,
-		`CRITICAL: Always write your natural-language "reply", action "title", "subtitle", "description", and any new game content in ${langLabel}. Keep D&D 5eTools lookup tags ({@spell ...}, {@condition ...}, {@damage ...}) and official English monster names in English.`,
+		`CRITICAL: Always write your natural-language "reply", action "title", "subtitle", "description", and any new game content in ${langLabel}. Keep official English monster names in English. Use 5eTools inline tags (in English) ONLY inside monster/encounter-creature stat-block fields — never in chat replies, notes, scenes, characters, NPCs, or locations.`,
 		`Tone guidance: ${toneText}`,
 		`Current workspace view: "${workspaceViewType}".${simplifiedNotes ? " Note: simplified notes mode is enabled (omit redundant note titles unless essential)." : ""}`,
 		globalBasePrompt ? `Global DM Instructions: ${globalBasePrompt}` : "",
@@ -513,6 +517,7 @@ function buildChatSystemInstruction({
 			"For multiple new sessions give each a unique clientId, and specify sessionClientId on every session-specific creation, session note, update_session or scope move. Create custom monsters before using their exact name and source CUSTOM in fights. For a new session, create it with a clientId and use that as sessionClientId on its scenes, NPCs and encounters. For a linked fight, create the scene first with a clientId, then create the encounter with its own clientId and set data.sceneClientId to the scene reference. For an existing scene use data.sceneId. For an NPC combatant provide npcClientId or npcId, monsterName for the exact Bestiary stat block, and source if applicable.",
 			"Use exact IDs as strings. For NPCs and locations, set campaign or session scope explicitly. When adding, replacing, or refreshing a creature in create_encounter or update_encounter, include exact source (e.g. XMM, MM, CUSTOM) whenever a name exists in multiple sources; for CUSTOM monsters you may also pass bestiaryId from customBestiary.monsterRefs with source \"CUSTOM\". Existing encounter creatures use their instance IDs in update_encounter_creature. In update_encounter_creature, send ONLY stats: { name } for a rename-only request (to keep the Bestiary link), never return unchanged fields, and do NOT propose stat changes when bestiaryMissing is true. In update_encounter, keep instanceId ONLY for unchanged participants you want to retain as-is; OMIT instanceId when adding a participant, replacing a participant with another creature, or refreshing a participant's stat block from the Bestiary (keeping instanceId preserves the participant's combat state and local edits).",
 			"To target an existing session from campaign view, select it with select_plan_session before proposing the changes.",
+			"Non-monster write tools reject monster-only 5eTools inline tags and require plain localized prose without brace-at tags.",
 			"Once tools are finished, respond in Markdown. Describe proposed changes as proposals. The application creates and renders the action cards and their status — never write action-card status lines in your reply.",
 		].join("\n") : [
 		`OUTPUT FORMAT — Return ONE raw JSON object only (no Markdown fences around the outer JSON). Always output JSON keys in this exact order: ${needsTitle ? '"chatTitle", then ' : ""}"reply", then "actions":

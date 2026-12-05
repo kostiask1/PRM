@@ -4,6 +4,10 @@ const path = require("path");
 const crypto = require("crypto");
 const { runChatToolTurn } = require("./chatToolTurn");
 const {
+	stripMonsterOnlyTags,
+	stripMonsterOnlyTagsFromOperations,
+} = require("../domain/creatureTextTags");
+const {
 	parseChatCommands,
 	extractMentionedEntityNames,
 	normalizeChatMentionsSyntax,
@@ -693,11 +697,12 @@ function createAiChatCommands({
 				signal,
 				onChunk: (_delta, fullText) => {
 					const preview = extractStreamingReplyPreview(fullText);
-					if (preview.text !== lastEmittedText) {
-						lastEmittedText = preview.text;
+					const cleanPreviewText = stripMonsterOnlyTags(preview.text, responseLanguage);
+					if (cleanPreviewText !== lastEmittedText) {
+						lastEmittedText = cleanPreviewText;
 						onStreamEvent({
 							type: "delta",
-							text: preview.text,
+							text: cleanPreviewText,
 							replyComplete: preview.replyComplete,
 						});
 					}
@@ -722,6 +727,34 @@ function createAiChatCommands({
 			extractFirstJsonObject,
 			normalizeEscapedNewLines,
 		});
+		if (parsed && typeof parsed === "object") {
+			if (typeof parsed.reply === "string") {
+				parsed.reply = stripMonsterOnlyTags(parsed.reply, responseLanguage);
+			}
+			if (typeof parsed.chatTitle === "string") {
+				parsed.chatTitle = stripMonsterOnlyTags(parsed.chatTitle, responseLanguage);
+			}
+			if (!useTools && Array.isArray(parsed.actions)) {
+				parsed.actions = parsed.actions.map((action) => {
+					if (!action || typeof action !== "object") return action;
+					return {
+						...action,
+						...(typeof action.title === "string"
+							? { title: stripMonsterOnlyTags(action.title, responseLanguage) }
+							: {}),
+						...(typeof action.subtitle === "string"
+							? { subtitle: stripMonsterOnlyTags(action.subtitle, responseLanguage) }
+							: {}),
+						...(typeof action.description === "string"
+							? { description: stripMonsterOnlyTags(action.description, responseLanguage) }
+							: {}),
+						...(Array.isArray(action.operations)
+							? { operations: stripMonsterOnlyTagsFromOperations(action.operations, responseLanguage) }
+							: {}),
+					};
+				});
+			}
+		}
 		if (useTools) signal?.throwIfAborted();
 
 		if (parsed.actions.length > 0) {

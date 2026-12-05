@@ -80215,6 +80215,237 @@ await run(
 	},
 );
 
+await run(
+	"AI Assistant rejects and strips monster-only 5eTools tags outside monster stat blocks",
+	async () => {
+		const {
+			nonCreatureTextInstruction,
+			stripMonsterOnlyTags,
+			stripMonsterOnlyTagsFromOperations,
+			validateNonCreatureText,
+		} = require("../server/modules/ai/domain/creatureTextTags");
+		const { resolveChatToolCall } = require("../server/modules/ai/domain/chatToolContracts");
+		const { runChatToolTurn } = require("../server/modules/ai/application/chatToolTurn");
+		const { buildChatSystemInstruction } = require("../server/modules/ai/application/chatPromptBuilder");
+		const { buildSystemInstruction } = require("../server/modules/ai/application/buildSystemInstruction");
+
+		// 1. Prompt instructions include strict non-monster tag prohibition
+		const chatSysUk = buildChatSystemInstruction({
+			useTools: true,
+			responseLanguage: "uk",
+			workspaceViewType: "scene",
+		});
+		assert.ok(chatSysUk.includes(nonCreatureTextInstruction));
+		assert.match(chatSysUk, /NON-MONSTER TEXT TAG RULE/);
+
+		const campaignSys = buildSystemInstruction({
+			useKey: "campaign",
+			responseLanguage: { label: "Українська" },
+			usesStructuredJsonContract: true,
+			effectiveParseAIResponse: true,
+		});
+		assert.ok(campaignSys.includes(nonCreatureTextInstruction));
+
+		const customMonsterSys = buildSystemInstruction({
+			useKey: "custom-monster",
+			responseLanguage: { label: "Українська" },
+			usesStructuredJsonContract: true,
+			effectiveParseAIResponse: true,
+		});
+		assert.equal(customMonsterSys.includes(nonCreatureTextInstruction), false);
+
+		// 2. Non-monster tools reject monster-only 5eTools tags
+		const rejectedToolCalls = [
+			{
+				name: "appendNote_scene",
+				args: { id: "scene-1", note: { title: "{@skill Deception}", text: "Test ({@dc 14})" } },
+			},
+			{
+				name: "updateNote_campaign",
+				args: { noteId: "n-1", patch: { text: "{@actSave wis} {@dc 13}" } },
+			},
+			{
+				name: "create_character",
+				args: { scope: "campaign", data: { firstName: "Deren", description: "Casts {@spell Hunter's Mark|XPHB}." } },
+			},
+			{
+				name: "update_npc",
+				args: { scope: "campaign", id: "npc-1", patch: { trait: "Uses {@condition Invisible}" } },
+			},
+			{
+				name: "create_scene",
+				args: { scope: "session", data: { texts: { summary: "Check {@skill Perception} ({@dc 12})" } } },
+			},
+			{
+				name: "update_location",
+				args: { scope: "campaign", id: "loc-1", patch: { description: "Ward with {@damage 2d6} fire" } },
+			},
+			{
+				name: "update_campaign",
+				args: { patch: { description: "Contains {@creature Wolf|MM}" } },
+			},
+			{
+				name: "create_session",
+				args: { data: { name: "Session ({@dc 15})" } },
+			},
+		];
+
+		for (const call of rejectedToolCalls) {
+			assert.throws(
+				() => resolveChatToolCall(call),
+				/monster-only tag/,
+				`Expected ${call.name} to reject monster-only tag`,
+			);
+		}
+
+		assert.throws(
+			() => validateNonCreatureText({ nested: ["Ok", "Check {@skill Stealth}"] }, "root"),
+			/monster-only tag/,
+		);
+
+		// 3. Monster tools & search/delete tools retain expected behavior
+		const monsterCall = resolveChatToolCall({
+			name: "create_monster",
+			args: {
+				stats: {
+					name: "Bog Hag",
+					action: [{ name: "Glare", entries: ["{@actSave wis} {@dc 13}. {@actSaveFail} {@condition frightened}."] }],
+				},
+			},
+		});
+		assert.equal(monsterCall.operation.entity, "monster");
+
+		const encounterMonsterUpdate = resolveChatToolCall({
+			name: "update_encounter_creature",
+			args: {
+				id: "inst-1",
+				stats: {
+					action: [{ name: "Bite", entries: ["{@atk mw} {@hit 4} to hit. {@h}7 ({@damage 1d8 + 3}) piercing damage."] }],
+				},
+			},
+		});
+		assert.equal(encounterMonsterUpdate.operation.entity, "encounter-creature");
+
+		const searchOldTagsCall = resolveChatToolCall({
+			name: "search_notes",
+			args: { query: "{@skill", scope: "scene" },
+		});
+		assert.deepEqual(searchOldTagsCall, { searchNotes: { query: "{@skill", scope: "scene" } });
+
+		// 4. stripMonsterOnlyTags & stripMonsterOnlyTagsFromOperations preserve monster cards and clean non-monster text
+		assert.equal(
+			stripMonsterOnlyTags(
+				"- {@skill Deception} або {@skill Persuasion} ({@dc 14})\n- {@actSave wis} {@dc 13}: перевірка.\n- {@spell Hunter's Mark|XPHB}",
+				"uk",
+			),
+			"- Deception або Persuasion (КС 14)\n- Рятівний кидок Мудрості КС 13: перевірка.\n- Hunter's Mark",
+		);
+		assert.equal(
+			stripMonsterOnlyTags("{@actSave wis} {@dc 13}. {@actSaveFail} {@damage 2d6} ({@spell Hold Person|XPHB|Hold Person}).", "en"),
+			"Wisdom saving throw DC 13. On a failure, 2d6 (Hold Person).",
+		);
+
+		const mixedOps = [
+			{
+				op: "appendNote",
+				entity: "scene",
+				id: "scene-1",
+				note: { title: "{@skill Deception}", text: "{@actSave wis} {@dc 13}" },
+			},
+			{
+				op: "create",
+				entity: "character",
+				scope: "campaign",
+				data: { firstName: "Deren", description: "Закляття {@spell Hunter's Mark|XPHB}" },
+			},
+			{
+				op: "create",
+				entity: "monster",
+				data: { name: "Imp", action: [{ name: "Sting", entries: ["{@atk mw} {@hit 5}"] }] },
+			},
+			{
+				op: "update",
+				entity: "encounter-creature",
+				id: "inst-1",
+				patch: { action: [{ name: "Claw", entries: ["{@damage 2d6}"] }] },
+			},
+		];
+		const sanitizedOps = stripMonsterOnlyTagsFromOperations(mixedOps, "uk");
+		assert.equal(sanitizedOps[0].note.title, "Deception");
+		assert.equal(sanitizedOps[0].note.text, "Рятівний кидок Мудрості КС 13");
+		assert.equal(sanitizedOps[1].data.description, "Закляття Hunter's Mark");
+		assert.equal(sanitizedOps[2].data.action[0].entries[0], "{@atk mw} {@hit 5}");
+		assert.equal(sanitizedOps[3].patch.action[0].entries[0], "{@damage 2d6}");
+
+		// 5. runChatToolTurn auto-retries rejected monster-only tags in non-monster calls and strips any tags leaked into final reply
+		let toolRound = 0;
+		const seenContents = [];
+		const turnResult = await runChatToolTurn({
+			gateway: {
+				async generateChatToolTurn({ contents }) {
+					seenContents.push(JSON.parse(JSON.stringify(contents)));
+					toolRound += 1;
+					if (toolRound === 1) {
+						return {
+							role: "model",
+							parts: [
+								{
+									functionCall: {
+										name: "create_character",
+										args: {
+											scope: "campaign",
+											data: { firstName: "Deren", description: "Uses {@spell Hunter's Mark|XPHB}" },
+										},
+									},
+								},
+							],
+						};
+					}
+					if (toolRound === 2) {
+						return {
+							role: "model",
+							parts: [
+								{
+									functionCall: {
+										name: "create_character",
+										args: {
+											scope: "campaign",
+											data: { firstName: "Deren", description: "Uses Hunter's Mark" },
+										},
+									},
+								},
+							],
+						};
+					}
+					return {
+						role: "model",
+						parts: [
+							{
+								text: "Створено персонажа з {@skill Perception} ({@dc 14}) та {@spell Hunter's Mark|XPHB}.",
+							},
+						],
+					};
+				},
+			},
+			modelName: "gemini-2.5-flash",
+			systemInstruction: chatSysUk,
+			userPrompt: "Create Deren",
+			attachmentParts: [],
+			workspace: {},
+			bestiaryOnly: false,
+			language: "uk",
+		});
+
+		assert.equal(toolRound, 3);
+		assert.match(seenContents[1][2].parts[0].functionResponse.response.error, /monster-only tag/);
+		assert.equal(turnResult.actions[0].operations[0].data.description, "Uses Hunter's Mark");
+		assert.equal(
+			turnResult.reply,
+			"Створено персонажа з Perception (КС 14) та Hunter's Mark.",
+		);
+	},
+);
+
 const failed = results.filter((r) => !r.ok);
 console.log(
 	`\nTotal: ${results.length}, Passed: ${results.length - failed.length}, Failed: ${failed.length}`,

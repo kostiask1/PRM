@@ -1,6 +1,9 @@
 const { defineChatStatBlock, projectChatStatBlock } = require("./chatStatBlockContract");
 
-const { validateCreatureText } = require("./creatureTextTags");
+const {
+	validateCreatureText,
+	validateNonCreatureText,
+} = require("./creatureTextTags");
 
 const string = { type: "STRING" };
 const number = { type: "NUMBER" };
@@ -260,7 +263,13 @@ function resolveChatToolCall({ name, args }, bestiaryOnly = false) {
 			});
 		}
 	}
-	if (args.stats) validateCreatureText(args.stats, name + ".stats");
+	if (args.stats) {
+		validateCreatureText(args.stats, name + ".stats");
+	} else if (contract.operation) {
+		if (args.data !== undefined) validateNonCreatureText(args.data, name + ".data");
+		if (args.patch !== undefined) validateNonCreatureText(args.patch, name + ".patch");
+		if (args.note !== undefined) validateNonCreatureText(args.note, name + ".note");
+	}
 	if (name === "search_notes") {
 		if (!args.query.trim()) throw new Error("The note query is empty.");
 		return { searchNotes: args };

@@ -1,4 +1,5 @@
 const { getChatToolDeclarations, resolveChatToolCall } = require("../domain/chatToolContracts");
+const { stripMonsterOnlyTags } = require("../domain/creatureTextTags");
 
 const MAX_TOOL_ROUNDS = 8;
 const MAX_PLAN_STEPS = 64;
@@ -201,7 +202,8 @@ async function runChatToolTurn({
 			return { chatTitle: "", reply: correction.message, actions: [] };
 		}
 		if (calls.length === 0) {
-			const reply = parts.filter((part) => !part.thought).map((part) => part.text || "").join("").trim();
+			const rawReply = parts.filter((part) => !part.thought).map((part) => part.text || "").join("").trim();
+			const reply = stripMonsterOnlyTags(rawReply, language);
 			if (reply && operations.length === 0) onStreamEvent?.({ type: "delta", text: reply, replyComplete: true });
 			return {
 				chatTitle: "",

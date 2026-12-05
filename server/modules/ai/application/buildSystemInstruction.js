@@ -1,4 +1,7 @@
-const { creatureTextInstruction } = require("../domain/creatureTextTags");
+const {
+	creatureTextInstruction,
+	nonCreatureTextInstruction,
+} = require("../domain/creatureTextTags");
 
 const systemInstructions = {
 	campaign: `You are an experienced Dungeon Master for Dungeons & Dragons.
@@ -491,10 +494,17 @@ function appendBasePromptInstructions(parts, options) {
 	appendImageBasePrompt(parts, options.useKey, imagePromptBasePrompt);
 }
 
+function appendNonCreatureTagPolicy(parts, options) {
+	if (options.useKey !== "custom-monster" && options.useKey !== "image") {
+		parts.push(nonCreatureTextInstruction);
+	}
+}
+
 const SYSTEM_INSTRUCTION_APPEND_POLICIES = Object.freeze([
 	appendLanguageInstruction,
 	appendPromptLanguageException,
 	appendStructuredResponseContracts,
+	appendNonCreatureTagPolicy,
 	appendSimplifiedNotesContract,
 	appendMentionContract,
 	appendGeneratedNpcDetail,
