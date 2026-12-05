@@ -218,7 +218,9 @@ export function navigateTo(
 			activeCampaignSlug: slug || null,
 			activeSessionFileName: fileName || null,
 			activeEncounterId:
-				encounterId === null || encounterId === undefined
+				encounterId === null ||
+				encounterId === undefined ||
+				(typeof encounterId === "string" && encounterId.trim() === "")
 					? null
 					: encounterId,
 		}),

@@ -74,7 +74,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isEncounterEditorId(value: unknown): value is EncounterEditorId {
-	return typeof value === "string" || typeof value === "number";
+	return (
+		typeof value === "number" ||
+		(typeof value === "string" && value.trim() !== "")
+	);
 }
 
 function findSceneIndex(
@@ -102,7 +105,7 @@ export function getEncounterOpenPlan(options: {
 }): EncounterOpenPlan {
 	const { session, sessionId, scene, openInNewTab = false } = options;
 	if (!session || !scene) return { kind: "none" };
-	if (scene.encounterId !== null && scene.encounterId !== undefined) {
+	if (isEncounterEditorId(scene.encounterId)) {
 		return {
 			kind: "navigate",
 			encounterId: scene.encounterId,

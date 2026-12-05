@@ -44,7 +44,11 @@ export function buildNavigationUrl(
 	let url = `/campaign/${encodeURIComponent(slug)}`;
 	if (fileName) {
 		url += `/session/${encodeURIComponent(fileName)}`;
-		if (encounterId !== null && encounterId !== undefined) {
+		if (
+			encounterId !== null &&
+			encounterId !== undefined &&
+			(typeof encounterId !== "string" || encounterId.trim() !== "")
+		) {
 			url += `/encounter/${encodeURIComponent(encounterId)}`;
 		}
 	}

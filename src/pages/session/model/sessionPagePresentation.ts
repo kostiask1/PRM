@@ -240,7 +240,7 @@ function getEncounterSceneNumbers(
 ): ReadonlyMap<string, number> {
 	const result = new Map<string, number>();
 	scenes.forEach((scene, index) => {
-		if (scene.encounterId == null) return;
+		if (scene.encounterId == null || String(scene.encounterId).trim() === "") return;
 		const id = String(scene.encounterId);
 		if (!result.has(id)) result.set(id, index + 1);
 	});

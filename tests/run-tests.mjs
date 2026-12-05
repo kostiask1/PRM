@@ -5746,7 +5746,7 @@ await run(
 				"onOpenEncounter={(event) => onOpenEncounter(scene, event)}",
 				"onImageChange(scene.id, imageUrl)",
 				"campaignSlug={campaignSlug}",
-				"hasEncounter={scene.encounterId !== null && scene.encounterId !== undefined}",
+				'hasEncounter={scene.encounterId !== null && scene.encounterId !== undefined && String(scene.encounterId).trim() !== ""}',
 				"encounterName={getEncounterName(scene)}",
 				"onUpdateField(scene.id, field, value)",
 				"onNotesReorder(scene.id, notes)",
@@ -6280,7 +6280,7 @@ await run(
 				"onOpenEncounter={(event) => onOpenEncounter(scene, event)}",
 				"onImageChange(scene.id, imageUrl)",
 				"campaignSlug={campaignSlug}",
-				"hasEncounter={scene.encounterId !== null && scene.encounterId !== undefined}",
+				'hasEncounter={scene.encounterId !== null && scene.encounterId !== undefined && String(scene.encounterId).trim() !== ""}',
 				"encounterName={getEncounterName(scene)}",
 				"onUpdateField(scene.id, field, value)",
 				"onNotesReorder(scene.id, notes)",
@@ -80442,6 +80442,142 @@ await run(
 		assert.equal(
 			turnResult.reply,
 			"Створено персонажа з Perception (КС 14) та Hunter's Mark.",
+		);
+	},
+);
+
+await run(
+	"Scene encounter creation and navigation treat blank encounterId as unlinked while keeping numeric 0",
+	async () => {
+		const sessionWithBlankSceneEncounter = {
+			fileName: "session-2.json",
+			data: {
+				scenes: [
+					{ id: "sc-blank", encounterId: "" },
+					{ id: "sc-ws", encounterId: "   " },
+					{ id: "sc-zero", encounterId: 0 },
+					{ id: "sc-id", encounterId: "enc-1" },
+				],
+			},
+		};
+
+		assert.deepEqual(
+			getEncounterOpenPlan({
+				session: sessionWithBlankSceneEncounter,
+				sessionId: "fallback.json",
+				scene: sessionWithBlankSceneEncounter.data.scenes[0],
+			}),
+			{
+				kind: "create",
+				scene: { id: "sc-blank", encounterId: "" },
+				sceneIndex: 0,
+				openInNewTab: false,
+			},
+		);
+		assert.deepEqual(
+			getEncounterOpenPlan({
+				session: sessionWithBlankSceneEncounter,
+				sessionId: "fallback.json",
+				scene: sessionWithBlankSceneEncounter.data.scenes[1],
+			}),
+			{
+				kind: "create",
+				scene: { id: "sc-ws", encounterId: "   " },
+				sceneIndex: 1,
+				openInNewTab: false,
+			},
+		);
+		assert.deepEqual(
+			getEncounterOpenPlan({
+				session: sessionWithBlankSceneEncounter,
+				sessionId: "fallback.json",
+				scene: sessionWithBlankSceneEncounter.data.scenes[2],
+			}),
+			{
+				kind: "navigate",
+				encounterId: 0,
+				navigation: { fileName: "session-2.json", openInNewTab: false },
+			},
+		);
+		assert.deepEqual(
+			getEncounterOpenPlan({
+				session: sessionWithBlankSceneEncounter,
+				sessionId: "fallback.json",
+				scene: sessionWithBlankSceneEncounter.data.scenes[3],
+			}),
+			{
+				kind: "navigate",
+				encounterId: "enc-1",
+				navigation: { fileName: "session-2.json", openInNewTab: false },
+			},
+		);
+
+		assert.throws(
+			() =>
+				requireEncounterCreationResult({
+					session: {},
+					encounter: { id: "" },
+				}),
+			/incomplete result/,
+		);
+		assert.throws(
+			() =>
+				requireEncounterCreationResult({
+					session: {},
+					encounter: { id: "   " },
+				}),
+			/incomplete result/,
+		);
+		assert.deepEqual(
+			requireEncounterCreationResult({
+				session: { fileName: "session-2.json" },
+				encounter: { id: 0 },
+			}),
+			{
+				session: { fileName: "session-2.json" },
+				encounterId: 0,
+			},
+		);
+
+		assert.equal(
+			buildNavigationUrl("camp", "sess 1", ""),
+			"/campaign/camp/session/sess%201",
+		);
+		assert.equal(
+			buildNavigationUrl("camp", "sess 1", "   "),
+			"/campaign/camp/session/sess%201",
+		);
+		assert.equal(
+			buildNavigationUrl("camp", "sess 1", 0),
+			"/campaign/camp/session/sess%201/encounter/0",
+		);
+
+		let storedSession = {
+			fileName: "session-2.json",
+			data: {
+				scenes: [{ id: "scene-blank", encounterId: "" }],
+				encounters: [],
+			},
+		};
+		const createCommand = createSceneEncounterCommand({
+			read: async () => storedSession,
+			write: async (_slug, _fileName, nextSession) => {
+				storedSession = nextSession;
+				return nextSession;
+			},
+			createId: () => "enc-created-1",
+		});
+		const createdResult = await createCommand({
+			campaignSlug: "camp",
+			fileName: "session-2.json",
+			sceneId: "scene-blank",
+			name: "Бій у келіях",
+		});
+		assert.equal(createdResult.created, true);
+		assert.equal(createdResult.encounter.id, "enc-created-1");
+		assert.equal(
+			createdResult.session.data.scenes[0].encounterId,
+			"enc-created-1",
 		);
 	},
 );

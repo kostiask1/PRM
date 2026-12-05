@@ -111,7 +111,7 @@ function SessionSceneItem({
 					onImageChange(scene.id, imageUrl)
 				}
 				campaignSlug={campaignSlug}
-				hasEncounter={scene.encounterId !== null && scene.encounterId !== undefined}
+				hasEncounter={scene.encounterId !== null && scene.encounterId !== undefined && String(scene.encounterId).trim() !== ""}
 				encounterName={getEncounterName(scene)}
 				onUpdateField={(field, value) =>
 					onUpdateField(scene.id, field, value)

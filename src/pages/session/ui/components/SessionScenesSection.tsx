@@ -25,7 +25,7 @@ export default function SessionScenesSection({ scenes, selectedScene, onAddScene
      <button className="SessionWorkspace__scene" type="button" aria-pressed={selectedScene?.id === scene.id} onClick={() => { onOpenScene(scene); editorRef.current?.querySelectorAll<HTMLElement>(":scope > [data-scene-index]")[index]?.scrollIntoView({ block: "start", behavior: "smooth" }); }}>
       <span className="WorkspaceEyebrow">{lang.t("Scene {number}", { number: String(index + 1).padStart(2, "0") })}</span>
       <strong>{renderMentionText(String(scene.name || scene.title || scene.texts?.summary || lang.t("Untitled")).split("\n")[0])}</strong>
-      <small>{lang.t(scene.encounterId !== null && scene.encounterId !== undefined ? "Combat encounter" : "Preparation")}</small>
+      <small>{lang.t(scene.encounterId !== null && scene.encounterId !== undefined && String(scene.encounterId).trim() !== "" ? "Combat encounter" : "Preparation")}</small>
      </button>
     )} />
     <Button className="SessionWorkspace__createButton" variant="ghost" icon="plus" onClick={onAddScene}>{lang.t("Add scene")}</Button>
