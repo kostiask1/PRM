@@ -27,6 +27,10 @@ export {
 	type NoteImagePickerRuntime,
 	type NoteImagePickerRuntimeProviderProps,
 } from "./NoteImagePickerRuntime.tsx";
+export {
+	useNoteImageFileDrop,
+	type UseNoteImageFileDropOptions,
+} from "./useNoteImageFileDrop.ts";
 export type {
 	NoteCardComponent,
 	NoteCardCompositionSlots,

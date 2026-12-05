@@ -1,4 +1,13 @@
-import { useContext, useMemo, useState, type FormEvent } from "react";
+import {
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+	type DragEvent,
+	type FormEvent,
+} from "react";
 import { bestiaryApi } from "../../../../entities/bestiary/index.js";
 import { resolveEntityByName } from "../../../../entities/campaign/index.js";
 import type { AiResponseModalComponent } from "../../../../features/ai/ui/index.js";
@@ -11,6 +20,10 @@ import {
 	formatCompactContextFeedback,
 	getLocalizedChatTitle,
 } from "../model/aiChatLocalization.ts";
+import {
+	canAcceptChatFileDrop,
+	hasDraggedFiles,
+} from "../model/aiChatDropzone.ts";
 import type { useAiChatState } from "../model/useAiChatState.ts";
 import AiAssistantHeaderV2 from "./AiAssistantHeaderV2.tsx";
 import AiContextAnchorBarV2 from "./AiContextAnchorBarV2.tsx";
@@ -39,6 +52,8 @@ export default function AiAssistantPanelV2({
 	ResponseModal,
 }: AiAssistantPanelV2Props) {
 	const [apiKeyDraft, setApiKeyDraft] = useState("");
+	const [isFileDragActive, setIsFileDragActive] = useState(false);
+	const dragDepthRef = useRef(0);
 	const parentEntityLinks = useContext(EntityLinkResolverContext);
 
 	const {
@@ -154,6 +169,104 @@ export default function AiAssistantPanelV2({
 	};
 
 	const isImageModelSelectionActive = isImageMode && imageModeAction === "generate";
+	const canAcceptFileDrop = canAcceptChatFileDrop({
+		isSending,
+		isGalleryPickerOpen,
+		hasDiffModal: Boolean(diffModalCard),
+	});
+
+	const resetFileDrag = useCallback(() => {
+		dragDepthRef.current = 0;
+		setIsFileDragActive(false);
+	}, []);
+
+	useEffect(() => {
+		if (!canAcceptFileDrop) {
+			resetFileDrag();
+		}
+	}, [canAcceptFileDrop, resetFileDrag]);
+
+	useEffect(() => {
+		const handleWindowDragReset = () => {
+			resetFileDrag();
+		};
+		window.addEventListener("dragend", handleWindowDragReset);
+		window.addEventListener("drop", handleWindowDragReset);
+		window.addEventListener("blur", handleWindowDragReset);
+		return () => {
+			window.removeEventListener("dragend", handleWindowDragReset);
+			window.removeEventListener("drop", handleWindowDragReset);
+			window.removeEventListener("blur", handleWindowDragReset);
+		};
+	}, [resetFileDrag]);
+
+	const handlePanelDragEnter = useCallback(
+		(e: DragEvent<HTMLDivElement>) => {
+			if (!canAcceptFileDrop || !hasDraggedFiles(e.dataTransfer)) return;
+			e.preventDefault();
+			e.stopPropagation();
+			dragDepthRef.current += 1;
+			setIsFileDragActive(true);
+		},
+		[canAcceptFileDrop],
+	);
+
+	const handlePanelDragOver = useCallback(
+		(e: DragEvent<HTMLDivElement>) => {
+			if (!canAcceptFileDrop || !hasDraggedFiles(e.dataTransfer)) return;
+			e.preventDefault();
+			e.stopPropagation();
+			if (e.dataTransfer) {
+				e.dataTransfer.dropEffect = "copy";
+			}
+			if (dragDepthRef.current === 0) {
+				dragDepthRef.current = 1;
+			}
+			setIsFileDragActive(true);
+		},
+		[canAcceptFileDrop],
+	);
+
+	const handlePanelDragLeave = useCallback(
+		(e: DragEvent<HTMLDivElement>) => {
+			if (!hasDraggedFiles(e.dataTransfer) && dragDepthRef.current === 0) return;
+			e.preventDefault();
+			e.stopPropagation();
+			const related = e.relatedTarget as Node | null;
+			if (related && !e.currentTarget.contains(related)) {
+				resetFileDrag();
+				return;
+			}
+			dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+			if (dragDepthRef.current === 0) {
+				setIsFileDragActive(false);
+			}
+		},
+		[resetFileDrag],
+	);
+
+	const handlePanelDrop = useCallback(
+		(e: DragEvent<HTMLDivElement>) => {
+			const files = e.dataTransfer?.files;
+			const hasFiles = hasDraggedFiles(e.dataTransfer);
+			resetFileDrag();
+			if (!canAcceptFileDrop || !hasFiles) return;
+			e.preventDefault();
+			e.stopPropagation();
+			setIsAttachMenuOpen(false);
+			if (files && files.length > 0) {
+				void addAttachments(files);
+				focusComposerEditor();
+			}
+		},
+		[
+			addAttachments,
+			canAcceptFileDrop,
+			focusComposerEditor,
+			resetFileDrag,
+			setIsAttachMenuOpen,
+		],
+	);
 
 	const chatEntityLinkResolver = useMemo<EntityLinkResolver>(
 		() => ({
@@ -205,7 +318,13 @@ export default function AiAssistantPanelV2({
 
 	return (
 		<EntityLinkResolverContext.Provider value={chatEntityLinkResolver}>
-		<div className={`AiAssistantPanelV2 ${className}`}>
+		<div
+			className={`AiAssistantPanelV2${isFileDragActive ? " is-file-dragging" : ""}${className ? ` ${className}` : ""}`}
+			onDragEnter={handlePanelDragEnter}
+			onDragOver={handlePanelDragOver}
+			onDragLeave={handlePanelDragLeave}
+			onDrop={handlePanelDrop}
+		>
 			<AiAssistantHeaderV2
 				sessionTitle={getLocalizedChatTitle(activeSession)}
 				isHistoryOpen={isHistoryOpen}
@@ -398,6 +517,39 @@ export default function AiAssistantPanelV2({
 					}
 				/>
 			</div>
+
+			{isFileDragActive && (
+				<div className="AiAssistantPanelV2__dropOverlay" aria-hidden="true">
+					<div className="AiAssistantPanelV2__dropCard">
+						<div className="AiAssistantPanelV2__dropIcon">
+							<svg
+								width="28"
+								height="28"
+								viewBox="0 0 24 24"
+								fill="none"
+								stroke="currentColor"
+								strokeWidth="2"
+								strokeLinecap="round"
+								strokeLinejoin="round"
+							>
+								<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+								<polyline points="17 8 12 3 7 8" />
+								<line x1="12" y1="3" x2="12" y2="15" />
+							</svg>
+						</div>
+						<div className="AiAssistantPanelV2__dropTitle">
+							{isImageModelSelectionActive
+								? lang.t("Drop images to attach")
+								: lang.t("Drop files to attach")}
+						</div>
+						<div className="AiAssistantPanelV2__dropSubtitle">
+							{isImageModelSelectionActive
+								? lang.t("Upload PNG, JPG or WebP")
+								: lang.t("Images, PDF, Markdown or text")}
+						</div>
+					</div>
+				</div>
+			)}
 		</div>
 		</EntityLinkResolverContext.Provider>
 	);

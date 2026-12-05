@@ -1,5 +1,6 @@
 import "../../../assets/components/NoteCard.css";
-import { classNames } from "../../../shared/lib/index.js";
+import { classNames, lang } from "../../../shared/lib/index.js";
+import { Icon } from "../../../shared/ui/index.js";
 import {
 	appendNoteImage,
 	getNoteCardPresentation,
@@ -19,6 +20,7 @@ import type {
 	NoteCardProps,
 } from "./noteCardComposition.ts";
 import { useNoteImagePickerRuntime } from "./NoteImagePickerRuntime.tsx";
+import { useNoteImageFileDrop } from "./useNoteImageFileDrop.ts";
 import { useSimplifiedNotesEnabled } from "./SimplifiedNotesRuntime.tsx";
 
 const SHORT_TEXT_LENGTH = 50;
@@ -52,15 +54,21 @@ function NoteCard({
 	const canEditImages = Boolean(onImagesChange && imagePickerRuntime);
 	const defaultImageName = String(note.title || "").trim() || undefined;
 
-	const handleAddImage = async () => {
+	const handleAddImage = async (initialFile?: File) => {
 		if (!onImagesChange || !imagePickerRuntime) return;
 		const url = await imagePickerRuntime.pickNoteImage({
 			campaignSlug,
 			defaultImageName,
 			mode: "add",
+			...(initialFile ? { initialFile } : {}),
 		});
 		if (url) onImagesChange(note.id, appendNoteImage(images, url));
 	};
+
+	const { isFileDragActive, dropTargetProps } = useNoteImageFileDrop({
+		enabled: canEditImages,
+		onDropFile: (file) => handleAddImage(file),
+	});
 
 	const handleReplaceImage = async (index: number) => {
 		if (!onImagesChange || !imagePickerRuntime) return;
@@ -83,7 +91,9 @@ function NoteCard({
 			className={classNames("NoteCard", {
 				is_collapsed: presentation.isCollapsed,
 				NoteCard__simplified: simplifiedNotesEnabled,
+				is_file_dragging: isFileDragActive,
 			})}
+			{...dropTargetProps}
 			onClick={() => {
 				if (
 					shouldExpandNoteFromCardClick(
@@ -140,6 +150,12 @@ function NoteCard({
 				onReplaceImage={handleReplaceImage}
 				onRemoveImage={handleRemoveImage}
 			/>
+			{isFileDragActive && (
+				<div className="NoteCard__dropOverlay" aria-hidden="true">
+					<Icon name="image" size={20} />
+					<span>{lang.t("Drop image to add")}</span>
+				</div>
+			)}
 		</div>
 	);
 }

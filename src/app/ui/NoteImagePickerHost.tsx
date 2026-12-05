@@ -94,10 +94,24 @@ export default function NoteImagePickerHost({
 					initialSubcategory={location.subcategory}
 				/>
 			)}
-			{pending && location && !isReplace && (
+			{pending && location && !isReplace && pending.request.initialFile && (
+				<ImageDropzone
+					campaignSlug={pending.request.campaignSlug}
+					initialSource={location.source}
+					initialCategory={location.category}
+					initialSubcategory={location.subcategory}
+					defaultImageName={pending.request.defaultImageName}
+					initialFile={pending.request.initialFile}
+					onlyUploadModal
+					onCancelPendingFile={() => finish(null)}
+					onUploadSuccess={(asset) => finish(asset?.url || null)}
+				/>
+			)}
+			{pending && location && !isReplace && !pending.request.initialFile && (
 				<Modal
 					title={lang.t("Add image")}
 					type="custom"
+					className="NoteImagePickerModal"
 					showFooter={false}
 					onConfirm={() => finish(null)}
 					onCancel={() => finish(null)}

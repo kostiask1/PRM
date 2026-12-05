@@ -4,13 +4,14 @@ import {
 	EditableField,
 	type EditableFieldChangeEvent,
 } from "../../../../features/editor/ui/index.js";
-import { useNoteImagePickerRuntime } from "../../../../features/notes/ui/index.js";
+import { useNoteImageFileDrop, useNoteImagePickerRuntime } from "../../../../features/notes/ui/index.js";
 import {
+	classNames,
 	lang,
 	normalizeNoteImages,
 	type SharedNote,
 } from "../../../../shared/lib/index.js";
-import { Button, Modal, Tooltip } from "../../../../shared/ui/index.js";
+import { Button, Icon, Modal, Tooltip } from "../../../../shared/ui/index.js";
 
 interface GraphNoteDraft extends Record<string, unknown> {
 	title: string;
@@ -70,16 +71,22 @@ export function CampaignGraphNoteModal({
 	const defaultImageName = draft.title.trim() || undefined;
 	const imageAlt = draft.title.trim() || lang.t("Note images");
 
-	const handleAddImage = async () => {
+	const handleAddImage = async (initialFile?: File) => {
 		if (!imagePickerRuntime) return;
 		const url = await imagePickerRuntime.pickNoteImage({
 			campaignSlug,
 			defaultImageName,
 			mode: "add",
+			...(initialFile ? { initialFile } : {}),
 		});
 		if (!url) return;
 		updateDraft({ images: [...images, url] });
 	};
+
+	const { isFileDragActive, dropTargetProps } = useNoteImageFileDrop({
+		enabled: Boolean(imagePickerRuntime),
+		onDropFile: (file) => handleAddImage(file),
+	});
 
 	const handleReplaceImage = async (index: number) => {
 		if (!imagePickerRuntime) return;
@@ -105,7 +112,12 @@ export function CampaignGraphNoteModal({
 	};
 
 	return (
-		<div className="CampaignNotesGraph__noteModal">
+		<div
+			className={classNames("CampaignNotesGraph__noteModal", {
+				is_file_dragging: isFileDragActive,
+			})}
+			{...dropTargetProps}
+		>
 			{!simplifiedNotes && (
 				<EditableField
 					value={draft.title || ""}
@@ -196,6 +208,12 @@ export function CampaignGraphNoteModal({
 						<img src={previewUrl} alt={imageAlt} />
 					</div>
 				</Modal>
+			)}
+			{isFileDragActive && (
+				<div className="NoteCard__dropOverlay" aria-hidden="true">
+					<Icon name="image" size={20} />
+					<span>{lang.t("Drop image to add")}</span>
+				</div>
 			)}
 		</div>
 	);

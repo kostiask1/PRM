@@ -38,6 +38,9 @@ export interface ImageDropzoneProps {
 	initialCategory?: string;
 	initialSubcategory?: string;
 	defaultImageName?: string | null;
+	initialFile?: File | null;
+	onlyUploadModal?: boolean;
+	onCancelPendingFile?: () => void;
 }
 
 export default function ImageDropzone({
@@ -47,10 +50,13 @@ export default function ImageDropzone({
 	initialCategory = "maps",
 	initialSubcategory = "",
 	defaultImageName,
+	initialFile,
+	onlyUploadModal = false,
+	onCancelPendingFile,
 }: ImageDropzoneProps) {
 	const { showAlert } = useImageGalleryRuntime();
 	const [isDragging, setIsDragging] = useState(false);
-	const [pendingFile, setPendingFile] = useState<File | null>(null);
+	const [pendingFile, setPendingFile] = useState<File | null>(() => initialFile ?? null);
 	const [pendingFileBaseName, setPendingFileBaseName] = useState("");
 	const [campaigns, setCampaigns] = useState<CampaignRecord[]>([]);
 	const [uploadConfig, setUploadConfig] = useState<ImageTargetValue>({
@@ -78,11 +84,18 @@ export default function ImageDropzone({
 	}, []);
 
 	useEffect(() => {
-		setUploadConfig((prev) => ({
-			...prev,
+		if (initialFile !== undefined) {
+			setPendingFile(initialFile);
+		}
+	}, [initialFile]);
+
+	useEffect(() => {
+		setUploadConfig({
 			source: resolveImageUploadSource(initialSource, campaignSlug),
-		}));
-	}, [campaignSlug, initialSource]);
+			category: initialCategory,
+			subcategory: initialSubcategory,
+		});
+	}, [campaignSlug, initialSource, initialCategory, initialSubcategory]);
 
 	const defaultImageNameRef = useRef(defaultImageName);
 
@@ -128,9 +141,18 @@ export default function ImageDropzone({
 		e.preventDefault();
 		setIsDragging(false);
 		const file = e.dataTransfer.files[0];
-		if (file && file.type.startsWith("image/")) {
+		if (
+			file &&
+			(file.type.startsWith("image/") ||
+				(!file.type && /\.(?:png|jpe?g|webp|gif|avif|bmp|svg)$/i.test(file.name)))
+		) {
 			setPendingFile(file);
 		}
+	};
+
+	const handleCancelPendingFile = () => {
+		setPendingFile(null);
+		onCancelPendingFile?.();
 	};
 
 	const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
@@ -172,6 +194,55 @@ export default function ImageDropzone({
 		}
 	};
 
+	const uploadSettingsModal = pendingFile ? (
+		<Modal
+			title={lang.t("Upload settings")}
+			onCancel={handleCancelPendingFile}
+			onConfirm={executeUpload}
+			confirmLabel={isUploading ? lang.t("Uploading...") : lang.t("Upload")}
+			cancelDisabled={isUploading}
+		>
+			<div className="ImageDropzone__upload_settings">
+				<div className="ImageDropzone__preview">
+					<img src={pendingFilePreviewUrl} alt={lang.t("Preview")} />
+					<label className="ImageDropzone__filename">
+						<span>{lang.t("Image name")}</span>
+						<input
+							type="text"
+							value={pendingFileBaseName}
+							onChange={(e) => setPendingFileBaseName(e.target.value)}
+							disabled={isUploading}
+						/>
+					</label>
+				</div>
+				<ImageTargetSettings
+					sources={sourceOptions}
+					sourceTitle={lang.t("Source")}
+					categories={IMAGE_GALLERY_CATEGORIES}
+					value={uploadConfig}
+					onChange={(next: ImageTargetValue) =>
+						setUploadConfig((prev) => ({
+							...prev,
+							source: next.source || prev.source,
+							category: next.category,
+							subcategory: next.subcategory || "",
+						}))
+					}
+					loadSubcategories={({ source, category, subcategory }) =>
+						api.getSubcategories(source, category, subcategory)
+					}
+					createSubcategory={({ source, category, fullPath }) =>
+						api.createSubcategory(source, category, fullPath)
+					}
+				/>
+			</div>
+		</Modal>
+	) : null;
+
+	if (onlyUploadModal) {
+		return uploadSettingsModal;
+	}
+
 	return (
 		<div
 			className={classNames("ImageDropzone", { is_dragging: isDragging })}
@@ -202,50 +273,7 @@ export default function ImageDropzone({
 				</Button>
 			</div>
 
-			{pendingFile && (
-				<Modal
-					title={lang.t("Upload settings")}
-					onCancel={() => setPendingFile(null)}
-					onConfirm={executeUpload}
-					confirmLabel={isUploading ? lang.t("Uploading...") : lang.t("Upload")}
-					cancelDisabled={isUploading}
-				>
-					<div className="ImageDropzone__upload_settings">
-						<div className="ImageDropzone__preview">
-							<img src={pendingFilePreviewUrl} alt={lang.t("Preview")} />
-							<label className="ImageDropzone__filename">
-								<span>{lang.t("Image name")}</span>
-								<input
-									type="text"
-									value={pendingFileBaseName}
-									onChange={(e) => setPendingFileBaseName(e.target.value)}
-									disabled={isUploading}
-								/>
-							</label>
-						</div>
-						<ImageTargetSettings
-							sources={sourceOptions}
-							sourceTitle={lang.t("Source")}
-							categories={IMAGE_GALLERY_CATEGORIES}
-							value={uploadConfig}
-							onChange={(next: ImageTargetValue) =>
-								setUploadConfig((prev) => ({
-									...prev,
-									source: next.source || prev.source,
-									category: next.category,
-									subcategory: next.subcategory || "",
-								}))
-							}
-							loadSubcategories={({ source, category, subcategory }) =>
-								api.getSubcategories(source, category, subcategory)
-							}
-							createSubcategory={({ source, category, fullPath }) =>
-								api.createSubcategory(source, category, fullPath)
-							}
-						/>
-					</div>
-				</Modal>
-			)}
+			{uploadSettingsModal}
 
 			<ImageGallery
 				isOpen={isGalleryOpen}

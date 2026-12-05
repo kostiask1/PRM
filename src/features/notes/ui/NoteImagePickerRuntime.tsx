@@ -6,6 +6,7 @@ export interface NoteImagePickerRequest {
 	campaignSlug?: string | null;
 	defaultImageName?: string;
 	initialImageUrl?: string | null;
+	initialFile?: File | null;
 	mode?: NoteImagePickerMode;
 }
 

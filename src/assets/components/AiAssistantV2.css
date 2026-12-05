@@ -2905,3 +2905,86 @@ button.AiActionCardV2__statPill { cursor: pointer; }
 	color: var(--muted);
 	font-style: italic;
 }
+
+/* ==========================================================================
+   Full-Panel File Drag-and-Drop Overlay
+   ========================================================================== */
+.AiAssistantPanelV2__dropOverlay {
+	position: absolute;
+	inset: 0;
+	z-index: 90;
+	padding: 12px;
+	display: flex;
+	align-items: stretch;
+	justify-content: stretch;
+	background: color-mix(in srgb, var(--bg) 78%, transparent);
+	backdrop-filter: blur(4px);
+	pointer-events: none;
+	animation: aiDropOverlayFadeIn 0.14s ease-out;
+}
+
+.AiAssistantPanelV2__dropOverlay * {
+	pointer-events: none;
+}
+
+.AiAssistantPanelV2__dropCard {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 24px 18px;
+	text-align: center;
+	border-radius: var(--radius-md, 10px);
+	border: 2px dashed var(--accent);
+	background: color-mix(in srgb, var(--accent) 10%, var(--panel) 90%);
+	box-shadow:
+		inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent),
+		0 10px 30px color-mix(in srgb, var(--shadow-ink, #000) 24%, transparent);
+}
+
+.AiAssistantPanelV2__dropIcon {
+	width: 56px;
+	height: 56px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--accent-soft);
+	color: var(--accent);
+	border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.AiAssistantPanelV2__dropTitle {
+	font-size: 14.5px;
+	font-weight: 700;
+	color: var(--text-bright);
+	line-height: 1.35;
+}
+
+.AiAssistantPanelV2__dropSubtitle {
+	font-size: 12px;
+	color: var(--muted);
+	line-height: 1.4;
+	max-width: 240px;
+}
+
+@keyframes aiDropOverlayFadeIn {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.AiAssistantPanelV2__dropOverlay {
+		animation: none;
+	}
+}
+
+:root:is([data-motion="reduced"], [data-power-save="active"]) .AiAssistantPanelV2__dropOverlay {
+	animation: none;
+}

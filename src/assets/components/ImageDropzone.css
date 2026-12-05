@@ -113,3 +113,18 @@
 	font: inherit;
 	word-break: break-all;
 }
+
+.NoteImagePickerModal .Modal__body {
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.NoteImagePickerModal .ImageDropzone {
+	flex: 1 1 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	min-height: 0;
+}

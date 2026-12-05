@@ -1734,5 +1734,8 @@
 	"Materializing Bestiary copies...": "Матеріалізація копій бестіарію...",
 	"Building database bundles...": "Формування бандлів бази даних...",
 	"Add image": "Додати зображення",
-	"Note images": "Зображення нотатки"
+	"Note images": "Зображення нотатки",
+	"Drop files to attach": "Відпустіть файли, щоб прикріпити",
+	"Drop images to attach": "Відпустіть зображення, щоб прикріпити",
+	"Drop image to add": "Відпустіть зображення, щоб додати"
 }

@@ -80060,6 +80060,161 @@ await run(
 	},
 );
 
+await run(
+	"AI Assistant V2 full-widget file dropzone helpers and panel integration",
+	async () => {
+		const { canAcceptChatFileDrop, hasDraggedFiles } = await import(
+			"../src/widgets/ai-assistant/chat/model/aiChatDropzone.ts"
+		);
+
+		assert.equal(hasDraggedFiles(null), false);
+		assert.equal(hasDraggedFiles({ types: ["text/plain", "text/uri-list"] }), false);
+		assert.equal(hasDraggedFiles({ types: ["Files"] }), true);
+		assert.equal(hasDraggedFiles({ types: [], files: [{ name: "map.png" }] }), true);
+
+		assert.equal(
+			canAcceptChatFileDrop({
+				isSending: false,
+				isGalleryPickerOpen: false,
+				hasDiffModal: false,
+			}),
+			true,
+		);
+		assert.equal(
+			canAcceptChatFileDrop({
+				isSending: true,
+				isGalleryPickerOpen: false,
+				hasDiffModal: false,
+			}),
+			false,
+		);
+		assert.equal(
+			canAcceptChatFileDrop({
+				isSending: false,
+				isGalleryPickerOpen: true,
+				hasDiffModal: false,
+			}),
+			false,
+		);
+		assert.equal(
+			canAcceptChatFileDrop({
+				isSending: false,
+				isGalleryPickerOpen: false,
+				hasDiffModal: true,
+			}),
+			false,
+		);
+
+		const [panelSource, cssSource] = await Promise.all([
+			fs.readFile(
+				"src/widgets/ai-assistant/chat/ui/AiAssistantPanelV2.tsx",
+				"utf8",
+			),
+			fs.readFile("src/assets/components/AiAssistantV2.css", "utf8"),
+		]);
+
+		assert.match(panelSource, /onDragEnter=\{handlePanelDragEnter\}/);
+		assert.match(panelSource, /onDragOver=\{handlePanelDragOver\}/);
+		assert.match(panelSource, /onDragLeave=\{handlePanelDragLeave\}/);
+		assert.match(panelSource, /onDrop=\{handlePanelDrop\}/);
+		assert.match(panelSource, /AiAssistantPanelV2__dropOverlay/);
+		assert.match(panelSource, /void addAttachments\(files\)/);
+		assert.match(cssSource, /\.AiAssistantPanelV2__dropOverlay\s*\{[\s\S]*pointer-events:\s*none;/);
+		assert.match(cssSource, /\[data-motion="reduced"\].*\.AiAssistantPanelV2__dropOverlay/);
+	},
+);
+
+await run(
+	"Note card direct image file drag-and-drop selects notes category immediately",
+	async () => {
+		const [notesModel, imageAssetField] = await Promise.all([
+			import("../src/features/notes/model.ts"),
+			import("../src/features/images/model/imageAssetField.ts"),
+		]);
+
+		assert.equal(
+			notesModel.isNoteImageFile({ name: "map.png", type: "image/png" }),
+			true,
+		);
+		assert.equal(
+			notesModel.isNoteImageFile({ name: "sketch.webp", type: "" }),
+			true,
+		);
+		assert.equal(
+			notesModel.isNoteImageFile({ name: "notes.pdf", type: "application/pdf" }),
+			false,
+		);
+		assert.equal(
+			notesModel.hasDraggedNoteImageCandidate({ types: ["text/plain"] }),
+			false,
+		);
+		assert.equal(
+			notesModel.hasDraggedNoteImageCandidate({
+				types: ["Files"],
+				items: [{ kind: "file", type: "application/pdf" }],
+			}),
+			false,
+		);
+		assert.equal(
+			notesModel.hasDraggedNoteImageCandidate({
+				types: ["Files"],
+				items: [{ kind: "file", type: "image/jpeg" }],
+			}),
+			true,
+		);
+
+		const pdfFile = { name: "rules.pdf", type: "application/pdf" };
+		const pngFile = { name: "scene.png", type: "image/png" };
+		assert.equal(
+			notesModel.extractFirstDroppedNoteImageFile({
+				files: [pdfFile, pngFile],
+			}),
+			pngFile,
+		);
+		assert.deepEqual(
+			imageAssetField.resolveImageAssetLocation({
+				target: "note",
+				campaignSlug: "demo",
+			}),
+			{
+				source: "demo",
+				category: "notes",
+				subcategory: "",
+			},
+		);
+
+		const [
+			noteCardSource,
+			graphNoteModalSource,
+			pickerHostSource,
+			dropzoneSource,
+			noteCardCss,
+		] = await Promise.all([
+			fs.readFile("src/features/notes/ui/NoteCard.tsx", "utf8"),
+			fs.readFile(
+				"src/pages/campaign/ui/components/CampaignGraphNoteModal.tsx",
+				"utf8",
+			),
+			fs.readFile("src/app/ui/NoteImagePickerHost.tsx", "utf8"),
+			fs.readFile("src/features/images/ui/ImageDropzone.tsx", "utf8"),
+			fs.readFile("src/assets/components/NoteCard.css", "utf8"),
+		]);
+
+		assert.match(noteCardSource, /useNoteImageFileDrop/);
+		assert.match(noteCardSource, /NoteCard__dropOverlay/);
+		assert.match(graphNoteModalSource, /useNoteImageFileDrop/);
+		assert.match(graphNoteModalSource, /NoteCard__dropOverlay/);
+		assert.match(pickerHostSource, /target:\s*"note"/);
+		assert.match(pickerHostSource, /initialFile=\{pending\.request\.initialFile\}/);
+		assert.match(pickerHostSource, /onlyUploadModal/);
+		assert.match(
+			dropzoneSource,
+			/setUploadConfig\(\{\s*source:\s*resolveImageUploadSource\(initialSource,\s*campaignSlug\),\s*category:\s*initialCategory,\s*subcategory:\s*initialSubcategory,\s*\}\)/s,
+		);
+		assert.match(noteCardCss, /\.NoteCard__dropOverlay\s*\{[\s\S]*pointer-events:\s*none;/);
+	},
+);
+
 const failed = results.filter((r) => !r.ok);
 console.log(
 	`\nTotal: ${results.length}, Passed: ${results.length - failed.length}, Failed: ${failed.length}`,

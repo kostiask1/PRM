@@ -12,3 +12,4 @@ export {
 	NoteImagePickerRuntimeProvider,
 	useNoteImagePickerRuntime,
 } from "./NoteImagePickerRuntime.tsx";
+export { useNoteImageFileDrop } from "./useNoteImageFileDrop.ts";

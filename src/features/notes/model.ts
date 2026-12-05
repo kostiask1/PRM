@@ -117,3 +117,69 @@ export function getBulkCollapseAction(
 export function isRealNote(note: CollapsibleNoteItem): boolean {
 	return !note._isVirtual;
 }
+
+const NOTE_IMAGE_EXTENSION_REGEX = /\.(?:png|jpe?g|webp|gif|avif|bmp|svg)$/i;
+
+export interface NoteImageFileLike {
+	name: string;
+	type: string;
+}
+
+export interface NoteImageDragItemLike {
+	kind?: string;
+	type?: string;
+}
+
+export interface NoteImageDragDataTransferLike {
+	types?: ArrayLike<string> | Iterable<string> | null;
+	items?: ArrayLike<NoteImageDragItemLike> | Iterable<NoteImageDragItemLike> | null;
+	files?: ArrayLike<File> | Iterable<File> | null;
+}
+
+export function isNoteImageFile(
+	file: NoteImageFileLike | null | undefined,
+): boolean {
+	if (!file) return false;
+	const mimeType = String(file.type || "").trim().toLowerCase();
+	if (mimeType) {
+		return mimeType.startsWith("image/");
+	}
+	return NOTE_IMAGE_EXTENSION_REGEX.test(String(file.name || "").trim());
+}
+
+export function hasDraggedNoteImageCandidate(
+	dataTransfer?: NoteImageDragDataTransferLike | null,
+): boolean {
+	if (!dataTransfer) return false;
+	const hasFilesType = Boolean(
+		dataTransfer.types && Array.from(dataTransfer.types).includes("Files"),
+	);
+	const files = dataTransfer.files ? Array.from(dataTransfer.files) : [];
+	if (files.length > 0) {
+		return files.some((file) => isNoteImageFile(file));
+	}
+	if (!hasFilesType) return false;
+
+	const fileItems = dataTransfer.items
+		? Array.from(dataTransfer.items).filter((item) => item?.kind === "file")
+		: [];
+	if (fileItems.length > 0) {
+		return fileItems.some((item) => {
+			const mimeType = String(item.type || "").trim().toLowerCase();
+			return !mimeType || mimeType.startsWith("image/");
+		});
+	}
+	return true;
+}
+
+export function extractFirstDroppedNoteImageFile(
+	dataTransfer?: Pick<NoteImageDragDataTransferLike, "files"> | null,
+): File | null {
+	if (!dataTransfer?.files) return null;
+	for (const file of Array.from(dataTransfer.files)) {
+		if (isNoteImageFile(file)) {
+			return file;
+		}
+	}
+	return null;
+}
