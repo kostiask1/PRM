@@ -3,6 +3,7 @@ import {
 	type DragEvent,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { campaignApi } from "../../../entities/campaign/index.js";
@@ -25,7 +26,7 @@ import {
 	normalizeImageCampaigns,
 	requireUploadedImage,
 	resolveImageUploadSource,
-	splitImageFileName,
+	resolveInitialImageBaseName,
 } from "../model/imageUpload.ts";
 import type { ImageTargetValue } from "../model/imageTargetSettings.ts";
 import { useImageGalleryRuntime } from "../model/ImageGalleryRuntime.tsx";
@@ -36,6 +37,7 @@ export interface ImageDropzoneProps {
 	initialSource?: string | null;
 	initialCategory?: string;
 	initialSubcategory?: string;
+	defaultImageName?: string | null;
 }
 
 export default function ImageDropzone({
@@ -44,6 +46,7 @@ export default function ImageDropzone({
 	initialSource,
 	initialCategory = "maps",
 	initialSubcategory = "",
+	defaultImageName,
 }: ImageDropzoneProps) {
 	const { showAlert } = useImageGalleryRuntime();
 	const [isDragging, setIsDragging] = useState(false);
@@ -81,9 +84,20 @@ export default function ImageDropzone({
 		}));
 	}, [campaignSlug, initialSource]);
 
+	const defaultImageNameRef = useRef(defaultImageName);
+
+	useEffect(() => {
+		defaultImageNameRef.current = defaultImageName;
+	}, [defaultImageName]);
+
 	useEffect(() => {
 		setPendingFileBaseName(
-			pendingFile ? splitImageFileName(pendingFile.name).baseName : "",
+			pendingFile
+				? resolveInitialImageBaseName(
+						pendingFile.name,
+						defaultImageNameRef.current,
+					)
+				: "",
 		);
 	}, [pendingFile]);
 

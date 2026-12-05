@@ -6,6 +6,7 @@ import ImageAssetFieldView from "./ImageAssetFieldView.tsx";
 export interface ImageAssetFieldProps {
 	imageUrl?: string | null;
 	campaignSlug?: string | null;
+	defaultImageName?: string | null;
 	target?: ImageAssetTarget;
 	showClearButton?: boolean;
 	enableContextReplace?: boolean;
@@ -22,6 +23,7 @@ export interface ImageAssetFieldProps {
 export default function ImageAssetField({
 	imageUrl,
 	campaignSlug,
+	defaultImageName,
 	target = "character",
 	showClearButton = false,
 	enableContextReplace = true,
@@ -45,6 +47,7 @@ export default function ImageAssetField({
 		<ImageAssetFieldView
 			controller={controller}
 			campaignSlug={campaignSlug}
+			defaultImageName={defaultImageName}
 			showClearButton={showClearButton}
 			enableContextReplace={enableContextReplace}
 			imageAlt={imageAlt}

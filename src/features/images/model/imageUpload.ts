@@ -23,6 +23,15 @@ export function resolveImageUploadSource(
 	return initialSource || campaignSlug || "general";
 }
 
+export function resolveInitialImageBaseName(
+	originalName: string,
+	defaultImageName?: string | null,
+): string {
+	const preferredName = String(defaultImageName ?? "").trim();
+	if (preferredName) return preferredName;
+	return splitImageFileName(originalName).baseName;
+}
+
 export function getImageUploadFileName(
 	originalName: string,
 	requestedBaseName: string,

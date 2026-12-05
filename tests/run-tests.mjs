@@ -699,6 +699,7 @@ import {
 	getImageUploadSourceOptions,
 	normalizeImageCampaigns,
 	resolveImageUploadSource,
+	resolveInitialImageBaseName,
 	splitImageFileName,
 } from "../src/features/images/model/imageUpload.ts";
 import {
@@ -69951,6 +69952,39 @@ await run("image upload policies preserve filenames, sources, and campaigns", ()
 	assert.equal(
 		getImageUploadFileName("token.png", "  новий токен  "),
 		"новий токен.png",
+	);
+	const characterDefaultName = resolveInitialImageBaseName(
+		"IMG_001.png",
+		getCharacterDisplayName({ firstName: "Aragorn", lastName: "Strider" }),
+	);
+	assert.equal(characterDefaultName, "Aragorn Strider");
+	assert.equal(
+		getImageUploadFileName("IMG_001.png", characterDefaultName),
+		"Aragorn Strider.png",
+	);
+	const cyrillicDefaultName = resolveInitialImageBaseName(
+		"photo.webp",
+		"  Таверна «Сплячий Дракон»  ",
+	);
+	assert.equal(cyrillicDefaultName, "Таверна «Сплячий Дракон»");
+	assert.equal(
+		getImageUploadFileName("photo.webp", cyrillicDefaultName),
+		"Таверна «Сплячий Дракон».webp",
+	);
+	for (const emptyDefault of ["", "   ", null, undefined]) {
+		assert.equal(
+			resolveInitialImageBaseName("goblin.portrait.jpg", emptyDefault),
+			"goblin.portrait",
+		);
+	}
+	assert.equal(resolveInitialImageBaseName(".hidden", ""), ".hidden");
+	assert.equal(
+		resolveInitialImageBaseName("upload.png", getCharacterDisplayName({})),
+		"upload",
+	);
+	assert.equal(
+		resolveInitialImageBaseName("upload.png", getLocationDisplayName({})),
+		"upload",
 	);
 	assert.equal(resolveImageUploadSource("", "кампанія"), "кампанія");
 	assert.equal(resolveImageUploadSource(null, null), "general");

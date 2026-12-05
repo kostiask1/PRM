@@ -76,18 +76,20 @@ function applyTokenDragPayload(
 }
 
 function MonsterTokenDropzone({
+	monster,
 	tokenUploadCampaignSlug,
 	onUpload,
 	onCancelReplace,
 	presentation,
 }: Pick<
 	TokenSectionProps,
-	"tokenUploadCampaignSlug" | "onUpload" | "onCancelReplace"
+	"monster" | "tokenUploadCampaignSlug" | "onUpload" | "onCancelReplace"
 > & { presentation: MonsterTokenSectionPresentation }) {
 	return (
 		<div className="MonsterStatBlock__tokenDropzone">
 			<ImageDropzone
 				campaignSlug={tokenUploadCampaignSlug}
+				defaultImageName={monster.name}
 				initialSource={tokenUploadCampaignSlug}
 				initialCategory="tokens"
 				initialSubcategory=""

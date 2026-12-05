@@ -94,15 +94,18 @@ function ImageAssetMissingContent({
 interface ImageAssetEmptyContentProps {
 	controller: ImageAssetFieldController;
 	campaignSlug?: string | null;
+	defaultImageName?: string | null;
 }
 
 function ImageAssetEmptyContent({
 	controller,
 	campaignSlug,
+	defaultImageName,
 }: ImageAssetEmptyContentProps) {
 	return (
 		<ImageDropzone
 			campaignSlug={campaignSlug}
+			defaultImageName={defaultImageName}
 			initialSource={controller.location.source}
 			initialCategory={controller.location.category}
 			initialSubcategory={controller.location.subcategory}
@@ -113,6 +116,7 @@ function ImageAssetEmptyContent({
 
 interface ImageAssetFieldContentProps extends ImageAssetValidContentProps {
 	campaignSlug?: string | null;
+	defaultImageName?: string | null;
 }
 
 function ImageAssetFieldContent(props: ImageAssetFieldContentProps) {
@@ -123,6 +127,7 @@ function ImageAssetFieldContent(props: ImageAssetFieldContentProps) {
 			<ImageAssetEmptyContent
 				controller={props.controller}
 				campaignSlug={props.campaignSlug}
+				defaultImageName={props.defaultImageName}
 			/>
 		),
 	};
@@ -187,6 +192,7 @@ function ImageAssetGalleryDialog({
 export interface ImageAssetFieldViewProps {
 	controller: ImageAssetFieldController;
 	campaignSlug?: string | null;
+	defaultImageName?: string | null;
 	showClearButton: boolean;
 	enableContextReplace: boolean;
 	imageAlt: string;
@@ -201,6 +207,7 @@ export interface ImageAssetFieldViewProps {
 export default function ImageAssetFieldView({
 	controller,
 	campaignSlug,
+	defaultImageName,
 	showClearButton,
 	enableContextReplace,
 	imageAlt,
@@ -217,6 +224,7 @@ export default function ImageAssetFieldView({
 				<ImageAssetFieldContent
 					controller={controller}
 					campaignSlug={campaignSlug}
+					defaultImageName={defaultImageName}
 					imageAlt={imageAlt}
 					wrapperClassName={wrapperClassName}
 					deleteButtonClassName={deleteButtonClassName}
