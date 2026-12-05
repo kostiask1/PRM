@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { formatSourceLabel, getSourceFullName, type ReferenceRecord } from "../../../entities/reference/index.js";
 import ReactList from "react-list";
 import type { BestiaryMonster } from "../../../entities/bestiary/index.js";
@@ -68,6 +68,10 @@ function ReferenceSearch({ query, isDetailedSearch, canNavigateBack, canNavigate
 
 function ReferenceTabs({ tabs, activeTab, tabsWithSearchMatches, onSelectTab, idPrefix }: Pick<RulesReferenceModalViewProps, "tabs" | "activeTab" | "tabsWithSearchMatches" | "onSelectTab"> & { idPrefix: string }) {
 	const tabsRef = useRevealSelectedTab(activeTab.id);
+	const anchorId = useId();
+	const tabsStyle = {
+		"--tabs-anchor": `--rules-tabs-${anchorId.replace(/[^a-zA-Z0-9_-]/g, "")}`,
+	} as CSSProperties;
 	const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
 		if (tabs.length === 0) return;
 		const current = tabs.findIndex((tab) => tab.id === activeTab.id);
@@ -82,7 +86,7 @@ function ReferenceTabs({ tabs, activeTab, tabsWithSearchMatches, onSelectTab, id
 		event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
 	};
 	return (
-		<div ref={tabsRef} className="RulesReferenceModalContent__tabs" role="tablist" aria-label={lang.t("Rules Reference")}>
+		<div ref={tabsRef} className="RulesReferenceModalContent__tabs" role="tablist" aria-label={lang.t("Rules Reference")} style={tabsStyle}>
 			{tabs.map((tab) => (
 				<button key={tab.id} type="button" role="tab" id={`${idPrefix}-tab-${tab.id}`} aria-controls={`${idPrefix}-panel`} aria-selected={activeTab.id === tab.id} tabIndex={activeTab.id === tab.id ? 0 : -1} aria-label={tabsWithSearchMatches.has(tab.id) ? `${lang.t(tab.label)} — ${lang.t("Contains search matches")}` : undefined} className={["RulesReferenceModalContent__tab", activeTab.id === tab.id ? "RulesReferenceModalContent__tab__active" : "", tabsWithSearchMatches.has(tab.id) ? "RulesReferenceModalContent__tab__hasMatches" : ""].filter(Boolean).join(" ")} onClick={() => onSelectTab(tab.id)} onKeyDown={handleKeyDown}>
 					{lang.t(tab.label)}

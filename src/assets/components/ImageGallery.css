@@ -241,11 +241,20 @@
 	color: var(--muted);
 	cursor: pointer;
 	white-space: nowrap;
+	transition:
+		color var(--anim-duration-fast) var(--anim-ease-standard),
+		background-color var(--anim-duration-fast) var(--anim-ease-standard),
+		border-color var(--anim-duration-fast) var(--anim-ease-standard),
+		transform var(--anim-duration-fast) var(--anim-ease-spring);
 }
 
 .ImageGallery__tabs .ImageGallery__tabButton:hover {
 	border-color: var(--accent);
 	color: var(--text);
+}
+
+.ImageGallery__tabs .ImageGallery__tabButton:active:not(:disabled) {
+	transform: var(--anim-scale-click);
 }
 
 .ImageGallery__tabs .ImageGallery__tabButton.is_active {

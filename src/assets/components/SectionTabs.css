@@ -1,4 +1,6 @@
 .SectionTabs {
+    position: relative;
+    isolation: isolate;
     display: flex;
     gap: var(--space-6);
     min-height: 40px;
@@ -6,20 +8,58 @@
     flex-shrink: 0;
 }
 
+.SectionTabs::before {
+    position: absolute;
+    position-anchor: var(--tabs-anchor, --section-tabs-active);
+    inset-inline-start: anchor(self-start);
+    inset-inline-end: anchor(self-end);
+    inset-block-end: anchor(self-end);
+    box-sizing: border-box;
+    border-block-end: 2px solid var(--accent);
+    pointer-events: none;
+    z-index: 0;
+}
+
+@supports (position-anchor: --x) {
+    .SectionTabs:has(> .SectionTabs__tab[aria-selected="true"])::before {
+        content: "";
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .SectionTabs::before {
+        transition: inset var(--anim-duration-normal) var(--anim-ease-spring);
+    }
+}
+
+:root:is([data-motion="reduced"], [data-power-save="active"]) .SectionTabs::before {
+    transition: none;
+}
+
 .SectionTabs__tab {
+    position: relative;
+    z-index: 1;
     flex: 0 0 auto;
     min-height: 40px;
     padding: var(--space-2) 0;
     background: transparent;
     border: 0;
-    border-bottom: 2px solid transparent;
+    border-block-end: 2px solid transparent;
     color: var(--muted);
     font-size: 13px;
     line-height: 20px;
     font-weight: 600;
     text-align: left;
     white-space: nowrap;
-    transition: color var(--anim-duration-fast) var(--anim-ease-standard), border-bottom-color var(--anim-duration-fast) var(--anim-ease-standard);
+    transition:
+        color var(--anim-duration-fast) var(--anim-ease-standard),
+        background-color var(--anim-duration-fast) var(--anim-ease-standard),
+        border-color var(--anim-duration-fast) var(--anim-ease-standard),
+        transform var(--anim-duration-fast) var(--anim-ease-spring);
+}
+
+.SectionTabs > .SectionTabs__tab[aria-selected="true"] {
+    anchor-name: var(--tabs-anchor, --section-tabs-active);
 }
 
 .SectionTabs__tab:hover,
@@ -27,8 +67,18 @@
     color: var(--accent);
 }
 
-.SectionTabs__tab[aria-selected="true"] {
-    border-bottom-color: var(--accent);
+.SectionTabs__tab:active:not(:disabled) {
+    transform: var(--anim-scale-click);
+}
+
+@supports not (position-anchor: --x) {
+    .SectionTabs::before {
+        content: none;
+    }
+
+    .SectionTabs__tab[aria-selected="true"] {
+        border-block-end-color: var(--accent);
+    }
 }
 
 @media (max-width: 767px) {

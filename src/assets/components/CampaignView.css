@@ -80,6 +80,14 @@
     background: var(--panel-soft);
 }
 
+.CampaignView .SectionTabs::before {
+    inset-block-start: anchor(self-start);
+    inset-block-end: anchor(self-end);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+}
+
 .CampaignView .SectionTabs__tab {
     padding-inline: var(--space-3);
     border: 1px solid transparent;
@@ -87,9 +95,52 @@
     text-align: center;
 }
 
-.CampaignView .SectionTabs__tab[aria-selected="true"] {
-    border-color: var(--border);
-    background: var(--panel);
+.CampaignView .SectionTabs__tab:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--accent), transparent 92%);
+}
+
+@supports not (position-anchor: --x) {
+    .CampaignView .SectionTabs__tab[aria-selected="true"] {
+        border-color: var(--border);
+        background: var(--panel);
+    }
+}
+
+@keyframes campaignTabPanelEnter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes campaignNavActionFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .CampaignView > .Panel__body > [role="tabpanel"]:not([hidden]) {
+        animation: campaignTabPanelEnter var(--anim-duration-normal) var(--anim-ease-spring);
+    }
+
+    .CampaignView__navigationActions > :is(.Button, .NoteViewMode) {
+        animation: campaignNavActionFadeIn var(--anim-duration-fast) var(--anim-ease-standard);
+    }
+}
+
+:root:is([data-motion="reduced"], [data-power-save="active"]) .CampaignView > .Panel__body > [role="tabpanel"]:not([hidden]),
+:root:is([data-motion="reduced"], [data-power-save="active"]) .CampaignView__navigationActions > :is(.Button, .NoteViewMode) {
+    animation: none;
 }
 
 .CampaignView__script,

@@ -7,6 +7,8 @@
 }
 
 .RulesReferenceModalContent__tabs {
+	position: relative;
+	isolation: isolate;
 	display: flex;
 	align-items: center;
 	gap: var(--space-1);
@@ -17,6 +19,38 @@
 	overflow-x: auto;
 	border-radius: var(--radius-sm);
 	background: var(--panel-soft);
+}
+
+.RulesReferenceModalContent__tabs::before {
+	position: absolute;
+	position-anchor: var(--tabs-anchor, --rules-tabs-active);
+	inset-inline-start: anchor(self-start);
+	inset-inline-end: anchor(self-end);
+	inset-block-start: anchor(self-start);
+	inset-block-end: anchor(self-end);
+	box-sizing: border-box;
+	background: var(--panel);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-sm);
+	pointer-events: none;
+	z-index: 0;
+}
+
+@supports (position-anchor: --x) {
+	.RulesReferenceModalContent__tabs:has(> .RulesReferenceModalContent__tab[aria-selected="true"])::before {
+		content: "";
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.RulesReferenceModalContent__tabs::before {
+		transition: inset var(--anim-duration-normal) var(--anim-ease-spring);
+	}
+}
+
+:root:is([data-motion="reduced"], [data-power-save="active"]) .RulesReferenceModalContent__tabs::before {
+	transition: none;
 }
 
 .RulesReferenceModalContent__search {
@@ -61,6 +95,8 @@
 }
 
 .RulesReferenceModalContent__tab {
+	position: relative;
+	z-index: 1;
 	flex: 0 0 auto;
 	min-height: var(--control-h);
 	border: 1px solid transparent;
@@ -73,18 +109,42 @@
 	font-weight: 600;
 	white-space: nowrap;
 	cursor: pointer;
+	transition:
+		color var(--anim-duration-fast) var(--anim-ease-standard),
+		background-color var(--anim-duration-fast) var(--anim-ease-standard),
+		border-color var(--anim-duration-fast) var(--anim-ease-standard),
+		transform var(--anim-duration-fast) var(--anim-ease-spring);
 }
 
-.RulesReferenceModalContent__tab:hover {
+.RulesReferenceModalContent__tabs > .RulesReferenceModalContent__tab[aria-selected="true"] {
+	anchor-name: var(--tabs-anchor, --rules-tabs-active);
+}
+
+.RulesReferenceModalContent__tab:not([aria-selected="true"]):hover {
 	color: var(--text);
 	background: color-mix(in srgb, var(--accent), var(--panel) 90%);
 }
 
+.RulesReferenceModalContent__tab:active:not(:disabled) {
+	transform: var(--anim-scale-click);
+}
+
+.RulesReferenceModalContent__tab[aria-selected="true"],
 .RulesReferenceModalContent__tab__active {
-	background: var(--panel);
 	color: var(--accent);
-	border-color: var(--border);
-	box-shadow: var(--shadow-sm);
+}
+
+@supports not (position-anchor: --x) {
+	.RulesReferenceModalContent__tabs::before {
+		content: none;
+	}
+
+	.RulesReferenceModalContent__tab[aria-selected="true"],
+	.RulesReferenceModalContent__tab__active {
+		background: var(--panel);
+		border-color: var(--border);
+		box-shadow: var(--shadow-sm);
+	}
 }
 
 .RulesReferenceModalContent__tab__hasMatches {
