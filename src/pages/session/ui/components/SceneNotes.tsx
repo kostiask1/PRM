@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { SessionScene } from "../../../../entities/session/index.js";
 import { getAiIgnoredNoteListProps, useCardNotesViewMode, useRestoreNoteStreamPosition } from "../../../../features/notes/ui/index.js";
 import type { SessionResourceId } from "../../../../features/session-editor/index.js";
-import { getNoteListLabel, getNoteListPreview, getNotesForRender, lang, makeDomId, type SharedNote } from "../../../../shared/lib/index.js";
+import { getNoteListLabel, getNoteListPreview, getNoteRenderKey, getNotesForRender, lang, makeDomId, type SharedNote } from "../../../../shared/lib/index.js";
 import { EntityLinkedListItem } from "../../../../features/entity-link/index.js";
 import { DraggableList, NoteViewMode, useHashItemSelection } from "../../../../shared/ui/index.js";
 import { matchesHistoryTargetId } from "../../../../entities/history/index.js";
@@ -61,7 +61,7 @@ export default function SceneNotes({
 					const cards = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(":scope > [data-note-index]"));
 					const active = cards.reduce<HTMLElement | null>((current, card) => card.getBoundingClientRect().top <= top + 24 ? card : current, cards[0] || null);
 					if (active) setSelectedKey(String(notes[Number(active.dataset.noteIndex)]?.id));
-				}}>{(showAll ? notes : selected ? [selected] : []).map((note) => { const index = notes.indexOf(note); return <div key={String(note.id)} data-note-index={index}>{renderNoteCard(note, index === notes.length - 1)}</div>; })}</div>
+				}}>{(showAll ? notes : selected ? [selected] : []).map((note) => { const index = notes.indexOf(note); return <div key={String(getNoteRenderKey(note, index))} data-note-index={index}>{renderNoteCard(note, index === notes.length - 1)}</div>; })}</div>
 			</div>
 		</div>
 	);

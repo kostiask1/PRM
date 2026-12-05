@@ -12,7 +12,7 @@ import {
 	useRestoreNoteStreamPosition,
 } from "../../../features/notes/ui/index.js";
 import { EntityLinkedListItem, renderMentionText } from "../../../features/entity-link/index.js";
-import { getNoteListLabel, getNoteListPreview, lang, makeDomId, sanitizeNotesForSave } from "../../../shared/lib/index.js";
+import { getNoteListLabel, getNoteListPreview, getNoteRenderKey, lang, makeDomId, sanitizeNotesForSave } from "../../../shared/lib/index.js";
 import { DraggableList, NoteViewMode, useHashItemSelection } from "../../../shared/ui/index.js";
 import "../../../assets/components/CampaignEntitySection.css";
 import {
@@ -103,7 +103,7 @@ export default function CampaignEntityCardNotes<Entity extends CardEntity>({
 					{(stream ? notesForRender : selected ? [selected] : []).map((note) => {
 						const index = notesForRender.indexOf(note);
 						return (
-						<div key={String(note.id)} data-note-index={index}
+						<div key={String(getNoteRenderKey(note, index))} data-note-index={index}
 							id={makeDomId("campaign", "entity", entityId, "note", note.id)}
 							data-history-focus-id={makeHistoryTargetId(
 								historyScope,

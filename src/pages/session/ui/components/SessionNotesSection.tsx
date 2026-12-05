@@ -4,7 +4,7 @@ import "../../../../assets/components/CampaignEntitySection.css";
 import {
 	getAiIgnoredNoteListProps,
 } from "../../../../features/notes/ui/index.js";
-import { getNoteListLabel, getNoteListPreview, lang, makeDomId, type SharedNote } from "../../../../shared/lib/index.js";
+import { getNoteListLabel, getNoteListPreview, getNoteRenderKey, lang, makeDomId, type SharedNote } from "../../../../shared/lib/index.js";
 import { EntityLinkedListItem } from "../../../../features/entity-link/index.js";
 import { DraggableList, useHashItemSelection } from "../../../../shared/ui/index.js";
 import { matchesHistoryTargetId } from "../../../../entities/history/index.js";
@@ -54,7 +54,7 @@ export default function SessionNotesSection({
 					})}
 					renderItem={(note) => { const preview = getNoteListPreview(note); const label = getNoteListLabel(note) || lang.t("New note"); return <EntityLinkedListItem text={preview.text || label} label={label} maxLength={preview.maxLength} selected={note === selected} onSelect={() => { setSelectedKey(String(note.id)); detailRef.current?.querySelectorAll<HTMLElement>(":scope > [data-note-index]")[renderableNotes.indexOf(note)]?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />; }}
 				/>
-				<div ref={detailRef} className="CampaignEntitySection__detail CampaignEntitySection__detail_stream">{renderableNotes.map((note, index) => <div key={String(note.id)} data-note-index={index}>{renderItem(note, false, index)}</div>)}</div>
+				<div ref={detailRef} className="CampaignEntitySection__detail CampaignEntitySection__detail_stream">{renderableNotes.map((note, index) => <div key={String(getNoteRenderKey(note, index))} data-note-index={index}>{renderItem(note, false, index)}</div>)}</div>
 			</div>
 		</TodoSection>
 	);

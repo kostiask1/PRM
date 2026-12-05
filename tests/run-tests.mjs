@@ -107,6 +107,7 @@ import {
 	getNextCampaignSectionFromArrowKey,
 	hasCampaignNoteContent,
 	isCampaignEditableTarget,
+	normalizeCampaignCardNote,
 	normalizeCampaignCardNotes,
 } from "../src/pages/campaign/model/campaignPagePresentation.ts";
 import {
@@ -662,7 +663,7 @@ import { CampaignViewModel } from "../src/entities/campaign/index.js";
 import { SessionViewModel } from "../src/entities/session/index.js";
 import { MonsterStatBlockModel } from "../src/entities/bestiary/index.js";
 import { SpellCardModel } from "../src/entities/spell/index.js";
-import { LocationCardModel } from "../src/entities/campaign/index.js";
+import { CardNoteModel, LocationCardModel } from "../src/entities/campaign/index.js";
 import {
 	createCharacterDraft,
 	createLocationDraft,
@@ -805,6 +806,7 @@ import {
 	toggleSceneNoteCollapse,
 	updateSceneField,
 	updateSceneNote,
+	updateSessionNote,
 } from "../src/features/session-editor/index.js";
 import {
 	buildEntityImageMap,
@@ -5995,7 +5997,7 @@ await run(
 		assert.doesNotMatch(sectionSource, /BulkCollapseButton|CollapseToggleButton/);
 		assert.doesNotMatch(
 			sectionSource,
-			/useState|useEffect|useLayoutEffect|useMemo|useCallback|useContext|useSessionView|useSessionPageRuntime|SessionController|\bview\b|updateData|sanitizeNotesForSave|getNoteRenderKey|SessionNoteCard|AiContextIgnoreButton|handleToggleSectionCollapse|toggleSessionNoteAiIgnored|window\.|alert\(|confirm\(|prompt\(|document\.|navigate|app\/model|shared\/model/,
+			/useState|useEffect|useLayoutEffect|useMemo|useCallback|useContext|useSessionView|useSessionPageRuntime|SessionController|\bview\b|updateData|sanitizeNotesForSave|SessionNoteCard|AiContextIgnoreButton|handleToggleSectionCollapse|toggleSessionNoteAiIgnored|window\.|alert\(|confirm\(|prompt\(|document\.|navigate|app\/model|shared\/model/,
 		);
 		assertSourceTokensInOrder(
 			aiIgnoredListPropsSource,
@@ -79689,6 +79691,117 @@ await run(
 			],
 			"EncounterPageContent scrolls and highlights grid card on Next/Previous turn",
 		);
+	},
+);
+
+await run(
+	"Note panels preserve React render keys across virtual-to-real note transitions",
+	async () => {
+		const notePanelFiles = [
+			"src/pages/campaign/ui/components/CampaignNotesSection.tsx",
+			"src/pages/session/ui/components/SessionNotesSection.tsx",
+			"src/pages/session/ui/components/SceneNotes.tsx",
+			"src/widgets/campaign-entity-card/ui/CampaignEntityCardNotes.tsx",
+		];
+		for (const filePath of notePanelFiles) {
+			const source = await fs.readFile(filePath, "utf8");
+			assert.match(
+				source,
+				/\bgetNoteRenderKey\b/,
+				`${filePath} must import and use getNoteRenderKey`,
+			);
+			assert.match(
+				source,
+				/key=\{String\(getNoteRenderKey\(note, index\)\)\}/,
+				`${filePath} must key note cards via getNoteRenderKey(note, index)`,
+			);
+			assert.doesNotMatch(
+				source,
+				/key=\{String\(note\.id\)\}/,
+				`${filePath} must not key note cards directly by note.id`,
+			);
+		}
+
+		const existingNote = { id: 10, title: "Existing", text: "Body", collapsed: false };
+		const renderBeforeEdit = getNotesForRender([existingNote]);
+		const virtualNote = renderBeforeEdit[1];
+		assert.equal(virtualNote._isVirtual, true);
+		assert.equal(getNoteRenderKey(virtualNote, 1), virtualNote.id);
+
+		const createdByTitle = upsertNoteById([existingNote], virtualNote.id, { title: "A" });
+		assert.notEqual(createdByTitle[1].id, virtualNote.id);
+		assert.equal(createdByTitle[1]._renderKey, virtualNote.id);
+		assert.equal(getNoteRenderKey(createdByTitle[1], 1), virtualNote.id);
+
+		const editedAfterTitle = upsertNoteById(createdByTitle, createdByTitle[1].id, {
+			title: "Ab",
+			text: "Hello",
+		});
+		assert.equal(editedAfterTitle[1]._renderKey, virtualNote.id);
+		assert.equal(getNoteRenderKey(editedAfterTitle[1], 1), virtualNote.id);
+
+		const createdByText = upsertNoteById([existingNote], virtualNote.id, {
+			text: "First char",
+		});
+		assert.equal(createdByText[1]._renderKey, virtualNote.id);
+		assert.equal(getNoteRenderKey(createdByText[1], 1), virtualNote.id);
+
+		const normalizedCardNote = normalizeCampaignCardNote(createdByTitle[1]);
+		assert.equal(normalizedCardNote._renderKey, virtualNote.id);
+		assert.equal(getNoteRenderKey(normalizedCardNote, 1), virtualNote.id);
+
+		class TestEntityNotesModel extends CardNoteModel {
+			constructor(entity) {
+				super();
+				this._entity = entity;
+			}
+			get entity() {
+				return this._entity;
+			}
+		}
+		const entityModel = new TestEntityNotesModel({ notes: [existingNote] });
+		const entityNotes = entityModel.withUpdatedNote(virtualNote.id, { text: "E" });
+		assert.equal(entityNotes[1]._renderKey, virtualNote.id);
+		assert.equal(getNoteRenderKey(entityNotes[1], 1), virtualNote.id);
+
+		const sessionAfterNoteEdit = updateSessionNote(
+			{ notes: [existingNote] },
+			virtualNote.id,
+			{ title: "S" },
+		);
+		assert.equal(sessionAfterNoteEdit.notes[1]._renderKey, virtualNote.id);
+		assert.equal(getNoteRenderKey(sessionAfterNoteEdit.notes[1], 1), virtualNote.id);
+
+		const sceneAfterNoteEdit = updateSceneNote(
+			{ scenes: [{ id: "scene-1", texts: {}, collapsed: false, isNotesCollapsed: false, notes: [existingNote] }] },
+			"scene-1",
+			virtualNote.id,
+			{ text: "Sc" },
+		);
+		assert.equal(sceneAfterNoteEdit.scenes[0].notes[1]._renderKey, virtualNote.id);
+		assert.equal(
+			getNoteRenderKey(sceneAfterNoteEdit.scenes[0].notes[1], 1),
+			virtualNote.id,
+		);
+
+		const sanitized = sanitizeNotesForSave([
+			{
+				...editedAfterTitle[1],
+				_isVirtual: true,
+				_aiIgnored: true,
+			},
+		]);
+		assert.deepEqual(sanitized, [
+			{
+				id: editedAfterTitle[1].id,
+				title: "Ab",
+				text: "Hello",
+				collapsed: false,
+				_aiIgnored: true,
+			},
+		]);
+		assert.equal("_renderKey" in sanitized[0], false);
+		assert.equal("_isVirtual" in sanitized[0], false);
 	},
 );
 

@@ -11,6 +11,7 @@ import { EntityLinkedListItem, renderMentionText } from "../../../../features/en
 import type { DomainId } from "../../../../entities/campaign/index.js";
 import { makeHistoryTargetId, matchesHistoryTargetId } from "../../../../entities/history/index.js";
 import {
+	getNoteRenderKey,
 	getNotesForRender,
 	getNoteListLabel,
 	getNoteListPreview,
@@ -67,7 +68,7 @@ function CampaignNotesList({
 		/>
 		<div ref={detailRef} className="CampaignEntitySection__detail CampaignEntitySection__detail_stream">
 			{notes.map((note, index) => (
-				<div key={String(note.id)} data-note-index={index}
+				<div key={String(getNoteRenderKey(note, index))} data-note-index={index}
 					id={makeDomId("campaign", "note", note.id)}
 					data-history-focus-id={makeHistoryTargetId(
 						"campaign",
