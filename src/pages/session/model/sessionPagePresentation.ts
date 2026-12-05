@@ -2,7 +2,10 @@ import type {
 	SessionEncounter,
 	SessionScene as SessionViewScene,
 } from "../../../entities/session/index.js";
-import type { SharedNote } from "../../../shared/lib/index.js";
+import {
+	normalizeNoteImages,
+	type SharedNote,
+} from "../../../shared/lib/index.js";
 import type {
 	SessionPageData,
 	SessionPageSession,
@@ -195,7 +198,11 @@ export function hasSessionNoteContent(notes: readonly SharedNote[] = []): boolea
 }
 
 function hasSessionNoteText(note: SharedNote): boolean {
-	return hasSessionTextValue(note?.title) || hasSessionTextValue(note?.text);
+	return (
+		hasSessionTextValue(note?.title) ||
+		hasSessionTextValue(note?.text) ||
+		normalizeNoteImages(note?.images).length > 0
+	);
 }
 
 function hasSessionTextValue(value: unknown): boolean {

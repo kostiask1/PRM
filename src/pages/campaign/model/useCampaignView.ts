@@ -581,6 +581,13 @@ export default function useCampaignView(props: UseCampaignViewProps) {
 		triggerSave({ notes: sanitizeNotesForSave(newNotes) });
 	};
 
+	const handleNoteImagesChange = (id: string | number, images: string[]) => {
+		const newNotes = upsertNoteById(notes, id, { images });
+
+		setNotes(newNotes);
+		triggerSave({ notes: sanitizeNotesForSave(newNotes) });
+	};
+
 	const handleDeleteNote = (id: string | number) => {
 		const newNotes = notes.filter((n) => n.id !== id);
 
@@ -955,6 +962,7 @@ export default function useCampaignView(props: UseCampaignViewProps) {
 		handleToggleNoteCollapse,
 		handleNoteTitleChange,
 		handleNoteChange,
+		handleNoteImagesChange,
 		handleDeleteNote,
 		handleNotesReorder,
 		handleCharactersReorder,

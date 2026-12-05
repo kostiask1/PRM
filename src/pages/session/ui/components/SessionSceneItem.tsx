@@ -48,6 +48,11 @@ interface SessionSceneItemProps {
 		noteId: SessionResourceId,
 		text: string,
 	) => void;
+	onNoteImagesChange?: (
+		sceneId: SessionResourceId,
+		noteId: SessionResourceId,
+		images: string[],
+	) => void;
 	onNoteDelete: (
 		sceneId: SessionResourceId,
 		noteId: SessionResourceId,
@@ -69,6 +74,7 @@ function SessionSceneItem({
 	onToggleNoteCollapse,
 	onNoteTitleChange,
 	onNoteChange,
+	onNoteImagesChange,
 	onNoteDelete,
 	getEncounterName,
 }: SessionSceneItemProps) {
@@ -78,6 +84,10 @@ function SessionSceneItem({
 		onNoteTitleChange(scene.id, noteId, title);
 	const onSceneNoteChange = (noteId: SessionResourceId, text: string) =>
 		onNoteChange(scene.id, noteId, text);
+	const onSceneNoteImagesChange = onNoteImagesChange
+		? (noteId: SessionResourceId, images: string[]) =>
+				onNoteImagesChange(scene.id, noteId, images)
+		: undefined;
 	const onSceneNoteDelete = (noteId: SessionResourceId) =>
 		onNoteDelete(scene.id, noteId);
 
@@ -138,6 +148,7 @@ function SessionSceneItem({
 							onToggleCollapse={onSceneNoteToggleCollapse}
 							onTitleChange={onSceneNoteTitleChange}
 							onTextChange={onSceneNoteChange}
+							onImagesChange={onSceneNoteImagesChange}
 							onDelete={onSceneNoteDelete}
 						/>
 					</div>

@@ -11,6 +11,7 @@ export interface NoteCardProps {
 	onToggleCollapse: (noteId: NoteId) => void;
 	onTitleChange: (noteId: NoteId, value: string) => void;
 	onTextChange: (noteId: NoteId, value: string) => void;
+	onImagesChange?: (noteId: NoteId, images: string[]) => void;
 	onDelete: (noteId: NoteId) => void;
 	highlightFields?: readonly string[] | null;
 }

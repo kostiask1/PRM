@@ -122,13 +122,21 @@ function getNormalizedNoteText(note) {
 	return String(note.text ?? note.description ?? note.content ?? "");
 }
 
+function normalizeNoteImages(images) {
+	if (!Array.isArray(images)) return [];
+	return images.map((url) => asText(url)).filter(Boolean);
+}
+
 function buildObjectNote(note, simplifiedNotes) {
-	return {
+	const images = normalizeNoteImages(note.images);
+	const next = {
 		id: note.id || makeId(),
 		title: getNormalizedNoteTitle(note, simplifiedNotes),
 		text: getNormalizedNoteText(note),
 		collapsed: Boolean(note.collapsed),
 	};
+	if (images.length > 0) next.images = images;
+	return next;
 }
 
 function normalizeNote(note, options = {}) {
@@ -147,7 +155,9 @@ function normalizeNotes(
 		.filter(
 			(note) =>
 				note &&
-				(String(note.title || "").trim() || String(note.text || "").trim()),
+				(String(note.title || "").trim() ||
+					String(note.text || "").trim() ||
+					normalizeNoteImages(note.images).length > 0),
 		);
 	if (keepAtLeastOne && normalized.length === 0) {
 		normalized.push({ id: makeId(), title: "", text: "", collapsed: false });
@@ -191,11 +201,16 @@ function normalizeNotesPreservingExisting(
 			existingById.get(asText(note.id)) ||
 			existingByContent.get(noteSignature(note));
 		if (!existing) return note;
-		return {
+		const images = normalizeNoteImages(note.images);
+		const existingImages = normalizeNoteImages(existing.images);
+		const mergedImages = images.length > 0 ? images : existingImages;
+		const next = {
 			...note,
 			id: existing.id,
 			collapsed: Boolean(existing.collapsed),
 		};
+		if (mergedImages.length > 0) next.images = mergedImages;
+		return next;
 	});
 }
 
@@ -1070,7 +1085,7 @@ function appendNote(target, note, options) {
 	let index = notes.length;
 	while (options?.typedPlan && index > 0) {
 		const last = notes[index - 1];
-		if (!last || typeof last !== "object" || last._aiIgnored || asText(last.title) || asText(last.text)) break;
+		if (!last || typeof last !== "object" || last._aiIgnored || asText(last.title) || asText(last.text) || normalizeNoteImages(last.images).length > 0) break;
 		index -= 1;
 	}
 	notes.splice(index, 0, normalized);

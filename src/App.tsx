@@ -14,6 +14,7 @@ import { ImageGallery } from "./features/images/index.js";
 import HistoryFocusRuntimeHost from "./app/ui/HistoryFocusRuntimeHost.tsx";
 import MessageBoxHost from "./app/ui/MessageBoxHost.tsx";
 import MentionPickerModalHost from "./app/ui/MentionPickerModalHost.tsx";
+import NoteImagePickerHost from "./app/ui/NoteImagePickerHost.tsx";
 import SidebarRuntimeHost from "./app/ui/SidebarRuntimeHost.tsx";
 import {
 	CharacterCard,
@@ -176,6 +177,7 @@ export default function App() {
 					>
 					<MonsterStatBlockRuntimeProvider runtime={monsterStatBlockRuntime}>
 					<SpellsBrowserRuntimeProvider runtime={spellsBrowserRuntime}>
+					<NoteImagePickerHost>
 					<SimplifiedNotesProvider
 						simplifiedNotesEnabled={simplifiedNotesEnabled}
 						showAllCardNotes={showAllCardNotes}
@@ -270,6 +272,7 @@ export default function App() {
 						</div>
 						</EditableFieldEntityLinkProvider>
 					</SimplifiedNotesProvider>
+					</NoteImagePickerHost>
 					</SpellsBrowserRuntimeProvider>
 					</MonsterStatBlockRuntimeProvider>
 					</RulesReferenceModalRuntimeProvider>

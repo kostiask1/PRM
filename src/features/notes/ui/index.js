@@ -8,3 +8,7 @@ export {
 } from "./SimplifiedNotesRuntime.tsx";
 export { useCardNotesViewMode } from "./SimplifiedNotesRuntime.tsx";
 export { useRestoreNoteStreamPosition } from "./useRestoreNoteStreamPosition.ts";
+export {
+	NoteImagePickerRuntimeProvider,
+	useNoteImagePickerRuntime,
+} from "./NoteImagePickerRuntime.tsx";

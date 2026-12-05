@@ -3,6 +3,7 @@ import type {
 	CharacterData,
 	LocationData,
 } from "../../../entities/campaign/index.js";
+import { normalizeNoteImages } from "../../../shared/lib/index.js";
 
 export type CampaignCardViewMode = "card" | "modal";
 export type CampaignCardEntityId = string | number | undefined;
@@ -50,7 +51,12 @@ function hasText(value: unknown): boolean {
 }
 
 export function hasCampaignCardNoteData(notes: readonly CardNote[]): boolean {
-	return notes.some((note) => hasText(note.title) || hasText(note.text));
+	return notes.some(
+		(note) =>
+			hasText(note.title) ||
+			hasText(note.text) ||
+			normalizeNoteImages(note.images).length > 0,
+	);
 }
 
 function getCampaignCardPresentation(

@@ -553,6 +553,7 @@ function SessionView() {
 										onToggleCollapse={view.handleToggleNoteCollapse}
 										onTitleChange={view.handleNoteTitleChange}
 										onTextChange={view.handleNoteChange}
+										onImagesChange={view.handleNoteImagesChange}
 										onDelete={view.handleDeleteNote}
 									/>
 								</div>
@@ -720,6 +721,7 @@ function SessionView() {
 								onToggleNoteCollapse={view.handleSceneToggleNoteCollapse}
 								onNoteTitleChange={view.handleSceneNoteTitleChange}
 								onNoteChange={view.handleSceneNoteChange}
+								onNoteImagesChange={view.handleSceneNoteImagesChange}
 								onNoteDelete={view.handleSceneDeleteNote}
 								getEncounterName={getEncounterName}
 								/>

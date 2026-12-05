@@ -209,6 +209,11 @@ function AiResponseModal({
 			resource,
 			selectedResponseEntry?.path?.campaign,
 		);
+		const images = Array.isArray(note.images)
+			? note.images
+					.map((url) => (typeof url === "string" ? url.trim() : ""))
+					.filter(Boolean)
+			: [];
 		const normalizedNote = {
 			id:
 				typeof note.id === "string" || typeof note.id === "number"
@@ -216,6 +221,7 @@ function AiResponseModal({
 					: "preview-note",
 			title: typeof note.title === "string" ? note.title : "",
 			text: typeof note.text === "string" ? note.text : "",
+			...(images.length > 0 ? { images } : {}),
 			collapsed: Boolean(note.collapsed),
 		};
 		return (

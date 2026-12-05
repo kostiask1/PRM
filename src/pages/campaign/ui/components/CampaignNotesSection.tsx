@@ -17,6 +17,7 @@ import {
 	getNoteListPreview,
 	lang,
 	makeDomId,
+	normalizeNoteImages,
 } from "../../../../shared/lib/index.js";
 import type { CampaignPageCampaign } from "../../model/contracts.ts";
 import type useCampaignView from "../../model/useCampaignView.ts";
@@ -64,7 +65,7 @@ function CampaignNotesList({
 			{...getAiIgnoredNoteListProps(onToggleIgnored, {
 				isolateDragEvents: false,
 			})}
-			renderItem={(note) => { const preview = getNoteListPreview(note); const label = getNoteListLabel(note) || lang.t("New note"); return <EntityLinkedListItem text={preview.text || label} label={label} maxLength={preview.maxLength} selected={note === selected} onSelect={() => { setSelectedKey(String(note.id)); detailRef.current?.querySelectorAll<HTMLElement>(":scope > [data-note-index]")[notes.indexOf(note)]?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />; }}
+			renderItem={(note) => { const preview = getNoteListPreview(note); const label = getNoteListLabel(note) || (normalizeNoteImages(note.images).length > 0 ? lang.t("Image") : lang.t("New note")); return <EntityLinkedListItem text={preview.text || label} label={label} maxLength={preview.maxLength} selected={note === selected} onSelect={() => { setSelectedKey(String(note.id)); detailRef.current?.querySelectorAll<HTMLElement>(":scope > [data-note-index]")[notes.indexOf(note)]?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />; }}
 		/>
 		<div ref={detailRef} className="CampaignEntitySection__detail CampaignEntitySection__detail_stream">
 			{notes.map((note, index) => (
@@ -85,6 +86,7 @@ function CampaignNotesList({
 						onToggleCollapse={view.handleToggleNoteCollapse}
 						onTitleChange={view.handleNoteTitleChange}
 						onTextChange={view.handleNoteChange}
+						onImagesChange={view.handleNoteImagesChange}
 						onDelete={view.handleDeleteNote}
 					/>
 				</div>

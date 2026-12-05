@@ -3035,16 +3035,6 @@ async function listSubcategories(slug, category, subcategory = "", options = {})
 	);
 }
 
-function replaceExactImageUrl(target, moveResults) {
-	let changed = false;
-	for (const result of moveResults) {
-		if (target.imageUrl !== result.oldUrl) continue;
-		target.imageUrl = result.newUrl;
-		changed = true;
-	}
-	return changed;
-}
-
 function replaceSerializedImageUrls(value, moveResults) {
 	let json = JSON.stringify(value);
 	let changed = false;
@@ -3060,16 +3050,18 @@ async function updateCampaignMetadataImageReferences(slug, moveResults) {
 	const metaPath = campaignMetaPath(slug);
 	if (!(await exists(metaPath))) return;
 	const metadata = await readJson(metaPath);
-	if (replaceExactImageUrl(metadata, moveResults)) {
-		await writeJson(metaPath, metadata);
+	const updatedMetadata = replaceSerializedImageUrls(metadata, moveResults);
+	if (updatedMetadata) {
+		await writeJson(metaPath, updatedMetadata);
 	}
 }
 
 async function updateCampaignEntityImageReferences(slug, type, moveResults) {
 	const entities = await listEntities(slug, type);
 	for (const entity of entities) {
-		if (replaceExactImageUrl(entity, moveResults)) {
-			await writeEntity(slug, type, entity.slug, entity);
+		const updatedEntity = replaceSerializedImageUrls(entity, moveResults);
+		if (updatedEntity) {
+			await writeEntity(slug, type, entity.slug, updatedEntity);
 		}
 	}
 }

@@ -48,8 +48,15 @@
     transition: opacity 0.2s ease;
 }
 
-.NoteCard__simplified:hover .NoteCard__simpleActions {
+.NoteCard__simplified:hover .NoteCard__simpleActions,
+.NoteCard__simplified:focus-within .NoteCard__simpleActions {
     opacity: 1;
+}
+
+@media (hover: none) {
+    .NoteCard__simplified .NoteCard__simpleActions {
+        opacity: 1;
+    }
 }
 
 .NoteCard.is_collapsed .NoteCard__simpleActions {
@@ -60,13 +67,13 @@
     height: var(--size-7);
     width: var(--size-7);
     min-height: var(--size-7);
+    padding: 0;
     border-radius: 7px;
 }
 
 .NoteCard__actionButton_danger.Button {
     color: var(--danger);
     border-color: color-mix(in srgb, var(--danger), transparent 70%);
-    padding: 0;
 }
 
 .NoteCard__simplified {
@@ -126,4 +133,107 @@
     align-items: flex-start;
     justify-content: space-between;
     padding-left: var(--space-3)
+}
+
+.NoteCard__images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3) var(--space-3);
+    border-top: 1px solid color-mix(in srgb, var(--border), transparent 40%);
+}
+
+.NoteCard__imageItem {
+    position: relative;
+    width: 124px;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-xs);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: var(--panel-soft);
+    flex: 0 0 auto;
+}
+
+.NoteCard__imageButton {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: zoom-in;
+}
+
+.NoteCard__imageButton img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+.NoteCard__imageItem:hover .NoteCard__imageButton img {
+    transform: scale(1.03);
+}
+
+.NoteCard__imageDelete.Button {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    width: var(--size-6);
+    height: var(--size-6);
+    min-height: var(--size-6);
+    padding: 0;
+    border-radius: var(--radius-xs);
+    opacity: 0;
+    transition: opacity var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+.NoteCard__imageItem:hover .NoteCard__imageDelete.Button,
+.NoteCard__imageItem:focus-within .NoteCard__imageDelete.Button {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .NoteCard__imageDelete.Button {
+        opacity: 1;
+    }
+}
+
+.NoteCard__imageMissing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    text-align: center;
+}
+
+.NoteCard__imageMissingTitle {
+    font-size: 0.72rem;
+    line-height: 1.25;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.NoteCard__imageMissingActions {
+    display: flex;
+    gap: var(--space-1);
+}
+
+.NoteCard__imageModalContent {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: zoom-out;
+}
+
+.NoteCard__imageModalContent img {
+    max-width: 100%;
+    max-height: 78vh;
+    border-radius: var(--radius-sm);
+    object-fit: contain;
 }

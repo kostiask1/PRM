@@ -1732,5 +1732,7 @@
 	"Scanning Bestiary monsters and token list...": "Сканування істот бестіарію та списку токенів...",
 	"Checking tokens: {completed} / {total} (downloaded: {downloaded}, missing: {missing})": "Перевірка токенів: {completed} / {total} (завантажено: {downloaded}, відсутні: {missing})",
 	"Materializing Bestiary copies...": "Матеріалізація копій бестіарію...",
-	"Building database bundles...": "Формування бандлів бази даних..."
+	"Building database bundles...": "Формування бандлів бази даних...",
+	"Add image": "Додати зображення",
+	"Note images": "Зображення нотатки"
 }

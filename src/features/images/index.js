@@ -6,3 +6,4 @@ export { EmbeddedImageGallery } from "./ui/ImageGallery.tsx";
 export { default as ImageTargetSettings } from "./ui/ImageTargetSettings.tsx";
 export { ImageGalleryRuntimeProvider } from "./model/ImageGalleryRuntime.tsx";
 export { default as useImageGallery } from "./model/useImageGallery.ts";
+export { resolveImageAssetLocation } from "./model/imageAssetField.ts";

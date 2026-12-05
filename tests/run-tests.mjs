@@ -415,6 +415,7 @@ import {
 	getNotesForRender,
 	isNoteEmpty,
 	isVirtualNoteId,
+	normalizeNoteImages,
 	sanitizeNotesForSave,
 	upsertNoteById,
 } from "../src/shared/lib/index.js";
@@ -870,12 +871,17 @@ import {
 	reorderDraggableItems,
 } from "../src/shared/ui/draggableListModel.ts";
 import {
+	appendNoteImage,
 	getBulkCollapseAction,
 	getNoteCardPresentation,
+	getNoteImages,
 	isNoteCardFieldHighlighted,
 	isRealNote,
+	removeNoteImageAt,
+	replaceNoteImageAt,
 	shouldExpandNoteFromCardClick,
 } from "../src/features/notes/model.ts";
+import { hasCampaignCardNoteData } from "../src/widgets/campaign-entity-card/model/campaignEntityCard.ts";
 import {
 	acquireModalZIndex,
 	BASE_MODAL_Z_INDEX,
@@ -79836,6 +79842,221 @@ await run(
 		]);
 		assert.equal("_renderKey" in sanitized[0], false);
 		assert.equal("_isVirtual" in sanitized[0], false);
+	},
+);
+
+await run(
+	"Note images utilities, predicates, and image target preset preserve image-only notes",
+	async () => {
+		assert.deepEqual(
+			normalizeNoteImages([" /api/images/a.png ", "", null, 42, "/api/images/b.webp"]),
+			["/api/images/a.png", "/api/images/b.webp"],
+		);
+		assert.deepEqual(normalizeNoteImages(null), []);
+
+		const imageOnlyNote = {
+			id: 501,
+			title: "",
+			text: "",
+			images: ["/api/images/demo/notes/map.png"],
+			collapsed: false,
+		};
+		assert.equal(isNoteEmpty(imageOnlyNote, false), false);
+		assert.equal(isNoteEmpty(imageOnlyNote, true), false);
+		assert.equal(isNoteEmpty({ id: 502, title: "", text: "", images: [] }, false), true);
+
+		const sanitizedWithImages = sanitizeNotesForSave([
+			imageOnlyNote,
+			{ id: 503, title: "T", text: "B", images: ["  ", ""], collapsed: false },
+		]);
+		assert.deepEqual(sanitizedWithImages, [
+			{
+				id: 501,
+				title: "",
+				text: "",
+				images: ["/api/images/demo/notes/map.png"],
+				collapsed: false,
+			},
+			{
+				id: 503,
+				title: "T",
+				text: "B",
+				collapsed: false,
+			},
+		]);
+		assert.equal("images" in sanitizedWithImages[1], false);
+
+		assert.deepEqual(getImageAssetPreset("note", "camp"), {
+			source: "camp",
+			category: "notes",
+			subcategory: "",
+		});
+		assert.equal(
+			getNoteCardPresentation(imageOnlyNote, false, false).canCollapse,
+			true,
+		);
+		assert.equal(
+			getNoteCardPresentation(imageOnlyNote, true, false).canCollapse,
+			false,
+		);
+		assert.deepEqual(getNoteImages(imageOnlyNote), [
+			"/api/images/demo/notes/map.png",
+		]);
+		assert.deepEqual(
+			appendNoteImage(["/a.png"], " /b.png "),
+			["/a.png", "/b.png"],
+		);
+		assert.deepEqual(
+			replaceNoteImageAt(["/a.png", "/b.png"], 1, " /c.png "),
+			["/a.png", "/c.png"],
+		);
+		assert.deepEqual(removeNoteImageAt(["/a.png", "/b.png"], 0), ["/b.png"]);
+
+		assert.equal(
+			hasCampaignNoteContent([
+				{ id: 1, title: "", text: "", images: ["/api/images/demo/notes/a.png"] },
+			]),
+			true,
+		);
+		assert.equal(
+			hasSessionNoteContent([
+				{ id: 1, title: "", text: "", images: ["/api/images/demo/notes/a.png"] },
+			]),
+			true,
+		);
+		assert.equal(
+			hasCampaignCardNoteData([
+				{ id: 1, title: "", text: "", images: ["/api/images/demo/notes/a.png"], collapsed: false },
+			]),
+			true,
+		);
+	},
+);
+
+await run(
+	"Backend image rename updates note image references and AI patches preserve note images",
+	async () => {
+		await withTestSlug("note-images-refs", async (slug) => {
+			const oldUrl = `/api/images/${encodeURIComponent(slug)}/notes/old.png`;
+			const newUrl = `/api/images/${encodeURIComponent(slug)}/notes/renamed.png`;
+			const imageDir = storage.campaignImagesDir(slug, "notes", "");
+			await storage.ensureDir(imageDir);
+			await fs.writeFile(path.join(imageDir, "old.png"), Buffer.from([1, 2, 3, 4]));
+
+			await storage.ensureDir(path.join(storage.campaignDir(slug), "sessions"));
+			await storage.ensureDir(path.join(storage.campaignDir(slug), "characters", "hero"));
+			await storage.writeJson(storage.campaignMetaPath(slug), {
+				id: "camp-note-imgs",
+				slug,
+				name: "Note Images Campaign",
+				notes: [
+					{ id: "n1", title: "Camp", text: "", images: [oldUrl], collapsed: false },
+				],
+			});
+			await storage.writeEntity(slug, "characters", "hero", {
+				id: "char-1",
+				slug: "hero",
+				firstName: "Hero",
+				notes: [
+					{ id: "cn1", title: "Portrait", text: "Bio", images: [oldUrl], collapsed: false },
+				],
+			});
+			await storage.writeJson(storage.sessionPath(slug, "session.json"), {
+				id: "sess-1",
+				name: "Session 1",
+				data: {
+					notes: [
+						{ id: "sn1", title: "Session note", text: "", images: [oldUrl], collapsed: false },
+					],
+					scenes: [
+						{
+							id: "scene-1",
+							texts: { summary: "Scene" },
+							notes: [
+								{ id: "scn1", title: "", text: "", images: [oldUrl], collapsed: false },
+							],
+							collapsed: false,
+							isNotesCollapsed: false,
+						},
+					],
+					npcs: [],
+					locations: [],
+					encounters: [],
+				},
+			});
+
+			const renamed = await storage.renameImage(
+				slug,
+				"notes",
+				"",
+				"old.png",
+				"renamed.png",
+			);
+			assert.equal(renamed.oldUrl, oldUrl);
+			assert.equal(renamed.newUrl, newUrl);
+
+			const updatedMeta = await storage.readJson(storage.campaignMetaPath(slug));
+			assert.deepEqual(updatedMeta.notes[0].images, [newUrl]);
+
+			const updatedChar = await storage.readJson(
+				path.join(storage.campaignDir(slug), "characters", "hero", "info.json"),
+			);
+			assert.deepEqual(updatedChar.notes[0].images, [newUrl]);
+
+			const updatedSession = await storage.readSession(slug, "session.json");
+			assert.deepEqual(updatedSession.data.notes[0].images, [newUrl]);
+			assert.deepEqual(updatedSession.data.scenes[0].notes[0].images, [newUrl]);
+
+			await aiPatchService.applyAiOperations({
+				payload: {
+					version: 2,
+					operations: [
+						{
+							op: "updateNote",
+							entity: "campaign",
+							noteId: "n1",
+							patch: { title: "Camp Updated", text: "New text" },
+						},
+						{
+							op: "update",
+							entity: "characters",
+							scope: "campaign",
+							id: "char-1",
+							patch: {
+								notes: [
+									{ id: "cn1", title: "Portrait Updated", text: "Bio 2" },
+									{ id: "cn-img-only", title: "", text: "", images: [newUrl] },
+								],
+							},
+						},
+					],
+				},
+				campaignSlug: slug,
+				permissions: {
+					allowCharacters: true,
+					allowNpcs: false,
+					allowLocations: false,
+					allowEncounters: false,
+				},
+			});
+
+			const patchedMeta = await storage.readJson(storage.campaignMetaPath(slug));
+			assert.equal(patchedMeta.notes.length, 1);
+			assert.equal(patchedMeta.notes[0].title, "Camp Updated");
+			assert.deepEqual(patchedMeta.notes[0].images, [newUrl]);
+
+			const patchedChar = await storage.readJson(
+				path.join(storage.campaignDir(slug), "characters", "hero", "info.json"),
+			);
+			assert.equal(patchedChar.notes.length, 2);
+			assert.equal(patchedChar.notes[0].title, "Portrait Updated");
+			assert.deepEqual(patchedChar.notes[0].images, [newUrl]);
+			assert.deepEqual(patchedChar.notes[1].images, [newUrl]);
+			await fs.rm(path.join(storage.IMAGES_DIR, slug), {
+				recursive: true,
+				force: true,
+			});
+		});
 	},
 );
 

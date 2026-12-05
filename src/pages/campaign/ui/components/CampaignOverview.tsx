@@ -2,7 +2,12 @@ import React, { useMemo, type ReactElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import { Button } from "../../../../shared/ui/index.js";
 import { renderMentionText } from "../../../../features/entity-link/index.js";
-import { getNoteListPreview, lang, type SharedNote } from "../../../../shared/lib/index.js";
+import {
+	getNoteListPreview,
+	lang,
+	normalizeNoteImages,
+	type SharedNote,
+} from "../../../../shared/lib/index.js";
 import type { CampaignPageEntity } from "../../model/contracts.ts";
 import { getCampaignEntityRenderKey, type CampaignSessionItem } from "../../model/campaignPagePresentation.ts";
 import type { DomainId } from "../../../../entities/campaign/index.js";
@@ -64,7 +69,14 @@ interface CampaignOverviewProps {
 export default function CampaignOverview({ sessions, characters, notes, description,
 	onSelectSection, onOpenCharacter, onOpenSession, onCreateSession, renderSessionCard }: CampaignOverviewProps) {
 	const latest = sessions[sessions.length - 1];
-	const previewNotes = notes.filter((note) => note.title?.trim() || note.text?.trim()).slice(0, 2);
+	const previewNotes = notes
+		.filter(
+			(note) =>
+				note.title?.trim() ||
+				note.text?.trim() ||
+				normalizeNoteImages(note.images).length > 0,
+		)
+		.slice(0, 2);
 	const components = useMemo<Components>(
 		() =>
 			Object.fromEntries(
@@ -105,12 +117,21 @@ export default function CampaignOverview({ sessions, characters, notes, descript
 					</section>
 					<section className="CampaignOverview__card CampaignOverview__notes">
 						<header><h3>{lang.t("Campaign notes")}</h3></header>
-						{previewNotes.length ? previewNotes.map((note) => (
-							<div className="CampaignOverview__note" key={note.id}>
-								{note.title?.trim() && <strong>{note.title}</strong>}
-								{note.text?.trim() && <p>{renderMentionText(getNoteListPreview({ text: note.text }).text)}</p>}
-							</div>
-						)) : <p className="muted">{lang.t("No campaign notes yet.")}</p>}
+						{previewNotes.length ? previewNotes.map((note) => {
+							const noteImages = normalizeNoteImages(note.images);
+							return (
+								<div className="CampaignOverview__note" key={note.id}>
+									{note.title?.trim() && <strong>{note.title}</strong>}
+									{note.text?.trim() && <p>{renderMentionText(getNoteListPreview({ text: note.text }).text)}</p>}
+									{noteImages.length > 0 && (
+										<div className="CampaignOverview__noteImages">
+											<img src={noteImages[0]} alt="" loading="lazy" />
+											{noteImages.length > 1 && <span>+{noteImages.length - 1}</span>}
+										</div>
+									)}
+								</div>
+							);
+						}) : <p className="muted">{lang.t("No campaign notes yet.")}</p>}
 						<Button variant="ghost" icon="edit" onClick={() => onSelectSection("notes")}>{lang.t("Edit notes")}</Button>
 					</section>
 				</div>

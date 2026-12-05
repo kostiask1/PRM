@@ -5,7 +5,10 @@ import type {
 	LocationData,
 } from "../../../entities/campaign/index.js";
 import type { SessionRecord } from "../../../entities/session/index.js";
-import { rankSearchResultsByName } from "../../../shared/lib/index.js";
+import {
+	normalizeNoteImages,
+	rankSearchResultsByName,
+} from "../../../shared/lib/index.js";
 import type {
 	CampaignPageCampaign,
 	CampaignPageEntity,
@@ -223,7 +226,11 @@ export function getCampaignPageCampaign(
 export function hasCampaignNoteContent(notes: unknown): boolean {
 	return (Array.isArray(notes) ? notes : []).some((note) => {
 		if (!isRecord(note)) return false;
-		return Boolean(String(note.title || "").trim() || String(note.text || "").trim());
+		return Boolean(
+			String(note.title || "").trim() ||
+				String(note.text || "").trim() ||
+				normalizeNoteImages(note.images).length > 0,
+		);
 	});
 }
 
@@ -443,13 +450,22 @@ export function normalizeCampaignCardNotes(notes: unknown): CardNote[] {
 				isRecord(note) &&
 				(typeof note.id === "string" || typeof note.id === "number"),
 		)
-		.map((note) => ({
-			...note,
-			id: note.id,
-			title: typeof note.title === "string" ? note.title : "",
-			text: typeof note.text === "string" ? note.text : "",
-			collapsed: Boolean(note.collapsed),
-		}));
+		.map((note) => {
+			const images = normalizeNoteImages(note.images);
+			const nextNote: CardNote = {
+				...note,
+				id: note.id,
+				title: typeof note.title === "string" ? note.title : "",
+				text: typeof note.text === "string" ? note.text : "",
+				collapsed: Boolean(note.collapsed),
+			};
+			if (images.length > 0) {
+				nextNote.images = images;
+			} else {
+				delete nextNote.images;
+			}
+			return nextNote;
+		});
 }
 
 export function normalizeCampaignCardNote(note: unknown): CardNote {

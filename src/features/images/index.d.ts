@@ -15,6 +15,11 @@ export {
 } from "./api/imageApi.ts";
 export { default as useImageGallery } from "./model/useImageGallery.ts";
 export {
+	resolveImageAssetLocation,
+	type ImageAssetGalleryLocation,
+	type ImageAssetTarget,
+} from "./model/imageAssetField.ts";
+export {
 	default as ImageAssetField,
 	type ImageAssetFieldProps,
 } from "./ui/ImageAssetField.tsx";

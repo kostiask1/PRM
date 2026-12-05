@@ -1,7 +1,11 @@
 import "../../../assets/components/NoteCard.css";
 import { classNames } from "../../../shared/lib/index.js";
 import {
+	appendNoteImage,
 	getNoteCardPresentation,
+	getNoteImages,
+	removeNoteImageAt,
+	replaceNoteImageAt,
 	shouldExpandNoteFromCardClick,
 } from "../model.ts";
 import {
@@ -14,6 +18,7 @@ import type {
 	NoteCardCompositionSlots,
 	NoteCardProps,
 } from "./noteCardComposition.ts";
+import { useNoteImagePickerRuntime } from "./NoteImagePickerRuntime.tsx";
 import { useSimplifiedNotesEnabled } from "./SimplifiedNotesRuntime.tsx";
 
 const SHORT_TEXT_LENGTH = 50;
@@ -29,18 +34,49 @@ function NoteCard({
 	onToggleCollapse,
 	onTitleChange,
 	onTextChange,
+	onImagesChange,
 	onDelete,
 	highlightFields = null,
 	EditableField,
 	renderMentionText,
 }: NoteCardInternalProps) {
 	const simplifiedNotesEnabled = useSimplifiedNotesEnabled();
+	const imagePickerRuntime = useNoteImagePickerRuntime();
 	const presentation = getNoteCardPresentation(
 		collapsible ? note : { ...note, collapsed: false },
 		isLast,
 		simplifiedNotesEnabled,
 		SHORT_TEXT_LENGTH,
 	);
+	const images = getNoteImages(note);
+	const canEditImages = Boolean(onImagesChange && imagePickerRuntime);
+	const defaultImageName = String(note.title || "").trim() || undefined;
+
+	const handleAddImage = async () => {
+		if (!onImagesChange || !imagePickerRuntime) return;
+		const url = await imagePickerRuntime.pickNoteImage({
+			campaignSlug,
+			defaultImageName,
+			mode: "add",
+		});
+		if (url) onImagesChange(note.id, appendNoteImage(images, url));
+	};
+
+	const handleReplaceImage = async (index: number) => {
+		if (!onImagesChange || !imagePickerRuntime) return;
+		const url = await imagePickerRuntime.pickNoteImage({
+			campaignSlug,
+			defaultImageName,
+			initialImageUrl: images[index],
+			mode: "replace",
+		});
+		if (url) onImagesChange(note.id, replaceNoteImageAt(images, index, url));
+	};
+
+	const handleRemoveImage = (index: number) => {
+		if (!onImagesChange) return;
+		onImagesChange(note.id, removeNoteImageAt(images, index));
+	};
 
 	return (
 		<div
@@ -65,32 +101,44 @@ function NoteCard({
 				isLast={isLast}
 				canCollapse={collapsible && presentation.canCollapse}
 				isCollapsed={presentation.isCollapsed}
+				canAddImage={canEditImages}
 				enableHistory={enableHistory}
 				highlightFields={highlightFields}
 				EditableField={EditableField}
 				onToggleCollapse={onToggleCollapse}
 				onTitleChange={onTitleChange}
+				onAddImage={handleAddImage}
 				onDelete={onDelete}
 			/>
 			<NoteCardSimplified
-				visible={presentation.showSimplifiedActions}
+				visible={
+					presentation.showSimplifiedActions ||
+					(simplifiedNotesEnabled && canEditImages)
+				}
 				noteId={note.id}
+				isLast={isLast}
 				canCollapse={collapsible && presentation.canCollapse}
 				isCollapsed={presentation.isCollapsed}
+				canAddImage={canEditImages}
 				shortText={presentation.shortText}
 				hasTruncatedPreview={presentation.hasTruncatedPreview}
 				renderMentionText={renderMentionText}
 				onToggleCollapse={onToggleCollapse}
+				onAddImage={handleAddImage}
 				onDelete={onDelete}
 			/>
 			<NoteCardBody
 				visible={!presentation.isCollapsed}
 				note={note}
+				images={images}
+				canEditImages={canEditImages}
 				campaignSlug={campaignSlug}
 				enableHistory={enableHistory}
 				highlightFields={highlightFields}
 				EditableField={EditableField}
 				onTextChange={onTextChange}
+				onReplaceImage={handleReplaceImage}
+				onRemoveImage={handleRemoveImage}
 			/>
 		</div>
 	);

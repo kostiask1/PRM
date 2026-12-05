@@ -76,9 +76,18 @@ export function getNoteListLabel(note = {}) {
 		: visible;
 }
 
+export function normalizeNoteImages(images) {
+	if (!Array.isArray(images)) return [];
+	return images
+		.map((url) => (typeof url === "string" ? url.trim() : ""))
+		.filter(Boolean);
+}
+
 export function isNoteEmpty(note = {}, simplifiedMode = false) {
 	const title = String(note.title || "").trim();
 	const text = String(note.text || "").trim();
+	const hasImages = normalizeNoteImages(note.images).length > 0;
+	if (hasImages) return false;
 	if (simplifiedMode) {
 		return text.length === 0;
 	}
@@ -132,13 +141,20 @@ export function sanitizeNotesForSave(notes = []) {
 	return sourceNotes
 		.map((note, index) => {
 			const { _isVirtual, _renderKey, ...cleaned } = note || {};
-			if (isVirtualNoteId(cleaned.id)) {
+			const images = normalizeNoteImages(cleaned.images);
+			const nextNote = { ...cleaned };
+			if (images.length > 0) {
+				nextNote.images = images;
+			} else {
+				delete nextNote.images;
+			}
+			if (isVirtualNoteId(nextNote.id)) {
 				return {
-					...cleaned,
+					...nextNote,
 					id: resolveVirtualNoteId(sourceNotes.slice(0, index)),
 				};
 			}
-			return cleaned;
+			return nextNote;
 		})
 		.filter((note) => !isNoteEmpty(note, false));
 }

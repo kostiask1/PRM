@@ -44,7 +44,7 @@ The suffix in the tree is illustrative: in code and API calls, `fileName` means 
 
 `campaigns/<slug>/_campaign.json` stores campaign metadata: `id`, `slug`, `name`, `createdAt`, `order`, `completed`, and `completedAt` (null when active). Add `description` for the campaign overview and `notes` for structured notes. Optional UI preferences include section collapse flags, `simplifiedNotes`, and `ignoreSourcesList`. Sessions and campaign entities are stored separately. A detailed campaign read may include derived collections or counts.
 
-The note shape in the campaign, session, scene, and entity collections is `{ id, title, text, collapsed }`. `title` and `text` are strings and may be empty. `collapsed` controls presentation. Preserve authored line breaks in text and let the JSON serializer escape them. Preserve existing `_aiIgnored` flags on notes and entities. Omit editor placeholders such as `__virtual_note__:*`, `_isVirtual`, and `_renderKey` from authored records.
+The note shape in the campaign, session, scene, and entity collections is `{ id, title, text, collapsed }` with an optional `images` array of relative image URLs (omitted when empty). `title` and `text` are strings and may be empty. `collapsed` controls presentation. Preserve authored line breaks in text and let the JSON serializer escape them. Preserve existing `_aiIgnored` flags on notes and entities. Omit editor placeholders such as `__virtual_note__:*`, `_isVirtual`, and `_renderKey` from authored records.
 
 ### Characters, NPCs, and locations
 

@@ -19,6 +19,14 @@ export {
 	useCardNotesViewMode,
 	type SimplifiedNotesProviderProps,
 } from "./SimplifiedNotesRuntime.tsx";
+export {
+	NoteImagePickerRuntimeProvider,
+	useNoteImagePickerRuntime,
+	type NoteImagePickerMode,
+	type NoteImagePickerRequest,
+	type NoteImagePickerRuntime,
+	type NoteImagePickerRuntimeProviderProps,
+} from "./NoteImagePickerRuntime.tsx";
 export type {
 	NoteCardComponent,
 	NoteCardCompositionSlots,

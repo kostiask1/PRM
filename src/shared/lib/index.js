@@ -36,6 +36,7 @@ export {
 	getNotesForRender,
 	isNoteEmpty,
 	isVirtualNoteId,
+	normalizeNoteImages,
 	sanitizeNotesForSave,
 	upsertNoteById,
 } from "./noteUtils.js";

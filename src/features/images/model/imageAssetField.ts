@@ -9,6 +9,7 @@ export type ImageAssetTarget =
 	| "npc"
 	| "location"
 	| "scene"
+	| "note"
 	| "attachment";
 
 export type ImageAssetFieldContentState = "valid" | "missing" | "empty";
@@ -35,6 +36,7 @@ const TARGET_PRESETS: Readonly<
 	npc: { category: "characters", subcategory: "npc" },
 	location: { category: "scenes", subcategory: "" },
 	scene: { category: "scenes", subcategory: "" },
+	note: { category: "notes", subcategory: "" },
 	attachment: { category: "attachments", subcategory: "" },
 });
 

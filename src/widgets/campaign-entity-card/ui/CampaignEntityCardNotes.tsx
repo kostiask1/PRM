@@ -12,7 +12,7 @@ import {
 	useRestoreNoteStreamPosition,
 } from "../../../features/notes/ui/index.js";
 import { EntityLinkedListItem, renderMentionText } from "../../../features/entity-link/index.js";
-import { getNoteListLabel, getNoteListPreview, getNoteRenderKey, lang, makeDomId, sanitizeNotesForSave } from "../../../shared/lib/index.js";
+import { getNoteListLabel, getNoteListPreview, getNoteRenderKey, lang, makeDomId, normalizeNoteImages, sanitizeNotesForSave } from "../../../shared/lib/index.js";
 import { DraggableList, NoteViewMode, useHashItemSelection } from "../../../shared/ui/index.js";
 import "../../../assets/components/CampaignEntitySection.css";
 import {
@@ -90,7 +90,7 @@ export default function CampaignEntityCardNotes<Entity extends CardEntity>({
 					}
 					onDrop={onReorderDrop}
 					{...getAiIgnoredNoteListProps((noteId, ignored) => updateNotes(setCampaignNoteAiIgnored(model.notes, noteId, ignored)))}
-					renderItem={(note) => { const preview = getNoteListPreview(note); const label = getNoteListLabel(note) || lang.t("New note"); const changed = Boolean(getCampaignNoteHighlightFields(highlightFields, note)?.length); return <EntityLinkedListItem text={preview.text || label} label={changed ? `${label} — ${lang.t("Changed")}` : label} maxLength={preview.maxLength} selected={note === selected} changed={changed} onSelect={() => { setSelectedKey(String(note.id)); if (stream) detailRef.current?.querySelectorAll<HTMLElement>(":scope > [data-note-index]")[notesForRender.indexOf(note)]?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />; }}
+					renderItem={(note) => { const preview = getNoteListPreview(note); const label = getNoteListLabel(note) || (normalizeNoteImages(note.images).length > 0 ? lang.t("Image") : lang.t("New note")); const changed = Boolean(getCampaignNoteHighlightFields(highlightFields, note)?.length); return <EntityLinkedListItem text={preview.text || label} label={changed ? `${label} — ${lang.t("Changed")}` : label} maxLength={preview.maxLength} selected={note === selected} changed={changed} onSelect={() => { setSelectedKey(String(note.id)); if (stream) detailRef.current?.querySelectorAll<HTMLElement>(":scope > [data-note-index]")[notesForRender.indexOf(note)]?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />; }}
 				/>
 				<div ref={detailRef} className={`CampaignEntitySection__detail${stream ? " CampaignEntitySection__detail_stream" : ""}`} onScroll={(event) => {
 					if (!stream) return;
@@ -121,6 +121,7 @@ export default function CampaignEntityCardNotes<Entity extends CardEntity>({
 							onToggleCollapse={(noteId) => updateNotes(model.toggleNoteCollapse(noteId))}
 							onTitleChange={(noteId, title) => updateNotes(model.withUpdatedNote(noteId, { title }))}
 							onTextChange={(noteId, text) => updateNotes(model.withUpdatedNote(noteId, { text }))}
+							onImagesChange={(noteId, images) => updateNotes(model.withUpdatedNote(noteId, { images }))}
 							onDelete={(noteId) => updateNotes(model.withDeletedNote(noteId))}
 							highlightFields={getCampaignNoteHighlightFields(highlightFields, note)}
 						/>

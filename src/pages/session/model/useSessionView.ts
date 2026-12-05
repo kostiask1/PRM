@@ -511,6 +511,8 @@ export default function useSessionView() {
 		changeSessionNote(id, { title });
 	const handleNoteChange = (id: SessionResourceId, text: string) =>
 		changeSessionNote(id, { text });
+	const handleNoteImagesChange = (id: SessionResourceId, images: string[]) =>
+		changeSessionNote(id, { images });
 	const handleToggleNoteCollapse = toggleSessionNoteCollapse;
 	const handleDeleteNote = deleteSessionNote;
 	const handleToggleSceneNotesCollapse = toggleSceneNotesCollapse;
@@ -526,6 +528,12 @@ export default function useSessionView() {
 		text: string,
 	) =>
 		changeSceneNote(sceneId, noteId, { text });
+	const handleSceneNoteImagesChange = (
+		sceneId: SessionResourceId,
+		noteId: SessionResourceId,
+		images: string[],
+	) =>
+		changeSceneNote(sceneId, noteId, { images });
 	const handleSceneNotesReorder = reorderSceneNotes;
 	const handleSceneToggleNoteCollapse = toggleSceneNoteCollapse;
 	const handleSceneDeleteNote = deleteSceneNote;
@@ -651,11 +659,13 @@ export default function useSessionView() {
 		removeScene,
 		handleNoteTitleChange,
 		handleNoteChange,
+		handleNoteImagesChange,
 		handleToggleNoteCollapse,
 		handleDeleteNote,
 		handleToggleSceneNotesCollapse,
 		handleSceneNoteTitleChange,
 		handleSceneNoteChange,
+		handleSceneNoteImagesChange,
 		handleSceneNotesReorder,
 		handleSceneToggleNoteCollapse,
 		handleSceneDeleteNote,

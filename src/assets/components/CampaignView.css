@@ -322,6 +322,26 @@
     overflow: hidden;
 }
 
+.CampaignOverview__noteImages {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1-5);
+    margin-top: var(--space-1);
+}
+
+.CampaignOverview__noteImages img {
+    width: 48px;
+    height: 36px;
+    border-radius: var(--radius-xs);
+    object-fit: cover;
+    border: 1px solid var(--border);
+}
+
+.CampaignOverview__noteImages span {
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
 .CampaignOverview__card {
     background: var(--panel);
     border: 1px solid var(--border);

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { SessionScene } from "../../../../entities/session/index.js";
 import { getAiIgnoredNoteListProps, useCardNotesViewMode, useRestoreNoteStreamPosition } from "../../../../features/notes/ui/index.js";
 import type { SessionResourceId } from "../../../../features/session-editor/index.js";
-import { getNoteListLabel, getNoteListPreview, getNoteRenderKey, getNotesForRender, lang, makeDomId, type SharedNote } from "../../../../shared/lib/index.js";
+import { getNoteListLabel, getNoteListPreview, getNoteRenderKey, getNotesForRender, lang, makeDomId, normalizeNoteImages, type SharedNote } from "../../../../shared/lib/index.js";
 import { EntityLinkedListItem } from "../../../../features/entity-link/index.js";
 import { DraggableList, NoteViewMode, useHashItemSelection } from "../../../../shared/ui/index.js";
 import { matchesHistoryTargetId } from "../../../../entities/history/index.js";
@@ -52,7 +52,7 @@ export default function SceneNotes({
 					getKeyboardReorderLabel={(note) => lang.t("Reorder note: {name} (arrow keys)", { name: getNoteListLabel(note) || lang.t("New note") })}
 					onReorder={onSceneNotesReorder}
 					{...getAiIgnoredNoteListProps(onSceneNoteAiIgnoredChange)}
-					renderItem={(note) => { const preview = getNoteListPreview(note); const label = getNoteListLabel(note) || lang.t("New note"); return <EntityLinkedListItem text={preview.text || label} label={label} maxLength={preview.maxLength} selected={note === selected} onSelect={() => { setSelectedKey(String(note.id)); if (showAll) detailRef.current?.querySelectorAll<HTMLElement>(":scope > [data-note-index]")[notes.indexOf(note)]?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />; }}
+					renderItem={(note) => { const preview = getNoteListPreview(note); const label = getNoteListLabel(note) || (normalizeNoteImages(note.images).length > 0 ? lang.t("Image") : lang.t("New note")); return <EntityLinkedListItem text={preview.text || label} label={label} maxLength={preview.maxLength} selected={note === selected} onSelect={() => { setSelectedKey(String(note.id)); if (showAll) detailRef.current?.querySelectorAll<HTMLElement>(":scope > [data-note-index]")[notes.indexOf(note)]?.scrollIntoView({ block: "start", behavior: "smooth" }); }} />; }}
 				/>
 				<div ref={detailRef} className={`CampaignEntitySection__detail${showAll ? " CampaignEntitySection__detail_stream" : ""}`} onScroll={(event) => {
 					if (!showAll) return;

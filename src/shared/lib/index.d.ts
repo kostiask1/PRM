@@ -22,6 +22,7 @@ export interface SharedNote {
 	id: string | number;
 	title?: string;
 	text?: string;
+	images?: string[];
 	collapsed?: boolean;
 	[key: string]: unknown;
 }
@@ -45,6 +46,8 @@ export function upsertNoteById<T extends SharedNote>(
 	updates?: Partial<T>,
 ): T[];
 
+export function normalizeNoteImages(images?: unknown): string[];
+export function isNoteEmpty(note?: SharedNote, simplifiedMode?: boolean): boolean;
 export function sanitizeNotesForSave<T extends SharedNote>(notes: T[]): T[];
 export function getNotesForRender<T extends SharedNote>(
 	notes?: readonly T[],
