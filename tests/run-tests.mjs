@@ -6519,7 +6519,7 @@ await run(
 				"if (isEncounterCharacterParticipant(selected)) {",
 				'<CharacterCard character={selected} campaignSlug={props.campaignSlug} type="characters" viewMode="modal" showDeleteButton={false} onChange={props.onCharacterChange(props.getParticipantInstanceId(selected))} />',
 				"function EncounterMonsterStatBlock({ monster, props, layoutMode }",
-				"monster={monster as BestiaryMonster}",
+				"monster={displayMonster as BestiaryMonster}",
 				"onAiAction={sourceAvailable ? () => props.onAiAction(monster) : undefined}",
 				"onFieldEdit={sourceAvailable ? () => props.onFieldEdit(monster) : undefined}",
 				"onTokenImageChange={sourceAvailable ? (_, imageUrl) => props.onTokenImageChange(monster, imageUrl) : undefined}",

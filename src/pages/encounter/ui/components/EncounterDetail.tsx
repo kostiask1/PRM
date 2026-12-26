@@ -80,12 +80,24 @@ function EncounterSelectedDetail(props: EncounterDetailProps) {
 	return <EncounterMonsterStatBlock monster={selected} props={props} />;
 }
 
+function stripParticipantOrdinal(name: unknown): string {
+	const raw = String(name ?? "");
+	return raw.replace(/\s+#\d+$/, "").trim() || raw;
+}
+
 function EncounterMonsterStatBlock({ monster, props, layoutMode }: { monster: EncounterViewParticipant; props: EncounterDetailProps; layoutMode?: "grid" }) {
 	const sourceAvailable = !monster.bestiaryRef || (monster.hit_points !== undefined && !monster.bestiaryMissing);
+	const displayMonster =
+		layoutMode === "grid"
+			? (() => {
+					const displayName = stripParticipantOrdinal(monster.name);
+					return displayName !== monster.name ? { ...monster, name: displayName } : monster;
+				})()
+			: monster;
 	return (
 		<div className="EncounterView__monsterCard">
 		<MonsterStatBlock
-			monster={monster as BestiaryMonster}
+			monster={displayMonster as BestiaryMonster}
 			nameAccessory={(!monster.bestiaryRef || monster.bestiaryMissing) && (
 				<Tooltip content={lang.t(monster.bestiaryMissing ? "Choose a replacement Bestiary source" : "This stat block belongs to this encounter. Click to link to the Bestiary.")}>
 					<button type="button" className="EncounterView__bestiaryBadge" onClick={() => void props.onChooseBestiarySource(monster)}>
