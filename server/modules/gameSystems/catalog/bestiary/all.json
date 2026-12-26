@@ -48,8 +48,8 @@
 						"skill": 25
 					}
 				],
-				"power": "Amphibious · 40% → 1D4 spells",
-				"uk": "Дихає під водою й на суші · 40% → 1D4 заклять"
+				"power": "Breathe underwater — breathes freely both underwater and on land. 40% chance of knowing 1D4 spells.",
+				"uk": "Дихання під водою — вільно дихає у воді й на суші. З імовірністю 40% знає 1D4 заклять."
 			}
 		}
 	]

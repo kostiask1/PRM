@@ -1,3 +1,5 @@
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { armor } from "../../model/cocEncounter.ts";
 import {
 	emptyPlayerPhase,
 	normalizeBoardState,
@@ -250,8 +252,8 @@ export default function EncounterPageContent({ controller }: Props) {
 						onOpenCharacterPicker={() => view.setShowCharacterPicker(true)}
 
 
-						onRollAllInitiatives={board.custom ? undefined : view.rollAllInitiatives}
-						onSortByInitiative={board.custom ? undefined : view.sortByInitiative}
+						onRollAllInitiatives={coc || board.custom ? undefined : view.rollAllInitiatives}
+						onSortByInitiative={coc || board.custom ? undefined : view.sortByInitiative}
 						onReorder={view.handleReorderMonsters}
 						onDrop={view.handleMonstersDrop}
 						renderRow={(monster, isDragging) => (
@@ -272,7 +274,7 @@ export default function EncounterPageContent({ controller }: Props) {
 								view={view}
 								onSelect={monsterInteractions.select}
 								onHpChange={hpEditing.onChange}
-								onHpBlur={hpEditing.onBlur}
+								onHpBlur={coc ? p=>hpEditing.onBlur(p,armor(p,board.ac[getParticipantInstanceId(p)])) : hpEditing.onBlur}
 								onOpenConditionPicker={setConditionTarget}
 								getParticipantInstanceId={getParticipantInstanceId}
 								isCurrentTurn={

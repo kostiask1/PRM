@@ -346,7 +346,6 @@ export function MonsterHeaderDetails(props: HeaderDetailsProps) {
 	const { monster, model, helpers } = props;
 	if (coc && monster.coc7) return <div className="MonsterStatBlock__header__details">
 		<MonsterNameRow {...props} onAiAction={undefined} />
-		<div className="muted">Mythos · Call of Cthulhu 7e</div>
 	</div>;
 	return (
 		<div className="MonsterStatBlock__header__details">

@@ -1,3 +1,5 @@
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { cocPanels } from "./CocPanels.tsx";
 import { lang } from "../../../../shared/lib/index.js";
 import { useEffect, useState } from "react";
 import { bestiaryApi } from "../../../../entities/bestiary/index.js";
@@ -41,7 +43,7 @@ export function PanelSearch({
 			const tasks = await Promise.allSettled([
 				group("bestiary", bestiaryApi.searchBestiary(q, undefined, { signal })),
 				group("bestiary", bestiaryApi.getCustomBestiaryData({ signal })),
-				group("spells", spellApi.searchSpells({ name: q }, { signal })),
+				...(coc ? [] : [group("spells", spellApi.searchSpells({ name: q }, { signal }))]),
 				group(
 					"npc",
 					!slug ? Promise.resolve([]) : campaignApi.getEntities(slug, "npc", { signal }),
@@ -60,11 +62,17 @@ export function PanelSearch({
 					"image",
 					imageApi.searchImageGallery({ search: q }).then((res) => res?.images || []),
 				),
+				...(coc ? [cocPanels(signal).then(items=>{
+					for(const item of items) {
+						if ([item.name,item.data.name].join(" ").toLowerCase().includes(q)) matches.push(item);
+					}
+				})] : [
 				group("conditions", referenceApi.getConditions({ signal })),
 				group("diseases", referenceApi.getDiseases({ signal })),
 				group("skills", referenceApi.getSkills({ signal })),
 				group("senses", referenceApi.getSenses({ signal })),
 				group("variantrules", referenceApi.getVariantRules({ signal })),
+				]),
 			]);
 			if (signal.aborted) return;
 			const rank = (s: string) =>
@@ -88,7 +96,7 @@ export function PanelSearch({
 	}, [q, slug]);
 	const [limit, more] = useState(40);
 	const tools: Item[] = [
-		{ kind: "tracker", name: lang.t("Participants / Initiative Tracker") },
+		{ kind: "tracker", name: lang.t(coc?"Participants":"Participants / Initiative Tracker") },
 		{ kind: "notes", name: lang.t("Notes") },
 	];
 	const results = tools.filter((t) => t.name.toLowerCase().includes(q)).concat(rows);
@@ -98,7 +106,7 @@ export function PanelSearch({
 				autoFocus
 				type="search"
 				className="EncounterBoard__search"
-				placeholder={lang.t("Search monsters, spells, rules, NPCs, images...")}
+				placeholder={coc?lang.t("Search"):lang.t("Search monsters, spells, rules, NPCs, images...")}
 				value={query}
 				onChange={(e) => {
 					const v = e.target.value;
@@ -127,7 +135,7 @@ export function PanelSearch({
 						<button key={i} onClick={() => add(kind, name, data)}>
 							{name}
 							<small>
-								{lang.t(kind)} {String(data?.source || "")}
+								{data?.cocTab ? "" : lang.t(kind)} {String(data?.source || "")}
 							</small>
 						</button>
 					))}

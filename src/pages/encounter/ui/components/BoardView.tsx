@@ -1,3 +1,5 @@
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { CocPicker, CocTile } from "./CocPanels.tsx";
 import { EditableField } from "../../../../features/editor/ui/index.js";
 import {
 	createNoteCardComponent,
@@ -430,7 +432,7 @@ export default function BoardView({
 			onPhaseFocusVisibleChange={phaseLinks.setFocusedPhaseId}
 		/>
 	);
-	const initiative = <InitiativeControl b={b} patch={patch} average={average} />;
+	const initiative = coc ? null : <InitiativeControl b={b} patch={patch} average={average} />;
 	const tracker = (m: Monster) => <Trackers skip={skip} b={b} m={m} patch={patch} />;
 	const list = () => participants(b, patch, tracker);
 	function remove(t: Tile) {
@@ -442,6 +444,7 @@ export default function BoardView({
 		});
 	}
 	function content(t: Tile) {
+		if (coc && t.data?.cocTab) return <CocTile name={t.name} data={t.data}/>;
 		if (t.kind === "live")
 			return detail("grid", gridMonsters.filter((m) => species(m) === t.name).slice(0, 1), 1);
 		if (t.kind === "tracker") return <div className="EncounterBoard__embedded">{list()}</div>;
@@ -797,15 +800,16 @@ export default function BoardView({
 						/>
 					) : (
 						<div className="EncounterBoard__form">
+							{coc && <CocPicker add={add}/>}
 							<PanelSearch slug={controller.renderContext!.campaign.slug} add={add} />
 							<button
 								className="EncounterBoard__active"
 								onClick={() => add("tracker", "Participants")}
 							>
-								{lang.t("Participants / Initiative Tracker")}
+								{lang.t(coc?"Participants":"Participants / Initiative Tracker")}
 							</button>
 							<div className="EncounterBoard__line">
-								{Object.entries(tabs).map(([name, value]) => (
+								{Object.entries(coc?{Bestiary:tabs.Monsters}:tabs).map(([name, value]) => (
 									<button key={name} onClick={() => setTab(value)}>
 										{lang.t(name)}
 									</button>
