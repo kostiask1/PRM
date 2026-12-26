@@ -13,7 +13,12 @@ The main server starts a CoC worker on demand. Its port defaults to the
 main port plus 100 and can be set via PRM_COC_PORT. The worker runs the
 same server, routes and UI with its own data directory and browser origin.
 Never fall back to the main origin after a CoC startup failure. D&D uses the bundled database.
-CoC reads only systems/coc7/database under PRM_DATA_DIR, which can be empty. Only global settings are forwarded,
+CoC reads systems/coc7/database under PRM_DATA_DIR. On startup the worker
+copies missing files from catalog/ without overwriting existing local files.
+The bundled rules summarize the Chaosium Quick-Start wiki and Keeper notes.
+Deep One statistics: https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#deep-one
+The token and portrait are original generated artwork, not Chaosium assets.
+Quick reference stars, ordering and annotations are local to the browser. Only global settings are forwarded,
 excluding campaign prompts. Drive and assistant endpoints are disabled
 in the worker. Open the app from the main URL after restarting the server.
 

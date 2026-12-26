@@ -1,0 +1,56 @@
+{
+	"monster": [
+		{
+			"name": "Deep One",
+			"source": "COC7",
+			"type": "Mythos",
+			"imageUrl": "/api/bestiary/tokens/COC7/Deep%20One.png",
+			"hp": {
+				"average": 13
+			},
+			"dex": 50,
+			"str": 70,
+			"con": 50,
+			"int": 65,
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#deep-one",
+				"portrait": "/api/coc7/deep-one.png",
+				"stats": {
+					"STR": 70,
+					"CON": 50,
+					"SIZ": 80,
+					"DEX": 50,
+					"INT": 65,
+					"POW": 50
+				},
+				"hp": 13,
+				"armor": 1,
+				"build": 1,
+				"db": "1D4",
+				"mp": 10,
+				"mov": 8,
+				"swim": 10,
+				"san": "0/1D6",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 45,
+						"damage": "1D6"
+					},
+					{
+						"name": "Spear",
+						"skill": 45,
+						"damage": "1D8"
+					},
+					{
+						"name": "Dodge",
+						"skill": 25
+					}
+				],
+				"power": "Amphibious · 40% → 1D4 spells",
+				"uk": "Дихає під водою й на суші · 40% → 1D4 заклять"
+			}
+		}
+	]
+}

@@ -32,7 +32,7 @@ export function mountSystems(app: Express, port: number) {
 	});
 	if (!coc) return;
 	// An empty reference library is valid. Never run the D&D installer here.
-	app.post("/api/settings/database/initialize", (_req, res) => { res.json({ sources: [] }); });
+	app.post("/api/settings/database/initialize", (_req, res) => { res.json({ sources: [{source:"COC7",name:"Call of Cthulhu 7e"}] }); });
 	app.use("/api/settings/database/update", (_req, res) => { res.sendStatus(403); });
 	app.use(["/api/ai", "/api/drive"], (_req, res) => { res.sendStatus(403); });
 	app.all("/api/settings", async (req, res, next) => {

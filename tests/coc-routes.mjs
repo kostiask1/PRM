@@ -39,9 +39,18 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		})]);
 		assert.equal((await api(main, "game-system?open=coc7")).port, second);
 		assert.equal((await api(coc, "game-system")).id, "coc7");
-		assert.deepEqual(await api(coc, "settings/database/initialize", {}), {sources:[]});
-		assert.deepEqual(await api(coc, "bestiary/sources"), ["CUSTOM"]);
-		for (const url of ["bestiary/all", "spells/all", "spells/sources", "spells/skills", "spells/senses",
+		assert.deepEqual(await api(coc, "settings/database/initialize", {}), {sources:[{source:"COC7",name:"Call of Cthulhu 7e"}]});
+		assert.deepEqual(await api(coc, "bestiary/sources"), ["COC7","CUSTOM"]);
+		const monsters = await api(coc,"bestiary/all");
+		assert.deepEqual(monsters.map(m => m.name), ["Deep One"]);
+		assert.equal(monsters[0].coc7.actions[0].skill,45);
+		for (const path of [monsters[0].imageUrl, monsters[0].coc7.portrait]) {
+			assert.equal((await fetch(coc + path)).headers.get("content-type"), "image/png");
+		}
+		const {rules, skills} = await api(coc, "coc7/reference");
+		assert.equal(new Set(rules.map(r => r.tab)).size,7);
+		assert.ok(skills.skill.some(s => s.name === "Spot Hidden"));
+		for (const url of ["spells/all", "spells/sources", "spells/senses",
 			"spells/conditions", "spells/diseases", "spells/variantrules", "spells/parser-actions"]) {
 			assert.deepEqual(await api(coc, url), [], url);
 		}

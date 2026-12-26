@@ -1,0 +1,457 @@
+[
+	{
+		"tab": "quick",
+		"name": "Rolls",
+		"short": "D100 ≤ Skill → Regular · ½ → Hard · ⅕ → Extreme",
+		"en": "01 → Critical. Round thresholds down. +1B → lower result, +1P → higher.",
+		"uk": "01 → Critical. Пороги округлюй вниз. +1B → менший результат, +1P → більший."
+	},
+	{
+		"tab": "quick",
+		"name": "Round order",
+		"short": "DEX ↓ · Ready firearm → +50 DEX",
+		"en": "Apply +50 only to the shot. All attacks of one monster share its turn.",
+		"uk": "+50 лише для пострілу. Всі атаки істоти припадають на її хід."
+	},
+	{
+		"tab": "quick",
+		"name": "Attack & Defense",
+		"short": "Dodge → ties defend · Fight Back → ties attack",
+		"en": "Compare successful SL. Both fail → no hit. No Push in combat.",
+		"uk": "Порівняй успішні SL. Обидва провалили → влучання немає. У бою без Push."
+	},
+	{
+		"tab": "quick",
+		"name": "Firearms",
+		"short": "Point blank → +1B · Multiple shots → +1P each",
+		"en": "Dive for Cover → lose next action. Successful Dodge → shooter gets +1P.",
+		"uk": "Dive for Cover → втрата наступної дії. Успішний Dodge → +1P стрільцю."
+	},
+	{
+		"tab": "quick",
+		"name": "Maneuvers",
+		"short": "Build −1 → +1P · −2 → +2P · −3 or less → impossible",
+		"en": "State the goal before rolling Brawl. Compare your Build with the target.",
+		"uk": "До Brawl визнач мету. Порівняй власний Build з Build цілі."
+	},
+	{
+		"tab": "quick",
+		"name": "Damage",
+		"short": "Extreme → max DMG · Impale → extra weapon roll",
+		"en": "Blunt → maximize weapon and DB. Impale → max weapon + weapon roll + applicable DB.",
+		"uk": "Тупа зброя → максимум зброї та DB. Impale → максимум зброї + кидок зброї + відповідний DB."
+	},
+	{
+		"tab": "quick",
+		"name": "Wounds",
+		"short": "Single DMG ≥ ½ Max HP → MW → CON Roll",
+		"en": "0 HP → Unconscious. 0 HP + MW → Dying. One hit ≥ Max HP → Dead.",
+		"uk": "0 HP → непритомність. 0 HP + MW → при смерті. Один удар ≥ Max HP → смерть."
+	},
+	{
+		"tab": "quick",
+		"name": "Healing",
+		"short": "First Aid → +1 HP · Medicine → +1D3 HP",
+		"en": "Dying → stabilize first. No MW → +1 HP daily. MW → weekly CON.",
+		"uk": "При смерті → спершу стабілізація. Без MW → +1 HP щодоби. MW → CON щотижня."
+	},
+	{
+		"tab": "quick",
+		"name": "Sanity",
+		"short": "SAN Loss ≥5 at once → INT Success → Madness",
+		"en": "Roll against current SAN. Read loss as Success / Fail. Bout → 1D10.",
+		"uk": "Кидай проти поточного SAN. Втрата глузду записана як Success / Fail. Напад → 1D10."
+	},
+	{
+		"tab": "rolls",
+		"name": "Skill & Characteristic Rolls",
+		"short": "D100 ≤ target · 00 + 0 → 100",
+		"en": "Set the risk first. Roll against a skill or characteristic. Only roll when the outcome matters.",
+		"uk": "Спершу визнач ризик. Кидай проти навички або характеристики, коли наслідки справді важливі."
+	},
+	{
+		"tab": "rolls",
+		"name": "Difficulty & SL",
+		"short": "65 → Regular 65 · Hard 32 · Extreme 13",
+		"en": "Regular ≤ full, Hard ≤ half, Extreme ≤ one fifth. Roll 24 is Hard, insufficient for Extreme.",
+		"uk": "Regular ≤ повне значення, Hard ≤ половина, Extreme ≤ п’ята частина. 24 дає Hard, але для Extreme цього замало."
+	},
+	{
+		"tab": "rolls",
+		"name": "Critical & Fumble",
+		"short": "01 → Critical · 100 → Fumble",
+		"en": "Required threshold below 50 → 96–100 Fumble. At 50 or above only 100 fumbles.",
+		"uk": "Якщо потрібний поріг нижче 50, Fumble на 96–100. Від 50 включно лише на 100."
+	},
+	{
+		"tab": "rolls",
+		"name": "Bonus & Penalty Dice",
+		"short": "+1B → min · +1P → max",
+		"en": "Keep one units die. Add tens dice. Cancel opposing modifiers first. Compare complete results, including 100.",
+		"uk": "Один кубик одиниць, додаткові десятки. Спершу взаємно скасуй бонуси та штрафи. Порівнюй повні числа, включно зі 100."
+	},
+	{
+		"tab": "rolls",
+		"name": "Push Roll",
+		"short": "Fail → new approach → greater risk",
+		"en": "Explain the second attempt and stakes. Another failure triggers the consequence, not an automatic Fumble. No combat or opposed Push.",
+		"uk": "Поясни другу спробу та ризик. Повторний провал має наслідки без автоматичного Fumble. У бою й протистоянні Push недоступний."
+	},
+	{
+		"tab": "rolls",
+		"name": "Opposed Roll",
+		"short": "Higher SL wins → higher skill breaks ties",
+		"en": "Equal skill and SL → agree on a tie or reroll. Melee has separate tie rules.",
+		"uk": "Однакові навички й SL → нічия або повтор. У ближньому бою свої правила нічиєї."
+	},
+	{
+		"tab": "rolls",
+		"name": "Combined Roll",
+		"short": "One D100 → compare with both skills",
+		"en": "Decide whether one or both checks must pass before rolling.",
+		"uk": "До кидка визнач, чи потрібен успіх обох перевірок, чи достатньо однієї."
+	},
+	{
+		"tab": "rolls",
+		"name": "Luck & Group Luck",
+		"short": "Initial Luck → 3D6 × 5 · Group → lowest Luck",
+		"en": "Use Luck for outside circumstances. Roll against the lowest Luck among those affected for a group check.",
+		"uk": "Удача визначає зовнішні обставини. Для групи бери найнижчу Luck серед тих, кого стосується подія."
+	},
+	{
+		"tab": "rolls",
+		"name": "Spend Luck",
+		"short": "Optional · 1 Luck → reduce roll by 1",
+		"en": "For eligible skill or characteristic checks. Exclude SAN, Luck, damage and pushed rolls.",
+		"uk": "Для дозволених перевірок навички або характеристики. Не для SAN, Luck, шкоди чи Push."
+	},
+	{
+		"tab": "combat",
+		"name": "Initiative",
+		"short": "DEX ↓ · Ready firearm +50",
+		"en": "Sort by DEX. A prepared shooter at DEX 60 shoots at 110. Drawing a gun does not grant this bonus.",
+		"uk": "Порядок за DEX. Підготовлений стрілець із DEX 60 стріляє на 110. Діставання зброї бонусу не дає."
+	},
+	{
+		"tab": "combat",
+		"name": "Melee · Fight Back",
+		"short": "Fighting vs Fighting · tie → attacker",
+		"en": "A higher successful defender SL deals return DMG. No Extreme damage on a counterattack.",
+		"uk": "Вищий успішний SL захисника → зустрічна шкода. Контратака не дає додаткової шкоди Extreme."
+	},
+	{
+		"tab": "combat",
+		"name": "Dodge",
+		"short": "Dodge ≥ attack SL → avoid",
+		"en": "A successful tie protects the defender. Dodge avoids injury without dealing damage.",
+		"uk": "При рівних успішних SL виграє захисник. Ухилення не завдає шкоди у відповідь."
+	},
+	{
+		"tab": "combat",
+		"name": "Outnumbered",
+		"short": "Extra melee attacks → +1B",
+		"en": "Count Dodge and Fight Back this round. After the normal defense allowance, later melee attackers get +1B. Multiple attacks grant matching defenses.",
+		"uk": "Рахуй Dodge і Fight Back за раунд. Після звичайних захистів наступні нападники в ближньому бою мають +1B. Кілька атак дають стільки ж захистів."
+	},
+	{
+		"tab": "combat",
+		"name": "Fighting Maneuvers",
+		"short": "Build gap 1 / 2 / 3+ → +1P / +2P / blocked",
+		"en": "Compare attacker to larger target. Declare disarm, trip or hold before the opposed roll.",
+		"uk": "Штраф проти більшої цілі. До протиставленого кидка оголоси роззброєння, підсічку чи захват."
+	},
+	{
+		"tab": "combat",
+		"name": "Firearms · Range",
+		"short": "Base → Regular · ×2 → Hard · ×4 → Extreme",
+		"en": "Point blank within DEX ÷ 5 feet → +1B. Resolve shots individually.",
+		"uk": "Впритул у межах DEX ÷ 5 футів → +1B. Кожен постріл рахуй окремо."
+	},
+	{
+		"tab": "combat",
+		"name": "Dive for Cover",
+		"short": "Give up next action → Dodge",
+		"en": "Success gives the shooter +1P. A hit remains possible. No Fight Back against a bullet.",
+		"uk": "Успіх дає стрільцю +1P. Влучання все ще можливе. Проти кулі немає Fight Back."
+	},
+	{
+		"tab": "combat",
+		"name": "Multiple shots",
+		"short": "Handgun 1(3) → 2–3 shots with +1P each",
+		"en": "Track ammunition and check the weapon malfunction number per shot.",
+		"uk": "Знімай набої й перевіряй поріг несправності зброї для кожного пострілу."
+	},
+	{
+		"tab": "combat",
+		"name": "Extreme damage",
+		"short": "Blunt vs Impale",
+		"en": "Club 1D6 + 1D4 → 10. Impale → max weapon + another weapon roll + applicable DB. Firearms normally omit DB.",
+		"uk": "Дубина 1D6 + 1D4 → 10. Impale → максимум зброї + кидок зброї + відповідний DB. Зазвичай постріли без DB."
+	},
+	{
+		"tab": "combat",
+		"name": "Armor",
+		"short": "DMG − applicable Armor → HP",
+		"en": "Check the creature’s special defense first. Apply remaining injury to HP and check MW.",
+		"uk": "Спершу перевір особливий захист істоти. Решту шкоди відніми від HP і перевір MW."
+	},
+	{
+		"tab": "wounds",
+		"name": "Major Wound · MW",
+		"short": "Single hit ≥ ½ Max HP → CON",
+		"en": "Fail → Unconscious. At 10 Max HP, 5 in one blow is enough. Do not sum small injuries.",
+		"uk": "Провал → непритомність. При 10 Max HP достатньо 5 за один удар. Дрібні рани не додаються для MW."
+	},
+	{
+		"tab": "wounds",
+		"name": "Unconscious · Dying",
+		"short": "0 HP → check MW",
+		"en": "Without MW → unconscious. With MW → dying, CON each round until stabilized. Fail → death.",
+		"uk": "Без MW → непритомність. З MW → при смерті, CON щораунду до стабілізації. Провал → смерть."
+	},
+	{
+		"tab": "wounds",
+		"name": "Instant Death",
+		"short": "Single hit ≥ Max HP → Dead",
+		"en": "Use full HP, not remaining HP. Check after applicable protection.",
+		"uk": "Порівняй із максимальними HP після врахування захисту. Поточні HP не визначають цей поріг."
+	},
+	{
+		"tab": "wounds",
+		"name": "First Aid",
+		"short": "Within 1 hour → +1 HP",
+		"en": "Dying → stabilize and seek Medicine. Treat each injury once successfully.",
+		"uk": "При смерті → стабілізуй і знайди медичну допомогу. Кожна рана отримує один успішний курс першої допомоги."
+	},
+	{
+		"tab": "wounds",
+		"name": "Medicine",
+		"short": "Treatment ≥1 hour → +1D3 HP",
+		"en": "Seek treatment within a day. Distinguish medical care from immediate First Aid.",
+		"uk": "Звернись по лікування протягом доби. Відрізняй тривалу допомогу від негайної First Aid."
+	},
+	{
+		"tab": "wounds",
+		"name": "Recovery",
+		"short": "No MW → +1 HP/day · MW → weekly CON",
+		"en": "Success → +1D3 HP, Extreme → +2D3. Remove MW on Extreme or when HP reaches half maximum.",
+		"uk": "Успіх → +1D3 HP, Extreme → +2D3. Зніми MW після Extreme або відновлення половини Max HP."
+	},
+	{
+		"tab": "wounds",
+		"name": "Other damage",
+		"short": "Minor 1D3 · Moderate 1D6 · Severe 1D10",
+		"en": "Rate each incident separately. For ongoing hazards such as fire, note when the next damage occurs and how to stop it.",
+		"uk": "Оцінюй кожну подію окремо. Для пожежі й інших тривалих загроз познач наступну шкоду та спосіб її припинити."
+	},
+	{
+		"tab": "sanity",
+		"name": "SAN Roll · Глузд",
+		"short": "D100 ≤ current SAN → first loss, else second",
+		"en": "Deep One 0/1D6 → lose nothing on success, roll 1D6 on failure. Apply loss immediately.",
+		"uk": "Deep One 0/1D6 → успіх без втрат, провал → втрата 1D6 глузду. Відніми одразу."
+	},
+	{
+		"tab": "sanity",
+		"name": "Temporary Insanity",
+		"short": "Single SAN Loss ≥5 → INT Roll",
+		"en": "INT Success → understood the horror → temporary insanity for 1D10 hours. Start with a bout.",
+		"uk": "Успіх INT → усвідомив жах → тимчасове божевілля на 1D10 годин. Почни з нападу."
+	},
+	{
+		"tab": "sanity",
+		"name": "Bouts of Madness",
+		"short": "1D10 → effect · Real time → 1D10 rounds",
+		"en": "1 Memory gap · 2 Lost function · 3 Violence · 4 Paranoia · 5 Mistaken identity · 6 Faint · 7 Flight · 8 Emotional outburst · 9 Phobia · 10 Mania",
+		"uk": "1 Провал пам’яті · 2 Втрата функції · 3 Агресія · 4 Параноя · 5 Помилкове впізнання · 6 Непритомність · 7 Втеча · 8 Істерика · 9 Фобія · 10 Манія"
+	},
+	{
+		"tab": "sanity",
+		"name": "Reality Check",
+		"short": "Delusion → SAN Roll",
+		"en": "Success → distinguish the delusion. Fail → lose 1 SAN. During underlying insanity this triggers another bout.",
+		"uk": "Успіх → розрізняєш марення. Провал → −1 SAN. Під час прихованого божевілля це спричиняє новий напад."
+	},
+	{
+		"tab": "sanity",
+		"name": "Indefinite Insanity",
+		"short": "Lose ≥⅕ starting SAN in one game day",
+		"en": "Track the day’s starting SAN. At 60, a cumulative loss of 12 qualifies. Recovery requires more than waiting a few hours.",
+		"uk": "Запиши глузд на початок ігрового дня. При 60 сумарна втрата 12 досягає порога. Кількох годин відпочинку недостатньо."
+	},
+	{
+		"tab": "sanity",
+		"name": "Permanent Insanity",
+		"short": "SAN → 0",
+		"en": "The investigator leaves player control. Agree on the aftermath with the player.",
+		"uk": "Дослідник виходить з-під контролю гравця. Разом визначте наслідки."
+	},
+	{
+		"tab": "sanity",
+		"name": "Phobias",
+		"short": "Keeper Notes · 1D6",
+		"en": "1 Deep water · 2 Enclosed spaces · 3 Darkness · 4 Mirrors · 5 Heights · 6 Insects",
+		"uk": "1 Глибина · 2 Тісні приміщення · 3 Темрява · 4 Дзеркала · 5 Висота · 6 Комахи"
+	},
+	{
+		"tab": "sanity",
+		"name": "Manias",
+		"short": "Keeper Notes · 1D6",
+		"en": "1 Count doors · 2 Check locks · 3 Collect keys · 4 Record sounds · 5 Wash hands · 6 Arrange objects",
+		"uk": "1 Рахувати двері · 2 Перевіряти замки · 3 Збирати ключі · 4 Записувати звуки · 5 Мити руки · 6 Упорядковувати речі"
+	},
+	{
+		"tab": "sanity",
+		"name": "Keeper pacing",
+		"short": "Keeper Notes · SAN",
+		"en": "Reserve SAN for discoveries that change the scene. Choose the loss before the roll.",
+		"uk": "Менше кидків на глузд. Обирай значущі відкриття й визначай втрату до кидка."
+	},
+	{
+		"tab": "magic",
+		"name": "Magic Points",
+		"short": "MP → POW ÷ 5",
+		"en": "Recover 1 MP per hour. When MP run out, additional costs can consume HP. Track SAN and POW costs separately.",
+		"uk": "Відновлення 1 MP на годину. Коли MP закінчуються, надлишок може коштувати HP. SAN та POW рахуй окремо."
+	},
+	{
+		"tab": "magic",
+		"name": "Casting Roll",
+		"short": "First cast → Hard POW",
+		"en": "Success → follow the spell. Later uses of the same learned spell normally need no casting roll. Check its individual requirements.",
+		"uk": "Успіх → застосуй ефект. Для наступних використань вивченого закляття зазвичай не потрібна ця перевірка. Звір окремі вимоги."
+	},
+	{
+		"tab": "magic",
+		"name": "Pushed Casting",
+		"short": "Fail → pay again to Push",
+		"en": "Choose whether to try again. A failed Push can still release the spell at a terrible cost.",
+		"uk": "Виріши, чи повторювати спробу. Навіть провал Push може вивільнити закляття з тяжкими наслідками."
+	},
+	{
+		"tab": "magic",
+		"name": "Rituals",
+		"short": "Keeper Notes · Time / MP / SAN / POW",
+		"en": "Record participants, required objects, duration, interruption and the price of failure. Example hook → banishment at the radio tower.",
+		"uk": "Занотуй учасників, предмети, час, переривання і ціну провалу. Ідея → вигнання біля радіовежі."
+	},
+	{
+		"tab": "magic",
+		"name": "Mythos Tomes",
+		"short": "Keeper Notes · Read / Study",
+		"en": "Record language, reading time, SAN loss, Mythos gain and spells. Keep the reader’s discoveries separate from the Keeper’s notes.",
+		"uk": "Занотуй мову, час читання, втрату SAN, приріст Mythos та закляття. Окремо запиши відомості, доступні читачеві."
+	},
+	{
+		"tab": "magic",
+		"name": "Artifacts",
+		"short": "Keeper Notes · Trigger / Cost / Effect",
+		"en": "Identify the trigger, cost, duration and a way to break the effect. Mark what investigators can observe.",
+		"uk": "Вкажи тригер, ціну, тривалість і спосіб припинення дії. Познач, що бачать дослідники."
+	},
+	{
+		"tab": "weapons",
+		"name": "Knife",
+		"short": "Keeper Notes · Brawl · 1D6 + DB",
+		"en": "Scenario knife. Apply DB once. Confirm the blade type before using Impale.",
+		"uk": "Ніж зі сценарію. Додай DB один раз. Перед Impale уточни тип леза."
+	},
+	{
+		"tab": "weapons",
+		"name": "Axe",
+		"short": "Keeper Notes · 1D10 + DB",
+		"en": "Heavy axe from the scenario. Use the appropriate Fighting specialty.",
+		"uk": "Важка сокира зі сценарію. Використовуй відповідну спеціалізацію Fighting."
+	},
+	{
+		"tab": "weapons",
+		"name": "Torch",
+		"short": "Keeper Notes · 1D6 + DB",
+		"en": "Track ignition separately from the impact.",
+		"uk": "Смолоскип. Відрізняй займання від шкоди самого удару."
+	},
+	{
+		"tab": "weapons",
+		"name": "Molotov",
+		"short": "House Rules · 2D6",
+		"en": "Ongoing fire in this scenario → 2, 4, 8 DMG on subsequent rounds until extinguished.",
+		"uk": "Вогонь у цьому сценарії → 2, 4, 8 DMG у наступні раунди до гасіння."
+	},
+	{
+		"tab": "weapons",
+		"name": "Revolver",
+		"short": "Keeper Notes · Handgun · 1D10",
+		"en": "1(3) → one normal shot or up to three shots with +1P each. Ready → +50 DEX.",
+		"uk": "1(3) → один звичайний або до трьох пострілів із +1P кожен. Готова зброя → +50 DEX."
+	},
+	{
+		"tab": "weapons",
+		"name": "Shotgun",
+		"short": "Keeper Notes · Rifle/Shotgun · 4D6 / 2D6 / 1D6",
+		"en": "Close / middle / far. Use the distance bands of the selected model. Ready → +50 DEX.",
+		"uk": "Близько / середньо / далеко. Дистанції залежать від моделі. Готова зброя → +50 DEX."
+	},
+	{
+		"tab": "rolls",
+		"name": "Investigator · Quick start",
+		"short": "STR CON SIZ DEX APP INT POW EDU",
+		"en": "Assign 80, 70, 60, 60, 50, 50, 50, 40 once each. HP = (CON + SIZ) ÷ 10. MP = POW ÷ 5. Round down. SAN starts at POW.",
+		"uk": "Розподіли 80, 70, 60, 60, 50, 50, 50, 40. HP = (CON + SIZ) ÷ 10. MP = POW ÷ 5. Округли вниз. Початковий SAN = POW."
+	},
+	{
+		"tab": "rolls",
+		"name": "Occupation · Quick start",
+		"short": "8 job skills + Credit Rating",
+		"en": "Assign 70, 60, 60, 50, 50, 50, 40, 40, 40 as totals. Pick four other personal interests and add 20 points to each.",
+		"uk": "Розподіли готові значення 70, 60, 60, 50, 50, 50, 40, 40, 40. Додай по 20 до чотирьох інших навичок за інтересами."
+	},
+	{
+		"tab": "rolls",
+		"name": "Idea Roll",
+		"short": "Keeper Notes · INT",
+		"en": "When the investigation stalls, identify a missed lead. Decide how much time or danger it will cost to find it.",
+		"uk": "Якщо розслідування зупинилося, обери пропущену зачіпку. Визнач ціну її виявлення в часі чи ризику."
+	},
+	{
+		"tab": "rolls",
+		"name": "Development",
+		"short": "Checked skill → D100 > skill or 96+ → +1D10",
+		"en": "At the development phase, roll once per checked skill, apply the gain and clear the check.",
+		"uk": "На етапі розвитку кинь один раз за кожну відмічену навичку, застосуй приріст і прибери позначку."
+	},
+	{
+		"tab": "combat",
+		"name": "Chases",
+		"short": "Keeper Notes · MOV / DEX / Hazards",
+		"en": "Sketch the route. Mark each pursuer, the initial gap, hazards and a condition for escape. Record MOV separately from DEX.",
+		"uk": "Накресли маршрут. Познач переслідувачів, відрив, перешкоди й умову втечі. Запиши MOV окремо від DEX."
+	},
+	{
+		"tab": "combat",
+		"name": "Surprise",
+		"short": "Keeper Notes · Spot Hidden / Listen",
+		"en": "Decide who notices the threat before setting the order. Mark who has a weapon ready and who can respond.",
+		"uk": "Перед черговістю визнач, хто помітив загрозу. Познач готову зброю та можливість реагувати."
+	},
+	{
+		"tab": "wounds",
+		"name": "Fire & falling",
+		"short": "Keeper Notes · Exposure",
+		"en": "For each incident, note height or duration, protection and whether the hazard continues. Check MW per hit.",
+		"uk": "Для кожного випадку познач висоту чи тривалість, захист і подальший вплив. Перевір MW окремо за кожен удар."
+	},
+	{
+		"tab": "wounds",
+		"name": "Poison & disease",
+		"short": "Keeper Notes · CON / Duration",
+		"en": "Record exposure, onset, required CON difficulty, effect and recovery. Use the scenario’s specific toxin or illness.",
+		"uk": "Познач контакт, початок дії, складність CON, ефект та відновлення. Бери конкретні умови отрути чи хвороби зі сценарію."
+	},
+	{
+		"tab": "magic",
+		"name": "Casting time",
+		"short": "Instant → DEX +50 · 1 round → DEX",
+		"en": "Two rounds → caster’s DEX next round. Record the activation turn when casting begins.",
+		"uk": "Два раунди → DEX заклинача наступного раунду. На початку закляття познач момент спрацювання."
+	}
+]

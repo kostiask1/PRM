@@ -1,0 +1,484 @@
+{
+	"skill": [
+		{
+			"name": "Spot Hidden",
+			"source": "COC7",
+			"base": "25",
+			"group": "Very common",
+			"entries": [
+				"Notice a hidden detail"
+			],
+			"uk": "Помітити приховану деталь"
+		},
+		{
+			"name": "Library Use",
+			"source": "COC7",
+			"base": "20",
+			"group": "Very common",
+			"entries": [
+				"Locate a record in an archive"
+			],
+			"uk": "Знайти запис в архіві"
+		},
+		{
+			"name": "Psychology",
+			"source": "COC7",
+			"base": "10",
+			"group": "Very common",
+			"entries": [
+				"Read motives or hesitation"
+			],
+			"uk": "Помітити вагання чи мотив"
+		},
+		{
+			"name": "Persuade",
+			"source": "COC7",
+			"base": "10",
+			"group": "Very common",
+			"entries": [
+				"Convince with reason and time"
+			],
+			"uk": "Переконати аргументами"
+		},
+		{
+			"name": "Charm",
+			"source": "COC7",
+			"base": "15",
+			"group": "Very common",
+			"entries": [
+				"Win someone’s sympathy"
+			],
+			"uk": "Викликати симпатію"
+		},
+		{
+			"name": "Fast Talk",
+			"source": "COC7",
+			"base": "5",
+			"group": "Very common",
+			"entries": [
+				"Get short-term cooperation"
+			],
+			"uk": "Швидко заговорити співрозмовника"
+		},
+		{
+			"name": "Intimidate",
+			"source": "COC7",
+			"base": "15",
+			"group": "Very common",
+			"entries": [
+				"Apply pressure or a threat"
+			],
+			"uk": "Натиснути чи пригрозити"
+		},
+		{
+			"name": "Listen",
+			"source": "COC7",
+			"base": "20",
+			"group": "Very common",
+			"entries": [
+				"Identify a sound through a wall"
+			],
+			"uk": "Почути звук за стіною"
+		},
+		{
+			"name": "Firearms (Handgun)",
+			"source": "COC7",
+			"base": "20",
+			"group": "Often useful",
+			"entries": [
+				"Pistols and revolvers"
+			],
+			"uk": "Пістолети й револьвери"
+		},
+		{
+			"name": "Firearms (Rifle/Shotgun)",
+			"source": "COC7",
+			"base": "25",
+			"group": "Often useful",
+			"entries": [
+				"Long guns"
+			],
+			"uk": "Гвинтівки та рушниці"
+		},
+		{
+			"name": "Fighting (Brawl)",
+			"source": "COC7",
+			"base": "25",
+			"group": "Often useful",
+			"entries": [
+				"Strike, fight back or grapple"
+			],
+			"uk": "Удар, контратака чи захват"
+		},
+		{
+			"name": "First Aid",
+			"source": "COC7",
+			"base": "30",
+			"group": "Often useful",
+			"entries": [
+				"Treat a fresh injury"
+			],
+			"uk": "Допомогти при свіжій рані"
+		},
+		{
+			"name": "Locksmith",
+			"source": "COC7",
+			"base": "1",
+			"group": "Often useful",
+			"entries": [
+				"Open or examine a lock"
+			],
+			"uk": "Відкрити або оглянути замок"
+		},
+		{
+			"name": "Dodge",
+			"source": "COC7",
+			"base": "½ DEX",
+			"group": "Often useful",
+			"entries": [
+				"Evade a melee attack"
+			],
+			"uk": "Ухилитися від удару"
+		},
+		{
+			"name": "Stealth",
+			"source": "COC7",
+			"base": "20",
+			"group": "Often useful",
+			"entries": [
+				"Move without being noticed"
+			],
+			"uk": "Рухатися непомітно"
+		},
+		{
+			"name": "Drive Auto",
+			"source": "COC7",
+			"base": "20",
+			"group": "Often useful",
+			"entries": [
+				"Control a vehicle under pressure"
+			],
+			"uk": "Керувати авто в небезпеці"
+		},
+		{
+			"name": "Medicine",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Diagnose and treat"
+			],
+			"uk": "Діагностувати й лікувати"
+		},
+		{
+			"name": "Occult",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Recognize human traditions of magic"
+			],
+			"uk": "Розпізнати людські магічні традиції"
+		},
+		{
+			"name": "Archaeology",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Interpret remains and artifacts"
+			],
+			"uk": "Дослідити рештки й артефакти"
+		},
+		{
+			"name": "History",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Recall historical context"
+			],
+			"uk": "Пригадати історичні події"
+		},
+		{
+			"name": "Science",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Apply a chosen scientific specialty"
+			],
+			"uk": "Застосувати наукову спеціалізацію"
+		},
+		{
+			"name": "Mechanical Repair",
+			"source": "COC7",
+			"base": "10",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Repair an engine or mechanism"
+			],
+			"uk": "Полагодити двигун чи механізм"
+		},
+		{
+			"name": "Electrical Repair",
+			"source": "COC7",
+			"base": "10",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Restore a radio or power circuit"
+			],
+			"uk": "Відновити радіо чи електромережу"
+		},
+		{
+			"name": "Track",
+			"source": "COC7",
+			"base": "10",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Follow footprints and disturbed ground"
+			],
+			"uk": "Вистежити за слідами"
+		},
+		{
+			"name": "Survival",
+			"source": "COC7",
+			"base": "10",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Endure a specific environment"
+			],
+			"uk": "Вижити в певному середовищі"
+		},
+		{
+			"name": "Cthulhu Mythos",
+			"source": "COC7",
+			"base": "0",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Recognize alien forces and lore"
+			],
+			"uk": "Розпізнати вплив Міфів"
+		},
+		{
+			"name": "Climb",
+			"source": "COC7",
+			"base": "20",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Scale a wall or cliff"
+			],
+			"uk": "Піднятися на стіну чи скелю"
+		},
+		{
+			"name": "Swim",
+			"source": "COC7",
+			"base": "20",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Cross dangerous water"
+			],
+			"uk": "Подолати небезпечну течію"
+		},
+		{
+			"name": "Throw",
+			"source": "COC7",
+			"base": "20",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Aim a thrown object"
+			],
+			"uk": "Влучно кинути предмет"
+		},
+		{
+			"name": "Navigate",
+			"source": "COC7",
+			"base": "10",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Find a route in fog"
+			],
+			"uk": "Визначити шлях у тумані"
+		},
+		{
+			"name": "Sleight of Hand",
+			"source": "COC7",
+			"base": "10",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Conceal a small object"
+			],
+			"uk": "Непомітно сховати дрібний предмет"
+		},
+		{
+			"name": "Computer Use",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Recover digital records"
+			],
+			"uk": "Відновити цифрові записи"
+		},
+		{
+			"name": "Accounting",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Find an unusual payment"
+			],
+			"uk": "Помітити підозрілий платіж"
+		},
+		{
+			"name": "Anthropology",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Interpret a community’s customs"
+			],
+			"uk": "Пояснити звичаї спільноти"
+		},
+		{
+			"name": "Appraise",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Estimate an object’s worth"
+			],
+			"uk": "Оцінити вартість речі"
+		},
+		{
+			"name": "Art/Craft",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Use a craft specialty"
+			],
+			"uk": "Застосувати обране ремесло"
+		},
+		{
+			"name": "Disguise",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Change appearance"
+			],
+			"uk": "Змінити зовнішність"
+		},
+		{
+			"name": "Electronics",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Diagnose electronic devices"
+			],
+			"uk": "Дослідити електронний пристрій"
+		},
+		{
+			"name": "Natural World",
+			"source": "COC7",
+			"base": "10",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Recognize flora and fauna"
+			],
+			"uk": "Розпізнати флору й фауну"
+		},
+		{
+			"name": "Jump",
+			"source": "COC7",
+			"base": "20",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Clear a gap"
+			],
+			"uk": "Перестрибнути перешкоду"
+		},
+		{
+			"name": "Language (Other)",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Use another language"
+			],
+			"uk": "Скористатися іноземною мовою"
+		},
+		{
+			"name": "Language (Own)",
+			"source": "COC7",
+			"base": "EDU",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Read and write in a native language"
+			],
+			"uk": "Читати й писати рідною мовою"
+		},
+		{
+			"name": "Law",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Recall legal procedure"
+			],
+			"uk": "Пригадати юридичну процедуру"
+		},
+		{
+			"name": "Operate Heavy Machinery",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Control an industrial machine"
+			],
+			"uk": "Керувати промисловою машиною"
+		},
+		{
+			"name": "Pilot",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Control a specialized craft"
+			],
+			"uk": "Керувати обраним судном"
+		},
+		{
+			"name": "Psychoanalysis",
+			"source": "COC7",
+			"base": "1",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Provide psychological support"
+			],
+			"uk": "Надати психологічну підтримку"
+		},
+		{
+			"name": "Ride",
+			"source": "COC7",
+			"base": "5",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Control a mount"
+			],
+			"uk": "Керувати верховою твариною"
+		},
+		{
+			"name": "Credit Rating",
+			"source": "COC7",
+			"base": "0",
+			"group": "Scenario-dependent",
+			"entries": [
+				"Establish social standing and spending power"
+			],
+			"uk": "Оцінити статус і доступні кошти"
+		}
+	]
+}
