@@ -7510,9 +7510,11 @@ await run("DM screen resolves spent recharge dice per creature and per group", a
 	const { initial, resources, rechargeTargets, applyRecharge } = await import("../src/pages/encounter/model/board.ts");
 	const a = { instanceId: "a", action: [{ name: "Void Warp {@recharge 5}" }] };
 	const b = { instanceId: "b", bonus: [{ name: "Flame {@recharge}" }] };
+	const c = { instanceId: "c", action: [{ name: "Web (Spider Form Only; {@recharge 5|m})" }] };
 	const spent = (m) => resources(m).map((r) => ({ ...r, left: 0 }));
-	const board = { ...initial, resources: { a: spent(a), b: spent(b) } };
+	const board = { ...initial, resources: { a: spent(a), b: spent(b), c: spent(c) } };
 	assert.equal(resources(a, board.resources.a).length, 1);
+	assert.deepEqual(resources(c).map((r) => [r.name, r.threshold]), [["Web (Spider Form Only)", 5]]);
 	assert.deepEqual(resources(a, [], ["Void Warp"]), []);
 	assert.equal(rechargeTargets(board, [a, b], "a").length, 1);
 	const group = rechargeTargets(board, [a, b], null);
@@ -48931,12 +48933,19 @@ await run("content tokens parse hit and recharge tags safely", () => {
 		"(Recharge 5-6) Breath.",
 	);
 	assert.equal(preprocessTags("{@recharge 5} Breath."), "(Recharge 5-6) Breath.");
+	assert.equal(preprocessTags("{@recharge 5|m}"), "Recharge 5-6");
+	assert.equal(preprocessTags("{@recharge|m}"), "Recharge 6");
+	assert.equal(preprocessTags("{@recharge 4-6|m}"), "Recharge 4-6");
+	assert.equal(
+		preprocessTags("Web (Spider Form Only; {@recharge 5|m})"),
+		"Web (Spider Form Only; Recharge 5-6)",
+	);
 	const taggedRecharge = extractContentTokens(
-		"{@recharge 4}, {@recharge 5-6}, {@recharge}",
+		"{@recharge 4}, {@recharge 5-6}, {@recharge}, {@recharge 5|m}",
 	);
 	assert.deepEqual(
 		taggedRecharge.map((token) => token.recharge),
-		["(Recharge 4-6)", "(Recharge 5-6)", "(Recharge 6)"],
+		["(Recharge 4-6)", "(Recharge 5-6)", "(Recharge 6)", "Recharge 5-6"],
 	);
 
 	const damage = extractContentTokens("take 10 ({@damage 3d6}) fire damage.");
@@ -49294,6 +49303,9 @@ await run("parser localizes combat, save, and display tags for creatures and spe
 		["{@recharge}", "(Recharge 6)", "(Перезаряджання 6)"],
 		["{@recharge 5}", "(Recharge 5-6)", "(Перезаряджання 5-6)"],
 		["{@recharge 4-6}", "(Recharge 4-6)", "(Перезаряджання 4-6)"],
+		["{@recharge|m}", "Recharge 6", "Перезаряджання 6"],
+		["{@recharge 5|m}", "Recharge 5-6", "Перезаряджання 5-6"],
+		["{@recharge 4-6|m}", "Recharge 4-6", "Перезаряджання 4-6"],
 		["{@d20 8}", "+8", "+8"],
 		["{@class Druid|WoW}", "Druid", "Druid"],
 		["{@class Druid|WoW|Archdruid}", "Archdruid", "Archdruid"],
@@ -49308,6 +49320,12 @@ await run("parser localizes combat, save, and display tags for creatures and spe
 		assert.equal(preprocessTags(tag, ukTranslate), ukExpected, `UK: ${tag}`);
 	}
 
+	const { formatRechargeLabel } = await import("../src/entities/reference/model/parserTags.ts");
+	assert.equal(formatRechargeLabel("Recharge 5-6"), "Recharge 5-6");
+	assert.equal(formatRechargeLabel("(Recharge 5-6)"), "(Recharge 5-6)");
+	assert.equal(formatRechargeLabel("Recharge 5-6", ukTranslate), "Перезаряджання 5-6");
+	assert.equal(formatRechargeLabel("(Recharge 5-6)", ukTranslate), "(Перезаряджання 5-6)");
+
 	const [rechargeToken] = extractContentTokens("{@recharge 5}");
 	assert.deepEqual(
 		getContentTokenRenderPlan(rechargeToken, { translate: ukTranslate }),
@@ -49320,6 +49338,22 @@ await run("parser localizes combat, save, and display tags for creatures and spe
 				type: "recharge",
 				threshold: 5,
 				label: "(Перезаряджання 5-6)",
+			},
+		},
+	);
+	const [minimalRechargeToken] = extractContentTokens("{@recharge 5|m}");
+	assert.equal(minimalRechargeToken.recharge, "Recharge 5-6");
+	assert.deepEqual(
+		getContentTokenRenderPlan(minimalRechargeToken, { translate: ukTranslate }),
+		{
+			kind: "roll",
+			formula: "1d6",
+			displayText: "Перезаряджання 5-6",
+			keyPrefix: "re",
+			context: {
+				type: "recharge",
+				threshold: 5,
+				label: "Перезаряджання 5-6",
 			},
 		},
 	);

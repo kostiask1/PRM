@@ -1,5 +1,5 @@
 export const CONTENT_TOKEN_REGEX =
-	/(\(Recharge\s+\d+(?:-\d+)?\)|\{@recharge(?:\s+\d+(?:-\d+)?)?})|(\{@(?:damage|scaledamage|scaledice)\s+([^|}]+)(?:\|([^|}]*))?(?:\|([^|}]*))?[^}]*\})|(\{@dice\s+([^|}]+)(?:\|([^|}]*))?[^}]*\})|(\d+d\d+(?:\s*[+-]\s*\d+)?)|(\{@(?:hit|d20)\s+([+-]?\d+)\})(\s+to\s+hit)?|(?<!\d)([+-]\d+)(\s+to\s+hit)?|(\{@spell\s+([^}]+)\})|(\{@creature\s+([^}]+)\})|(\{@(?:condition|status)\s+([^}]+)\})|(@condition\s+([A-Za-z][A-Za-z' -]*))|(\{@disease\s+([^}]+)\})|(\{@variantrule\s+([^}]+)\})|(\{@skill\s+([^}]+)\})|(\{@sense\s+([^}]+)\})|(\{@quickref\s+([^}]+)\})|(\{@(?:action|link|item|book|area|hazard|trap|deck|optfeature|reward|feat|charoption|background|race|class|table)\s+([^|}]+)(?:\|([^|}]*))?(?:\|([^|}]*))?[^}]*\})/gi;
+	/(\(Recharge\s+\d+(?:-\d+)?\)|\{@recharge(?:\s+\d+(?:-\d+)?)?(?:\|m)?})|(\{@(?:damage|scaledamage|scaledice)\s+([^|}]+)(?:\|([^|}]*))?(?:\|([^|}]*))?[^}]*\})|(\{@dice\s+([^|}]+)(?:\|([^|}]*))?[^}]*\})|(\d+d\d+(?:\s*[+-]\s*\d+)?)|(\{@(?:hit|d20)\s+([+-]?\d+)\})(\s+to\s+hit)?|(?<!\d)([+-]\d+)(\s+to\s+hit)?|(\{@spell\s+([^}]+)\})|(\{@creature\s+([^}]+)\})|(\{@(?:condition|status)\s+([^}]+)\})|(@condition\s+([A-Za-z][A-Za-z' -]*))|(\{@disease\s+([^}]+)\})|(\{@variantrule\s+([^}]+)\})|(\{@skill\s+([^}]+)\})|(\{@sense\s+([^}]+)\})|(\{@quickref\s+([^}]+)\})|(\{@(?:action|link|item|book|area|hazard|trap|deck|optfeature|reward|feat|charoption|background|race|class|table)\s+([^|}]+)(?:\|([^|}]*))?(?:\|([^|}]*))?[^}]*\})/gi;
 
 const DAMAGE_ROLL_PREFIX_REGEX =
 	/^\s*(\d+d\d+(?:\s*[+-]\s*(?:\d+d\d+|\d+))*)([\s\S]*)$/i;
@@ -50,14 +50,16 @@ function splitDamageRoll(value: unknown): DamageRollParts {
 
 function normalizeRechargeToken(value: string | undefined): string | undefined {
 	const rechargeTag = String(value || "").match(
-		/^\{@recharge(?:\s+(\d+(?:-\d+)?))?}$/i,
+		/^\{@recharge(?:\s+(\d+(?:-\d+)?))?(\|m)?}$/i,
 	);
 	if (!rechargeTag) return value;
 	const rechargeValue = rechargeTag[1] || "6";
-	if (rechargeValue.includes("-")) return `(Recharge ${rechargeValue})`;
-	return rechargeValue === "6"
-		? "(Recharge 6)"
-		: `(Recharge ${rechargeValue}-6)`;
+	const range = rechargeValue.includes("-")
+		? rechargeValue
+		: rechargeValue === "6"
+			? "6"
+			: `${rechargeValue}-6`;
+	return rechargeTag[2] ? `Recharge ${range}` : `(Recharge ${range})`;
 }
 
 export function tokenFromContentMatch(match: RegExpExecArray): ContentToken {

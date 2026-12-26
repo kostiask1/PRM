@@ -919,10 +919,15 @@ export function resources(
 		for (const entry of group) {
 			const label = String((entry as { name?: unknown } | null)?.name ?? "");
 			const match = label.match(
-				/\{@recharge(?:\s+([1-6]))?\s*\}|\(\s*recharge(?:\s+([1-6])[^)]*)?\)/i,
+				/\{@recharge(?:\s+([1-6]))?(?:\|m)?\s*\}|\(\s*recharge(?:\s+([1-6])[^)]*)?\)/i,
 			);
 			if (match) {
-				const name = label.slice(0, match.index).trim();
+				let name = label.slice(0, match.index).trim();
+				const openCount = (name.match(/\(/g) ?? []).length;
+				const closeCount = (name.match(/\)/g) ?? []).length;
+				if (openCount > closeCount) {
+					name = `${name.replace(/[;,]\s*$/, "").trim()})`;
+				}
 				if (name) {
 					add({
 						name,

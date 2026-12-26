@@ -65,6 +65,7 @@ const ROLL_ROWS: readonly SyntaxHelpRow[] = [
 		syntax: [
 			"{@recharge}",
 			"{@recharge 5}",
+			"{@recharge 5|m}",
 			"{@recharge 4-6}",
 			"(Recharge 5-6)",
 		],

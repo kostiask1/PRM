@@ -52,9 +52,12 @@ export function formatRechargeLabel(
 	translate: TagTranslate = defaultTranslate,
 ): string {
 	const match = value.match(/Recharge\s+(\d+(?:-\d+)?)/i);
-	return match
-		? translate("(Recharge {range})", { range: match[1] })
-		: value;
+	if (!match) return value;
+	const trimmed = value.trim();
+	const wrapped = trimmed.startsWith("(") && trimmed.endsWith(")");
+	return translate(wrapped ? "(Recharge {range})" : "Recharge {range}", {
+		range: match[1],
+	});
 }
 
 export interface DamageAction extends Record<string, unknown> {
@@ -196,15 +199,20 @@ export function preprocessTags<T>(
 				? translate(key)
 				: translate("{ability} saving throw", { ability });
 		})
-		.replace(/{@recharge(?:\s+(\d+(?:-\d+)?))?}/gi, (_match, raw: string) => {
-			const value = raw || "6";
-			const range = value.includes("-")
-				? value
-				: value === "6"
-					? "6"
-					: `${value}-6`;
-			return translate("(Recharge {range})", { range });
-		})
+		.replace(
+			/{@recharge(?:\s+(\d+(?:-\d+)?))?(\|m)?}/gi,
+			(_match, raw: string, minimal: string) => {
+				const value = raw || "6";
+				const range = value.includes("-")
+					? value
+					: value === "6"
+						? "6"
+						: `${value}-6`;
+				return translate(minimal ? "Recharge {range}" : "(Recharge {range})", {
+					range,
+				});
+			},
+		)
 		.replace(/{@atkr\s+([a-z,]+)}/gi, (_match, type: string) => {
 			const label = ATKR_LABEL_MAP[type.toLowerCase()];
 			return label

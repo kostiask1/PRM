@@ -2234,6 +2234,7 @@
 	"{ability} saving throw": "Рятівний кидок {ability}",
 	"(Recharge {range})": "(Перезаряджання {range})",
 	"spell level": "рівень заклинання",
+	"Recharge {range}": "Перезаряджання {range}",
 	"proficiency bonus": "бонус майстерності",
 	"Expands to localized 'Hit: ' and 'DC 15'. The h tag is text only; use a hit tag when the attack bonus must be rollable. DC accepts digits only.": "Перетворюється на локалізовані «Влучання: » і «КС 15». Тег h додає лише текст; використовуйте тег hit, якщо бонус атаки має бути клікабельним. DC приймає лише цифри.",
 	"Expands to a localized Melee, Ranged, or Melee or Ranged Weapon, Spell, or generic Attack label.": "Розгортається в локалізований підпис рукопашної, далекобійної або комбінованої атаки зброєю, заклинанням чи звичайної атаки.",
