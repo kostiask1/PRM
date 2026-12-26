@@ -1,0 +1,76 @@
+.SystemPicker {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+	margin-bottom: 18px;
+}
+.SystemPicker a {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	padding: 0 16px;
+	border-radius: 8px;
+	border: 1px solid #ffffff55;
+	background: #071419e6;
+	color: #fff4da;
+	font: 600 15px var(--font-body);
+	text-decoration: none;
+}
+.SystemPicker a:hover, .SystemPicker a[aria-current] {
+	border-color: #ffd492;
+	background: #342815eb;
+	color: #ffd492;
+}
+.CthulhuWorkspace .SystemPicker a[aria-current] {
+	color: #adf5dc;
+	border-color: currentColor;
+	background: #0c352ffa;
+}
+.CthulhuWorkspace .Sidebar {
+	--nav-accent: #66c9a9;
+}
+.CthulhuWorkspace .Sidebar__link {
+	background: transparent;
+	border: 0;
+	cursor: pointer;
+}
+.CthulhuWorkspace .Sidebar__link:is(:hover, [aria-current]) {
+	color: var(--nav-accent);
+	background: var(--sidebar-hover);
+}
+.CthulhuWorkspace__empty {
+	display: grid;
+	justify-items: center;
+	padding: 60px 16px;
+	gap: 10px;
+	color: var(--muted);
+}
+.CthulhuWorkspace__empty :is(h2, p) { margin: 0; }
+.CthulhuWorkspace__empty h2 { color: var(--text); }
+@media (max-width: 767px) {
+	.CthulhuWorkspace .Sidebar__collapse { display: none; }
+	.SystemPicker a { width: 100%; }
+}
+
+.CthulhuWorkspace .AiAssistantEdgeExpandV2:disabled {
+	cursor: not-allowed;
+	padding-right: 10px;
+	color: var(--muted);
+	background: var(--panel-2);
+	border-color: var(--border);
+	box-shadow: none;
+}
+.CthulhuWorkspace .CampaignHero {
+	min-height: 31cqw;
+	background: linear-gradient(90deg, #03100bbb, transparent 65%),
+		url("../../assets/cthulhu-harbor.png") 75% 20% / cover;
+	border-color: #488e7a;
+}
+.CthulhuWorkspace .CampaignHero__brand { color: #adf5dc; }
+@container (max-width: 780px) {
+	.CthulhuWorkspace .CampaignHero {
+		background: linear-gradient(transparent 20%, #071b16 65%),
+			url("../../assets/cthulhu-harbor.png") 84% top / auto 290px no-repeat #071b16;
+	}
+}

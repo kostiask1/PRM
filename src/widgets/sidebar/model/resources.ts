@@ -57,9 +57,9 @@ export function validResource(item: Resource) {
 	}
 }
 
-export function readResources(): Resource[] {
+export function readResources(key = storageKey, fallback: Resource[] = defaults): Resource[] {
 	try {
-		const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+		const saved = JSON.parse(localStorage.getItem(key) ?? "null");
 		if (Array.isArray(saved))
 			return saved
 				.filter(validResource)
@@ -68,10 +68,10 @@ export function readResources(): Resource[] {
 					href,
 					icon: resourceIcons.includes(icon)
 						? icon
-						: (defaults.find((item) => item.label === label)?.icon ?? "star"),
+						: (fallback.find((item) => item.label === label)?.icon ?? "star"),
 				}));
 	} catch {
-		return defaults;
+		return fallback;
 	}
-	return defaults;
+	return fallback;
 }

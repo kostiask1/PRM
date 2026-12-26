@@ -23,6 +23,7 @@ const api = { ...campaignApi, ...settingsApi };
 type IsMounted = () => boolean;
 
 interface UseAppBootstrapOptions {
+	loadDndCampaigns?: boolean;
 	dispatch: AppDispatch;
 	campaignsReloadVersion: number;
 	currentTheme: unknown;
@@ -30,6 +31,7 @@ interface UseAppBootstrapOptions {
 }
 
 export function useAppBootstrap({
+	loadDndCampaigns = true,
 	dispatch,
 	campaignsReloadVersion,
 	currentTheme,
@@ -73,8 +75,8 @@ export function useAppBootstrap({
 	);
 
 	useEffect(() => {
-		loadCampaigns();
-	}, [loadCampaigns, campaignsReloadVersion]);
+		if (loadDndCampaigns) loadCampaigns();
+	}, [loadCampaigns, campaignsReloadVersion, loadDndCampaigns]);
 
 	useEffect(() => {
 		applyTheme(currentTheme);

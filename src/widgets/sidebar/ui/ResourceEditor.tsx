@@ -21,10 +21,14 @@ function editableRows(items: Resource[]) {
 
 export default function ResourceEditor({
 	initial,
+	resourceKey = storageKey,
+	defaultLinks = defaults,
 	onSave,
 	onCancel,
 }: {
 	initial: Resource[];
+	resourceKey?: string;
+	defaultLinks?: Resource[];
 	onSave: (items: Resource[]) => void;
 	onCancel: () => void;
 }) {
@@ -48,7 +52,7 @@ export default function ResourceEditor({
 				if (!items.every(validResource))
 					return setError(lang.t("Enter a name and an HTTP or HTTPS URL."));
 				try {
-					localStorage.setItem(storageKey, JSON.stringify(items));
+					localStorage.setItem(resourceKey, JSON.stringify(items));
 				} catch {
 					return setError(lang.t("Could not save links in this browser."));
 				}
@@ -157,8 +161,8 @@ export default function ResourceEditor({
 					type="button"
 					variant="ghost"
 					onClick={() => {
-						setRows(editableRows(defaults));
-						nextId.current = defaults.length;
+						setRows(editableRows(defaultLinks));
+						nextId.current = defaultLinks.length;
 						setError("");
 					}}
 				>
