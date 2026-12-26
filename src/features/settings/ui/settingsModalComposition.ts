@@ -42,6 +42,7 @@ export interface SettingsModalRuntime {
 }
 
 export interface SettingsModalContentProps {
+	previewSystem?: boolean;
 	initialAi?: boolean;
 	initialDrive?: boolean;
 	driveControls?: (section: "drive" | "backups", navigate: (section: "drive" | "backups") => void) => ReactElement;

@@ -10,6 +10,7 @@ import { useSettingsModalController } from "./useSettingsModalController.ts";
 type SettingsModalContentInternalProps = SettingsModalContentProps & SettingsModalCompositionSlots;
 
 function SettingsModalContent({
+	previewSystem,
 	initialAi,
 	initialDrive,
 	driveControls,
@@ -18,9 +19,10 @@ function SettingsModalContent({
 	runtime,
 	EditableField,
 }: SettingsModalContentInternalProps) {
-	const viewProps = useSettingsModalController(onCancel, runtime);
+	const viewProps = useSettingsModalController(onCancel, runtime, previewSystem);
 	return (
 		<SettingsModalView
+			previewSystem={previewSystem}
 			initialAi={initialAi}
 			initialDrive={initialDrive}
 			driveControls={driveControls}

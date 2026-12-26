@@ -304,6 +304,11 @@ route("post", "disconnect", async (req, res) => {
 	message = conflict = exitError = "";
 	res.json({});
 });
+route("post", "account", async (_req, res) => {
+	const { email } = await load("account.json");
+	res.json({ email: email ?? null });
+});
+
 route("post", "status", async (req, res) => {
 	const account = await load("account.json");
 	const { email, folder } = account;

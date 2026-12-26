@@ -1,3 +1,4 @@
+import { SidebarSettingsModalContent } from "./sidebarSettingsComposition.ts";
 import { useState, type ReactNode } from "react";
 import { lang } from "../../../shared/lib/index.js";
 import { Button, Icon, Modal, Tooltip } from "../../../shared/ui/index.js";
@@ -84,7 +85,11 @@ export default function CthulhuSidebar({ children, onRandomTables }: {
 					</button>
 				</Tooltip>
 			</aside>
-			{dialog && <Modal title={lang.t(dialog)} type="confirm" showFooter={false} onConfirm={close} onCancel={close}>
+			{dialog === "Settings" ? (
+				<Modal title={lang.t("Settings")} className="SettingsModal__modal" type="confirm" showFooter={false} onConfirm={close} onCancel={close}>
+					<SidebarSettingsModalContent previewSystem onCancel={close} />
+				</Modal>
+			) : dialog && <Modal title={lang.t(dialog)} type="confirm" showFooter={false} onConfirm={close} onCancel={close}>
 				{dialog === "Manage links" ? (
 					<ResourceEditor initial={versions[position]} resourceKey={key} defaultLinks={empty} onCancel={close}
 						onSave={(items) => {
@@ -93,8 +98,6 @@ export default function CthulhuSidebar({ children, onRandomTables }: {
 							setError(false);
 							close();
 						}} />
-				) : dialog === "Settings" ? (
-					<Button onClick={() => setDialog("Manage links")}>{lang.t("Manage links")}</Button>
 				) : (
 					<ol>{versions.map((links, index) => (
 						<li key={index} aria-current={index === position ? "step" : undefined}>

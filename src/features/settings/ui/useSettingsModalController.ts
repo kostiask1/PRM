@@ -124,6 +124,7 @@ interface SimplifiedNotesSaveRequest {
 export function useSettingsModalController(
 	onCancel: () => void,
 	runtime: SettingsModalRuntime,
+	previewSystem = false,
 ): SettingsModalViewProps {
 	const currentLanguage = runtime.currentLanguage;
 	const availableLanguages = runtime.availableLanguages;
@@ -247,8 +248,8 @@ export function useSettingsModalController(
 	}, []);
 
 	useEffect(() => {
-		void loadSourceOptions();
-	}, [loadSourceOptions]);
+		if (!previewSystem) void loadSourceOptions();
+	}, [loadSourceOptions, previewSystem]);
 
 	useSettingsScopeRecovery({
 		selectedScope,
@@ -285,8 +286,8 @@ export function useSettingsModalController(
 	}, []);
 
 	useEffect(() => {
-		void loadStorageOverview();
-	}, [loadStorageOverview]);
+		if (!previewSystem) void loadStorageOverview();
+	}, [loadStorageOverview, previewSystem]);
 
 	useEffect(() => {
 		setPendingConfirmAction(null);
@@ -392,6 +393,7 @@ export function useSettingsModalController(
 	}, [handleDatabaseUpdateState, stopDatabaseUpdateStream]);
 
 	useEffect(() => {
+		if (previewSystem) return;
 		let active = true;
 		void (async () => {
 			try {
@@ -415,6 +417,7 @@ export function useSettingsModalController(
 			stopDatabaseUpdateStream();
 		};
 	}, [
+		previewSystem,
 		connectDatabaseUpdateStream,
 		handleDatabaseUpdateState,
 		stopDatabaseUpdateStream,
