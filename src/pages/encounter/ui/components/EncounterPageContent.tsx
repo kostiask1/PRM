@@ -268,7 +268,7 @@ export default function EncounterPageContent({ controller }: Props) {
 								monster={monster}
 								isDragging={isDragging}
 								hpDrafts={hpEditing.drafts}
-								selectedInstanceId={board.custom ? undefined : selectedParticipantId}
+								selectedInstanceId={board.custom || !board.single ? undefined : selectedParticipantId}
 								view={view}
 								onSelect={monsterInteractions.select}
 								onHpChange={hpEditing.onChange}
