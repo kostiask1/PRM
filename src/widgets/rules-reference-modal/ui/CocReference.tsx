@@ -49,7 +49,7 @@ function SkillCheck({base,uk}:{base:number;uk:boolean}) {
 	return <div className="CoCRef__row">
 		<label>{uk?"Навичка":"Skill"} <input className="Input" type="number" min={0} max={999} value={value} onChange={e=>setValue(e.target.value)}/></label>
 		{value && Number.isInteger(n) && n>=0 && n<=999 && <span>{uk?"Складний":"Hard"} {Math.floor(n/2)} · {uk?"Екстремальний":"Extreme"} {Math.floor(n/5)}</span>}
-		<RollDice formula="1d100">D100</RollDice>
+		<RollDice formula="1d100" context={{kind:"cocCheck",skill:value ? n : 50,modifier:0}}>D100</RollDice>
 	</div>;
 }
 
