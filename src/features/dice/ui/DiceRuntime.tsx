@@ -7,6 +7,7 @@ import {
 import type { DiceRollPayload } from "../model.ts";
 
 export interface DiceRequestRuntime {
+	usePublishedRoll(): {result:unknown;context:unknown} | null;
 	requestRoll(payload: DiceRollPayload): void;
 }
 

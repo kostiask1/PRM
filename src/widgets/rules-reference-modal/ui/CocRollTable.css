@@ -1,0 +1,7 @@
+.CocRollTable.ParserTable__wrapper {margin:0;overflow-wrap:normal}
+.CocRollTable .ParserTable__caption {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.CocRollTable .ParserTable th:first-child,.CocRollTable .ParserTable td:first-child {width:1%;white-space:nowrap;font-variant-numeric:tabular-nums}
+.CocRollTable .RollDice {font-weight:700;cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.CocRollTable .ParserTable tr[aria-current=true] td {background:var(--accent-soft);font-weight:600}
+.CocRollTable .ParserTable tr[aria-current=true] td:first-child {color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+.CocRollTable__spoken {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}

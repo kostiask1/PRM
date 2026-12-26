@@ -1,3 +1,5 @@
+import CocRollTable from "../../../../widgets/rules-reference-modal/ui/CocRollTable.tsx";
+import { referenceTable } from "../../../../widgets/rules-reference-modal/model/referenceTable.ts";
 import { conditions } from "../../../../widgets/rules-reference-modal/model/cocConditions.ts";
 import { useEffect, useState } from "react";
 import { lang } from "../../../../shared/lib/index.js";
@@ -51,6 +53,11 @@ export function CocPicker({add}:{add:(kind:string,name:string,data:Record<string
 }
 
 export function CocTile({name,data}:{name:string;data:Record<string,unknown>}) {
+	if (data.cocTab==="sanity" && Array.isArray(data.entries)) {
+		const text = data.entries.join("\n\n");
+		const table = referenceTable(String(data.name),text,/[а-яіїє]/i.test(text));
+		if (table) return <CocRollTable table={table}/>;
+	}
 	return <div className="EncounterBoard__note">
 		<b className="EncounterBoard__ruleTitle">{name}</b>
 		{data.cocTab==="flowcharts" ? <CocFlowcharts uk={lang.getLanguage()==="uk"} healing={data.name==="Damage & Healing"}/> :

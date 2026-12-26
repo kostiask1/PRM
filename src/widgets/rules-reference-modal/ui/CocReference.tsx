@@ -1,3 +1,5 @@
+import CocRollTable from "./CocRollTable.tsx";
+import { referenceTable } from "../model/referenceTable.ts";
 import { conditions } from "../model/cocConditions.ts";
 import { ConditionForm } from "./CocConditions.tsx";
 import CocFlowcharts from "./CocFlowcharts";
@@ -145,6 +147,8 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	}
 	function content(r:Rule) {
 		const id=identity(r), i=ordered.indexOf(r);
+		const table = tab==="sanity" && referenceTable(r.name,uk?r.uk:r.en,uk);
+		if (table) return <CocRollTable key={id} table={table}/>;
 		const collapsed = tab==="quick" && folded.includes(id) && !q;
 		const details = quickLinks[r.name];
 		const source = r.name.startsWith("Investigator") ? "investigators/step-one-investigator-characteristics.html"
