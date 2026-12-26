@@ -402,6 +402,50 @@ export interface BoardSettingsPatch {
 	sidebar?: boolean;
 }
 
+export function convertResourcesForInitiativeMode(
+	resourcesMap: Record<string, Resource[]>,
+	groupInitiative: boolean,
+): Record<string, Resource[]> {
+	let changed = false;
+	const nextEntries = Object.entries(resourcesMap).map(([id, list]) => {
+		let listChanged = false;
+		const nextList = list.map((r) => {
+			if (!groupInitiative && (r.reset === "Phase" || r.reset === "DM")) {
+				listChanged = true;
+				const nextRow: Resource = { ...r, reset: "Round" };
+				delete nextRow.phaseId;
+				return nextRow;
+			}
+			if (groupInitiative && r.reset === "Round") {
+				listChanged = true;
+				return { ...r, reset: "Phase" as const, phaseId: r.phaseId ?? "dm" };
+			}
+			return r;
+		});
+		if (listChanged) changed = true;
+		return [id, listChanged ? nextList : list] as const;
+	});
+	return changed ? Object.fromEntries(nextEntries) : resourcesMap;
+}
+
+export function resetTurnResources(board: Board, participantId: string): Board {
+	const list = board.resources[participantId];
+	if (!list?.length) return board;
+	let changed = false;
+	const nextList = list.map((r) => {
+		if ((r.reset === "Round" || r.reset === "DM") && r.left !== r.max) {
+			changed = true;
+			return { ...r, left: r.max };
+		}
+		return r;
+	});
+	if (!changed) return board;
+	return {
+		...board,
+		resources: { ...board.resources, [participantId]: nextList },
+	};
+}
+
 export function configureBoard(board: Board, settings: BoardSettingsPatch): Board {
 	let next: Board = { ...board };
 	if (settings.cols !== undefined || settings.rows !== undefined) {
@@ -410,7 +454,11 @@ export function configureBoard(board: Board, settings: BoardSettingsPatch): Boar
 		next = resizeBoard(next, cols, rows);
 	}
 	if (settings.groupInitiative !== undefined) {
-		next.custom = Boolean(settings.groupInitiative);
+		const nextCustom = Boolean(settings.groupInitiative);
+		if (nextCustom !== next.custom) {
+			next.resources = convertResourcesForInitiativeMode(next.resources, nextCustom);
+		}
+		next.custom = nextCustom;
 	}
 	if (settings.useAverageDc) {
 		next.manualDC = false;

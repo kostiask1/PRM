@@ -84447,6 +84447,7 @@ await run("Shared encounter board mutators enforce geometry, system phases, and 
 		findFreeCell,
 		resizeBoard,
 		configureBoard,
+		resetTurnResources,
 		upsertPhase,
 		mutateTile,
 		mutateTracker,
@@ -84495,6 +84496,56 @@ await run("Shared encounter board mutators enforce geometry, system phases, and 
 	assert.equal(board.tiles.some((t) => t.kind === "notes" && t.x === 1 && t.y === 0), true);
 	board = mutateTracker(board, goblin, "g1", { action: "remove", trackerName: "Heat Shield" });
 	assert.equal(board.resources.g1.length, 0);
+
+	// Initiative mode toggling converts mutually exclusive Phase <-> Round tracker resets
+	board = upsertPhase(board, { action: "add", phaseId: "lava", name: "Lava Wave", start: 1, every: 1 });
+	board = {
+		...board,
+		custom: true,
+		resources: {
+			g1: [
+				{ custom: true, name: "Phase Token", max: 2, left: 0, reset: "Phase", phaseId: "lava" },
+				{ custom: true, name: "DM Token", max: 1, left: 0, reset: "DM" },
+				{ custom: true, name: "Manual Token", max: 3, left: 1, reset: "Manual" },
+				{ custom: true, name: "Breath", max: 1, left: 0, reset: "Recharge", threshold: 5 },
+			],
+			g2: [{ custom: true, name: "Other Token", max: 2, left: 0, reset: "Phase", phaseId: "dm" }],
+		},
+	};
+	board = configureBoard(board, { groupInitiative: false });
+	assert.equal(board.custom, false);
+	assert.deepEqual(board.resources.g1, [
+		{ custom: true, name: "Phase Token", max: 2, left: 0, reset: "Round" },
+		{ custom: true, name: "DM Token", max: 1, left: 0, reset: "Round" },
+		{ custom: true, name: "Manual Token", max: 3, left: 1, reset: "Manual" },
+		{ custom: true, name: "Breath", max: 1, left: 0, reset: "Recharge", threshold: 5 },
+	]);
+	assert.deepEqual(board.resources.g2, [
+		{ custom: true, name: "Other Token", max: 2, left: 0, reset: "Round" },
+	]);
+
+	// resetTurnResources resets only Round/DM trackers for the active participant
+	const afterTurn = resetTurnResources(board, "g1");
+	assert.equal(afterTurn.resources.g1[0].left, 2);
+	assert.equal(afterTurn.resources.g1[1].left, 1);
+	assert.equal(afterTurn.resources.g1[2].left, 1);
+	assert.equal(afterTurn.resources.g1[3].left, 0);
+	assert.equal(afterTurn.resources.g2[0].left, 0);
+	assert.equal(resetTurnResources(afterTurn, "g1"), afterTurn);
+
+	// Toggling back to group initiative converts Round -> Phase (dm)
+	board = configureBoard(board, { groupInitiative: true });
+	assert.equal(board.custom, true);
+	assert.deepEqual(board.resources.g1[0], {
+		custom: true,
+		name: "Phase Token",
+		max: 2,
+		left: 0,
+		reset: "Phase",
+		phaseId: "dm",
+	});
+	assert.equal(board.resources.g1[2].reset, "Manual");
+	assert.equal(board.resources.g1[3].reset, "Recharge");
 });
 
 await run("AI chat tool contracts validate encounter board, phase, tile, tracker, and combat state tools", async () => {
