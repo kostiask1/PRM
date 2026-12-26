@@ -124,7 +124,7 @@ function BestiaryMentionListItem({
 							{highlightText(getMonsterTypeString(monster.type), search)}{" "}
 							{highlightText(getMonsterTagText(monster), search)}
 							{monster.source && (
-								<Tooltip content={sourceFullName} disabled={!sourceFullName}>
+								<Tooltip content={sourceFullName} delay={500} disabled={!sourceFullName}>
 									<span className="Bestiary__item_source">
 										{" "}
 										• {highlightText(monster.source, search)}

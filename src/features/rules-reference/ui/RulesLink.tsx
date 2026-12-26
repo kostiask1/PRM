@@ -356,7 +356,7 @@ function RulesLink({
 	) : null;
 
 	return (
-		<Tooltip content={resolvedContent} interactive>
+		<Tooltip content={resolvedContent} delay={400} interactive>
 			<span
 				className={previewOnly ? undefined : classNames("RulesLink", type && `RulesLink__${type}`)}
 				tabIndex={0}

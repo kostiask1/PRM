@@ -27840,7 +27840,7 @@ await run("nested tooltips preserve ancestor visibility and interactive rules li
 
 	assert.doesNotMatch(tooltipSource, /hiddenByChild/);
 	assert.match(tooltipSource, /isOverDescendant/);
-	assert.match(rulesLinkSource, /<Tooltip content=\{resolvedContent\} interactive>/);
+	assert.match(rulesLinkSource, /<Tooltip content=\{resolvedContent\} delay=\{400\} interactive>/);
 });
 
 await run("button model preserves sizes, classes, and icon stroke rules", () => {
