@@ -42,9 +42,15 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		assert.deepEqual(await api(coc, "settings/database/initialize", {}), {sources:[{source:"COC7",name:"Call of Cthulhu 7e"}]});
 		assert.deepEqual(await api(coc, "bestiary/sources"), ["COC7","CUSTOM"]);
 		const monsters = await api(coc,"bestiary/all");
-		assert.deepEqual(monsters.map(m => m.name), ["Deep One"]);
-		assert.equal(monsters[0].coc7.actions[0].skill,45);
-		for (const path of [monsters[0].imageUrl, monsters[0].coc7.portrait]) {
+		assert.deepEqual(monsters.map(m => m.name).sort(), ["Black Bear","Deep One","Dog","Horse","Wolf"]);
+		assert.equal(monsters.find(m=>m.name==="Dog").coc7.actions[0].addDb,false);
+		for (const m of monsters.filter(m=>m.type==="Beast")) {
+			assert.match(m.imageUrl,/^\/coc7\/beasts\/.*\.jpg$/);
+			assert.equal(m.dex,m.coc7.stats.DEX);
+		}
+		const deepOne = monsters.find(m=>m.name==="Deep One");
+		assert.equal(deepOne.coc7.actions[0].skill,45);
+		for (const path of [deepOne.imageUrl, deepOne.coc7.portrait]) {
 			assert.equal((await fetch(coc + path)).headers.get("content-type"), "image/png");
 		}
 		const {rules, skills} = await api(coc, "coc7/reference");

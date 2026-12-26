@@ -27,13 +27,16 @@ export default function CocFields({draft,update}:{draft:MonsterData;update:(next
 		})}</div>
 		<div className="CocFields__grid">{Object.entries(m.stats).map(([key,value])=>
 			input(key,value,v=>apply({...m,stats:{...m.stats,[key]:Number(v)}})))}</div>
+		{m.skills && Object.keys(m.skills).length>0 && <div className="CocFields__grid">
+			{Object.entries(m.skills).map(([key,value])=>input(lang.t(key),value,v=>apply({...m,skills:{...m.skills,[key]:Number(v)}})))}
+		</div>}
 		<strong>{lang.t("Actions")}</strong>
 		{m.actions.map((action,i)=>{
 			const patch = (values:Partial<typeof action>)=>apply({...m,actions:m.actions.map((a,j)=>j===i?{...a,...values}:a)});
 			return <div key={i} className="CocFields__action">
 				{input(lang.t("Name"),action.name,name=>patch({name}))}
 				{input(uk?"Навичка %":"Skill %",action.skill,v=>patch({skill:Number(v)}))}
-				{input(uk?"Шкода без DB":"Damage before DB",action.damage??"",damage=>patch({damage}))}
+				{input(action.addDb===false ? (uk?"Шкода (без DB)":"Damage (no DB)") : (uk?"Шкода до DB":"Damage before DB"),action.damage??"",damage=>patch({damage}))}
 				<Button variant="ghost" icon="trash" aria-label={lang.t("Delete")} onClick={()=>apply({...m,actions:m.actions.filter((_,j)=>j!==i)})}/>
 			</div>;
 		})}

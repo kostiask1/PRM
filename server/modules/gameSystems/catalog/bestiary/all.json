@@ -51,6 +51,201 @@
 				"power": "Breathe underwater — breathes freely both underwater and on land. 40% chance of knowing 1D4 spells.",
 				"uk": "Дихання під водою — вільно дихає у воді й на суші. З імовірністю 40% знає 1D4 заклять."
 			}
+		},
+		{
+			"name": "Black Bear",
+			"source": "COC7",
+			"type": "Beast",
+			"imageUrl": "/coc7/beasts/black-bear-316x300.jpg",
+			"hp": {
+				"average": 16
+			},
+			"dex": 50,
+			"str": 100,
+			"con": 65,
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#bears",
+				"portrait": "/coc7/beasts/black-bear-316x300.jpg",
+				"stats": {
+					"STR": 100,
+					"CON": 65,
+					"SIZ": 100,
+					"DEX": 50,
+					"POW": 50
+				},
+				"hp": 16,
+				"armor": 3,
+				"build": 3,
+				"db": "2D6",
+				"mp": 10,
+				"mov": 12,
+				"swim": 0,
+				"san": "",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 40,
+						"damage": "1D6"
+					},
+					{
+						"name": "Dodge",
+						"skill": 25
+					}
+				],
+				"skills": {
+					"Climb": 30,
+					"Listen": 75,
+					"Scent Prey": 70
+				},
+				"power": "Claws and bite — can strike twice in a round. Thick fur and tough tissue absorb 3 damage per hit.\nHabitat — North America, from southern Canada to southern Mexico.",
+				"uk": "Кігті й укус — може атакувати двічі за раунд. Густе хутро та міцні тканини поглинають 3 очки шкоди від кожного удару.\nАреал — від півдня Канади до півдня Мексики."
+			}
+		},
+		{
+			"name": "Dog",
+			"source": "COC7",
+			"type": "Beast",
+			"imageUrl": "/coc7/beasts/dog-343x269.jpg",
+			"hp": {
+				"average": 8
+			},
+			"dex": 70,
+			"str": 35,
+			"con": 50,
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#dog",
+				"portrait": "/coc7/beasts/dog-343x269.jpg",
+				"stats": {
+					"STR": 35,
+					"CON": 50,
+					"SIZ": 35,
+					"DEX": 70,
+					"POW": 35
+				},
+				"hp": 8,
+				"armor": 0,
+				"build": -1,
+				"db": "-1",
+				"mp": 7,
+				"mov": 12,
+				"swim": 0,
+				"san": "",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 50,
+						"damage": "1D6",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 42
+					}
+				],
+				"skills": {
+					"Listen": 75,
+					"Scent Something Interesting": 90
+				},
+				"power": "Keen nose — can detect an unusual scent around human settlements. Its bite deals 1D6 without applying the damage bonus.",
+				"uk": "Гострий нюх — помічає незвичні запахи поблизу людських поселень. Укус завдає 1D6 шкоди без поправки DB."
+			}
+		},
+		{
+			"name": "Horse",
+			"source": "COC7",
+			"type": "Beast",
+			"imageUrl": "/coc7/beasts/horse-375x275.jpg",
+			"hp": {
+				"average": 23
+			},
+			"dex": 50,
+			"str": 140,
+			"con": 65,
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#horse",
+				"portrait": "/coc7/beasts/horse-375x275.jpg",
+				"stats": {
+					"STR": 140,
+					"CON": 65,
+					"SIZ": 165,
+					"DEX": 50,
+					"POW": 50
+				},
+				"hp": 23,
+				"armor": 0,
+				"build": 4,
+				"db": "3D6",
+				"mp": 10,
+				"mov": 12,
+				"swim": 0,
+				"san": "",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 25,
+						"damage": "1D8"
+					},
+					{
+						"name": "Dodge",
+						"skill": 25
+					}
+				],
+				"skills": {},
+				"power": "Flight instinct — gunfire, hostile crowds and unnatural threats can make the horse bolt.\nCornered — it can bite, kick or knock a smaller foe down. Trampling people requires special training.",
+				"uk": "Інстинкт втечі — постріли, агресивний натовп чи надприродна загроза можуть налякати коня й змусити його тікати.\nУ глухому куті — кусає, б’є копитами або збиває меншого супротивника з ніг. Щоб топтати людей, кінь потребує спеціального вишколу."
+			}
+		},
+		{
+			"name": "Wolf",
+			"source": "COC7",
+			"type": "Beast",
+			"imageUrl": "/coc7/beasts/wolf-375x300.jpg",
+			"hp": {
+				"average": 9
+			},
+			"dex": 65,
+			"str": 65,
+			"con": 50,
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#wolf",
+				"portrait": "/coc7/beasts/wolf-375x300.jpg",
+				"stats": {
+					"STR": 65,
+					"CON": 50,
+					"SIZ": 40,
+					"DEX": 65,
+					"POW": 50
+				},
+				"hp": 9,
+				"armor": 1,
+				"build": 0,
+				"db": "0",
+				"mp": 10,
+				"mov": 12,
+				"swim": 0,
+				"san": "",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 50,
+						"damage": "1D8"
+					},
+					{
+						"name": "Dodge",
+						"skill": 32
+					}
+				],
+				"skills": {
+					"Track (by smell)": 90,
+					"Spot Hidden": 60
+				},
+				"power": "Hunter — follows scent trails alone, in pairs or in a pack. Usually avoids people.\nFur — absorbs 1 damage per hit.",
+				"uk": "Мисливець — іде за запахом поодинці, парою або у зграї. Зазвичай уникає людей.\nХутро — поглинає 1 очко шкоди від кожного удару."
+			}
 		}
 	]
 }

@@ -1,3 +1,4 @@
+import { installBeasts } from "./installBeasts.ts";
 import { createHash, randomUUID } from "node:crypto";
 import legacy from "./legacyCatalogHashes.json" with { type: "json" };
 import fs from "node:fs/promises";
@@ -43,6 +44,7 @@ export async function initializeCocCatalog() {
 	await fs.cp(path.join(import.meta.dirname, "catalog"), directory, {recursive: true, force: false});
 	await expandLegacyEntries("reference.json");
 	await expandLegacyEntries("skills.json");
+	await installBeasts(directory);
 }
 
 export function mountCocCatalog(app: Express) {

@@ -27,15 +27,17 @@ export function CocStats({data}:{data:unknown}) {
 		<div className="MonsterStatBlock__properties">
 			<div className="MonsterStatBlock__propertyItem"><strong>{lang.t("Actions")}:</strong></div>
 			{m.actions.map((a,i)=>{
-				const bonus = !db || db==="0" ? "" : /^[+-]/.test(db)?db:"+"+db;
+				const bonus = a.addDb===false || !db || db==="0" ? "" : /^[+-]/.test(db)?db:"+"+db;
 				return <div className="CocStats__action" key={i}>
 					<strong>{a.name}</strong>
 					<span><MonsterCheck skill={a.skill} percent/> <small>({Math.floor(a.skill/2)}/{Math.floor(a.skill/5)})</small></span>
 					{a.damage && <RollDice formula={(a.damage+bonus).toLowerCase()}>{a.damage}{bonus?(bonus.startsWith("-")?" − "+db.slice(1):" + DB"):""}</RollDice>}
 				</div>;
 			})}
+			{m.skills && Object.entries(m.skills).map(([name,value])=>
+				<div key={name} className="CocStats__action"><strong>{lang.t(name)}</strong> <MonsterCheck skill={value} percent/></div>)}
 			<div className="CocStats__extra"><span><strong>Build:</strong> {m.build}</span><span><strong>MP:</strong> {m.mp}</span>
-				<span><strong>{uk?"Втрата SAN":"SAN loss"}:</strong> {success}{fail && <>/<RollDice formula={fail.toLowerCase()}>{fail}</RollDice></>}</span>
+				{m.san && <span><strong>{uk?"Втрата SAN":"SAN loss"}:</strong> {success}{fail && <>/<RollDice formula={fail.toLowerCase()}>{fail}</RollDice></>}</span>}
 			</div>
 		</div>
 	</div>;
@@ -43,7 +45,7 @@ export function CocStats({data}:{data:unknown}) {
 
 export function CocAbilities({data}:{data:unknown}) {
 	const m = creatureStats(data);
-	return m && <div className="MonsterStatBlock__abilities CocAbilities">
+	return m && <div className="MonsterStatBlock__abilities CocAbilities" style={{gridTemplateColumns:"repeat("+Object.keys(m.stats).length+",minmax(0,1fr))"}}>
 		{Object.entries(m.stats).map(([k,v])=><div key={k} className="MonsterStatBlock__ability_box">
 			<span className="MonsterStatBlock__abilityLabel">{k}</span>
 			<span className="MonsterStatBlock__abilityModifier"><MonsterCheck skill={v}/></span>
