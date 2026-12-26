@@ -22,6 +22,7 @@ import sessionsRouter from "./routes/sessions.ts";
 import settingsRouter from "./routes/settings.ts";
 import spellsRouter from "./routes/spells.ts";
 import storage from "./storage.ts";
+import cocRoutes from "./modules/gameSystems/cocRoutes.ts";
 import { systemDatabases } from "./modules/gameSystems/databases.ts";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,7 @@ const DIST_DIR = path.join(currentDir, "..", "dist");
 
 app.use(express.json({ limit: "64mb" }));
 app.use(express.urlencoded({ extended: true }));
+app.use("/api/coc7/campaigns", cocRoutes);
 app.use("/api/drive", drive.router);
 app.use("/api", drive.waitForSync);
 app.use("/api", guardLibraryWrites);

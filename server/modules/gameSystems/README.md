@@ -16,14 +16,14 @@ rejects and can be retried. No fallback to D&D is permitted.
 
 Campaign identity and session filenames are local to a system. Always carry
 the system ID with a reference across storage boundaries. Settings remain
-global. CoC has no HTTP write routes, history integration, Drive sync or backup
-support yet. Do not point existing D&D endpoints at CoC. Before enabling writes
-from the UI, add system-specific authorization, input validation, history,
-backup and restore tests.
+global. CoC uses /api/coc7/campaigns for campaigns and nested sessions.
+Writes require JSON and X-PRM-System: coc7. This header guards against
+accidental cross-system requests. History, Drive sync and backup are not
+integrated for these records. Keep D&D endpoints separate.
 
 After updating upstream, run these checks from the repository root.
 
-- `node --test tests/game-system-databases.mjs`
+- `node --test tests/game-system-databases.mjs tests/coc-routes.mjs`
 - `npm run typecheck`
 - `npm test`
 
