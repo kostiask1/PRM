@@ -27777,6 +27777,44 @@ await run("tooltip model coordinates nesting, timers, and viewport layout", () =
 	);
 	assert.deepEqual(aboveAndClamped, { top: 92, left: 8, ready: true });
 
+	// Tall tooltip overflowing bottom and top moves to the right without overlapping trigger
+	const sideRight = calculateTooltipPosition(
+		{ left: 100, top: 200, right: 200, bottom: 220, width: 100, height: 20 },
+		{ left: 0, top: 0, right: 350, bottom: 500, width: 350, height: 500 },
+		1000,
+		600,
+	);
+	assert.deepEqual(sideRight, { top: 8, left: 208, ready: true });
+	assert.equal(sideRight.left >= 200 + 8, true);
+
+	// Tall tooltip near right edge moves to the left without overlapping trigger
+	const sideLeft = calculateTooltipPosition(
+		{ left: 700, top: 200, right: 820, bottom: 220, width: 120, height: 20 },
+		{ left: 0, top: 0, right: 350, bottom: 500, width: 350, height: 500 },
+		1000,
+		600,
+	);
+	assert.deepEqual(sideLeft, { top: 8, left: 342, ready: true });
+	assert.equal(sideLeft.left + 350 <= 700 - 8, true);
+
+	// Wide tall tooltip narrows via maxWidth to fit on the roomier side (>= 320px)
+	const sideNarrowed = calculateTooltipPosition(
+		{ left: 100, top: 250, right: 200, bottom: 270, width: 100, height: 20 },
+		{ left: 0, top: 0, right: 680, bottom: 550, width: 680, height: 550 },
+		700,
+		600,
+	);
+	assert.deepEqual(sideNarrowed, { top: 8, left: 208, maxWidth: 484, ready: true });
+
+	// Very narrow viewport where neither side has >= 320px falls back to clamped vertical placement
+	const narrowFallback = calculateTooltipPosition(
+		{ left: 120, top: 200, right: 200, bottom: 220, width: 80, height: 20 },
+		{ left: 0, top: 0, right: 300, bottom: 550, width: 300, height: 550 },
+		340,
+		500,
+	);
+	assert.deepEqual(narrowFallback, { top: 8, left: 10, ready: true });
+
 	const observed = [];
 	const unsubscribe = subscribeActiveTooltip((id) => observed.push(id));
 	setTooltipParent("tooltip-child", "tooltip-root");

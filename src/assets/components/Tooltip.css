@@ -19,6 +19,18 @@
 	will-change: transform, opacity;
 }
 
+.Tooltip.Tooltip__positioned {
+	transition:
+		top var(--anim-duration-fast) var(--anim-ease-standard),
+		left var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.Tooltip.Tooltip__positioned {
+		transition: none;
+	}
+}
+
 @keyframes TooltipPopIn {
 	from {
 		opacity: 0;
