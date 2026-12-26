@@ -1,3 +1,4 @@
+import { isCthulhuHome } from "./app/game-systems/system.ts";
 import CthulhuWorkspace from "./app/game-systems/CthulhuWorkspace.tsx";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -92,14 +93,7 @@ const APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME = Object.freeze({
 }) satisfies EditableFieldEntityLinkRuntime;
 
 export default function App() {
-	const { pathname, search } = useLocation();
-	if (pathname === "/" && new URLSearchParams(search).get("system") === "coc7") {
-		return <CthulhuWorkspace />;
-	}
-	return <DndWorkspace />;
-}
-
-function DndWorkspace() {
+	const coc = isCthulhuHome(useLocation());
 	const { request: dicePanelRequest } = useDicePanelRequest();
 	const location = useLocation();
 	const routerNavigate = useNavigate();
@@ -158,6 +152,7 @@ function DndWorkspace() {
 	);
 
 	useAppBootstrap({
+		loadDndCampaigns: !coc,
 		dispatch,
 		campaignsReloadVersion,
 		currentTheme,
@@ -201,7 +196,8 @@ function DndWorkspace() {
 						<EditableFieldEntityLinkProvider
 							runtime={APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME}
 					>
-						<div className="App" data-lang={currentLanguage} data-compact-sidebar={compactSidebar || undefined}>
+						<div className={coc ? "App CthulhuWorkspace" : "App"} data-lang={currentLanguage} data-compact-sidebar={compactSidebar || undefined}>
+					{coc ? <CthulhuWorkspace /> : (
 					<CampaignEntityModalProvider
 						CharacterCard={CharacterCard}
 						LocationCard={LocationCard}
@@ -292,6 +288,7 @@ function DndWorkspace() {
 						</BestiaryBrowserRuntimeHost>
 						</AiAssistantRuntimeHost>
 					</CampaignEntityModalProvider>
+					)}
 						</div>
 						</EditableFieldEntityLinkProvider>
 					</SimplifiedNotesProvider>

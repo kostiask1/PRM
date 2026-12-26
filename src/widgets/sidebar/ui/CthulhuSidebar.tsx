@@ -13,6 +13,7 @@ export default function CthulhuSidebar({ children, onRandomTables }: {
 	onRandomTables: () => void;
 }) {
 	const [campaignsCollapsed, setCampaignsCollapsed] = useState(false);
+	const [expanded, setExpanded] = useState(false);
 	const [mobile, setMobile] = useState(false);
 	const [dialog, setDialog] = useState<"Manage links" | "Change log" | "Settings" | null>(null);
 	const [versions, setVersions] = useState(() => [readResources(key, empty)]);
@@ -51,12 +52,18 @@ export default function CthulhuSidebar({ children, onRandomTables }: {
 				<Icon name={mobile ? "x" : "menu"} size={22} />
 			</button>
 			{mobile && <button className="App__sidebarBackdrop" aria-label={lang.t("Close navigation")} onClick={() => setMobile(false)} />}
-			<aside className={mobile ? "Sidebar App__sidebar Sidebar__mobile_open" : "Sidebar App__sidebar"}>
+			<aside className={["Sidebar App__sidebar", mobile && "Sidebar__mobile_open", expanded && "Sidebar__hovered"].filter(Boolean).join(" ")}
+				onPointerEnter={() => setExpanded(true)}
+				onPointerLeave={() => setExpanded(false)}
+				onFocus={() => setExpanded(true)}
+				onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false); }}>
+				<Button className="Sidebar__touchToggle" variant="ghost" icon={expanded ? "back" : "menu"}
+					aria-label={lang.t("Open navigation")} onClick={() => setExpanded(!expanded)} />
 				<div className="Sidebar__section Sidebar__section__campaigns">
 					<div className="Sidebar__headerSection">
 						<h2 className="Sidebar__sectionTitle"><span>{lang.t("Campaigns")}</span></h2>
 						<div className="Sidebar__historyActions" role="group" aria-label={lang.t("Application history")}>
-							<Button variant="ghost" size={Button.SIZES.SMALL} icon="history" title={lang.t("Change log")} aria-label={lang.t("Change log")} onClick={() => setDialog("Change log")} />
+							<Button variant="ghost" size={Button.SIZES.SMALL} className="Sidebar__historyJournal" icon="history" title={lang.t("Change log")} aria-label={lang.t("Change log")} onClick={() => setDialog("Change log")} />
 							<Button variant="ghost" size={Button.SIZES.SMALL} icon="undo" title={lang.t("Undo")} aria-label={lang.t("Undo")} disabled={!position} onClick={() => move(position - 1)} />
 							<Button variant="ghost" size={Button.SIZES.SMALL} icon="redo" title={lang.t("Redo")} aria-label={lang.t("Redo")} disabled={position === versions.length - 1} onClick={() => move(position + 1)} />
 							<Button variant="ghost" size={Button.SIZES.SMALL} className="Sidebar__collapse" title={lang.t("Collapse campaigns")} aria-label={lang.t("Collapse campaigns")} onClick={() => setCampaignsCollapsed(true)}>

@@ -3,7 +3,7 @@ import { Icon, Tooltip } from "../../shared/ui/index.js";
 import "./SystemPicker.css";
 
 const systems = [
-	{ id: "dnd55", name: "D&D 5.5", href: "/" },
+	{ id: "dnd55", name: "D&D 5.5", href: "/?system=dnd55" },
 	{ id: "coc7", name: "Call of Cthulhu 7e", href: "/?system=coc7" },
 ] as const;
 type SystemId = typeof systems[number]["id"];
@@ -36,7 +36,7 @@ export function SystemHero({ active, create }: { active: SystemId; create?: () =
 					</a>
 				))}
 			</nav>
-			{create && <button type="button" onClick={() => create()}>＋ {lang.t("New campaign")}</button>}
+			<button type="button" disabled={!create} onClick={() => create?.()}>＋ {lang.t("New campaign")}</button>
 		</header>
 	);
 }

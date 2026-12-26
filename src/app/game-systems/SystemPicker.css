@@ -61,8 +61,8 @@
 	border-color: var(--border);
 	box-shadow: none;
 }
+.CampaignHero button:disabled { opacity: .55; cursor: not-allowed; }
 .CthulhuWorkspace .CampaignHero {
-	min-height: 31cqw;
 	background: linear-gradient(90deg, #03100bbb, transparent 65%),
 		url("../../assets/cthulhu-harbor.png") 75% 20% / cover;
 	border-color: #488e7a;
