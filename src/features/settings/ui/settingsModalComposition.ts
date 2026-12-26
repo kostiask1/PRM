@@ -18,6 +18,7 @@ export interface SettingsModalUiPatch extends Record<string, unknown> {
 }
 
 export interface SettingsModalRuntime {
+	previewSystem?: boolean;
 	currentLanguage: string;
 	availableLanguages: string[];
 	currentTheme: Theme;
@@ -42,7 +43,6 @@ export interface SettingsModalRuntime {
 }
 
 export interface SettingsModalContentProps {
-	previewSystem?: boolean;
 	initialAi?: boolean;
 	initialDrive?: boolean;
 	driveControls?: (section: "drive" | "backups", navigate: (section: "drive" | "backups") => void) => ReactElement;

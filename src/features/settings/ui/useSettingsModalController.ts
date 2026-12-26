@@ -124,8 +124,8 @@ interface SimplifiedNotesSaveRequest {
 export function useSettingsModalController(
 	onCancel: () => void,
 	runtime: SettingsModalRuntime,
-	previewSystem = false,
 ): SettingsModalViewProps {
+	const previewSystem = runtime.previewSystem;
 	const currentLanguage = runtime.currentLanguage;
 	const availableLanguages = runtime.availableLanguages;
 	const currentTheme = runtime.currentTheme;

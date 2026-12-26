@@ -22,12 +22,12 @@
 	background: #342815eb;
 	color: #ffd492;
 }
-.CthulhuWorkspace .SystemPicker a[aria-current] {
+[data-coc-accent] .SystemPicker a[aria-current] {
 	color: #adf5dc;
 	border-color: currentColor;
 	background: #0c352ffa;
 }
-.CthulhuWorkspace .Sidebar {
+[data-coc-accent] .Sidebar {
 	--nav-accent: #66c9a9;
 }
 .CthulhuWorkspace .Sidebar__link {
@@ -65,12 +65,40 @@
 .CthulhuWorkspace .CampaignHero {
 	background: linear-gradient(90deg, #03100bbb, transparent 65%),
 		url("../../assets/cthulhu-harbor.png") 75% 20% / cover;
-	border-color: #488e7a;
+	border-color: var(--banner-border, #b68b52);
 }
-.CthulhuWorkspace .CampaignHero__brand { color: #adf5dc; }
+[data-coc-accent] .CampaignHero__brand { color: #adf5dc; }
 @container (max-width: 780px) {
 	.CthulhuWorkspace .CampaignHero {
 		background: linear-gradient(transparent 20%, #071b16 65%),
 			url("../../assets/cthulhu-harbor.png") 84% top / auto 290px no-repeat #071b16;
 	}
+}
+
+/* Capture the original theme on the root, then tint its inherited values.
+   Applying this on body also covers dialogs rendered through portals. */
+:root {
+	--base-system-bg: var(--bg);
+	--base-system-panel: var(--panel);
+	--base-system-panel-2: var(--panel-2);
+	--base-system-sidebar: var(--sidebar-bg);
+	--base-system-hover: var(--sidebar-hover);
+	--base-system-border: var(--border);
+	--base-system-soft: var(--accent-soft);
+}
+body[data-coc-accent] {
+	--banner-border: #488e7a;
+	--accent: #52c9a0;
+	--text-on-accent: #08241a;
+	--accent-soft: color-mix(in srgb, var(--base-system-soft) 65%, var(--accent));
+	--bg: color-mix(in srgb, var(--base-system-bg) 96%, #258667);
+	--panel: color-mix(in srgb, var(--base-system-panel) 94%, #258667);
+	--panel-2: color-mix(in srgb, var(--base-system-panel-2) 93%, #258667);
+	--sidebar-bg: color-mix(in srgb, var(--base-system-sidebar) 94%, #258667);
+	--sidebar-hover: color-mix(in srgb, var(--base-system-hover) 90%, #258667);
+	--border: color-mix(in srgb, var(--base-system-border) 85%, #258667);
+}
+[data-color-scheme="light"] body[data-coc-accent] {
+	--accent: #106a50;
+	--text-on-accent: white;
 }

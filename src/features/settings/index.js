@@ -14,3 +14,5 @@ export {
 	isDarkTheme,
 	normalizeTheme,
 } from "./model/theme.ts";
+
+export { useGameSystemAccent } from "./model/gameSystemAccent.ts";

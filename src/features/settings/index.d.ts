@@ -26,3 +26,5 @@ export {
 	type ThemeDefinition,
 	type ThemePreviewColors,
 } from "./model/theme.ts";
+
+export { useGameSystemAccent } from "./model/gameSystemAccent.ts";

@@ -1,3 +1,4 @@
+import { useGameSystemAccent } from "./features/settings/index.js";
 import { isCthulhuHome } from "./app/game-systems/system.ts";
 import CthulhuWorkspace from "./app/game-systems/CthulhuWorkspace.tsx";
 import { useEffect } from "react";
@@ -94,6 +95,15 @@ const APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME = Object.freeze({
 
 export default function App() {
 	const coc = isCthulhuHome(useLocation());
+	const accent = useGameSystemAccent();
+	useEffect(() => {
+		document.body.classList.toggle("CthulhuWorkspace", coc);
+		document.body.toggleAttribute("data-coc-accent", coc && accent);
+		return () => {
+			document.body.classList.remove("CthulhuWorkspace");
+			document.body.removeAttribute("data-coc-accent");
+		};
+	}, [accent, coc]);
 	const { request: dicePanelRequest } = useDicePanelRequest();
 	const location = useLocation();
 	const routerNavigate = useNavigate();
@@ -196,7 +206,7 @@ export default function App() {
 						<EditableFieldEntityLinkProvider
 							runtime={APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME}
 					>
-						<div className={coc ? "App CthulhuWorkspace" : "App"} data-lang={currentLanguage} data-compact-sidebar={compactSidebar || undefined}>
+						<div className="App" data-lang={currentLanguage} data-compact-sidebar={compactSidebar || undefined}>
 					{coc ? <CthulhuWorkspace /> : (
 					<CampaignEntityModalProvider
 						CharacterCard={CharacterCard}

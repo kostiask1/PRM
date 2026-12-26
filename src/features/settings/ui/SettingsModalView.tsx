@@ -1,3 +1,4 @@
+import { setGameSystemAccent, useGameSystemAccent } from "../model/gameSystemAccent.ts";
 import { type ReactElement, useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import "../../../assets/components/NoteCard.css";
@@ -291,6 +292,7 @@ function SettingsGeneralGroup({
 	onUseSearchDebounceChange,
 }: SettingsGeneralViewProps) {
 	const activeTheme = getThemeDefinition(currentTheme);
+	const gameSystemAccent = useGameSystemAccent();
 	return (
 		<div className="SettingsModal__group">
 			<div className="SettingsModal__sectionHeader">
@@ -324,6 +326,11 @@ function SettingsGeneralGroup({
 					</span>
 				</div>
 				<ColorThemeSwitcher theme={currentTheme} onChange={onThemeChange} />
+				<Switch
+					checked={gameSystemAccent}
+					onChange={setGameSystemAccent}
+					label={lang.t("Game system accent")}
+				/>
 			</div>
 
 			<div className="SettingsModal__lang">

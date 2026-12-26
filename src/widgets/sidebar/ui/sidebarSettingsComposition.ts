@@ -91,14 +91,13 @@ export function SidebarSettingsModalContent({
 	initialAi, initialDrive,
 	archiveControls,
 	onCancel,
-}: Omit<SettingsModalContentProps, "runtime">) {
+}: Omit<SettingsModalContentProps, "runtime"> & { previewSystem?: boolean }) {
 	const runtime = useSidebarSettingsModalRuntime();
 	return createElement(SidebarConfiguredSettingsModalContent, {
-		previewSystem,
 		initialAi, initialDrive,
 		archiveControls,
 		onCancel,
 		driveControls: (section, navigate) => previewSystem ? createElement(DriveAccount) : createElement(DriveSync, { section, navigate }),
-		runtime,
+		runtime: previewSystem ? { ...runtime, previewSystem } : runtime,
 	});
 }
