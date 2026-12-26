@@ -22,6 +22,7 @@ import sessionsRouter from "./routes/sessions.ts";
 import settingsRouter from "./routes/settings.ts";
 import spellsRouter from "./routes/spells.ts";
 import storage from "./storage.ts";
+import { systemDatabases } from "./modules/gameSystems/databases.ts";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -148,6 +149,7 @@ storage
 		setupRealtime(server, PORT === 5000 ? drive : undefined);
 		const host = process.env.PRM_HOST || "127.0.0.1";
 		server.listen(PORT, host, () => {
+			void systemDatabases.open("coc7").catch((error) => console.error("CoC database unavailable:", error));
 			backupLibrary.start();
 			if (PORT === 5000) void drive.start("startup");
 			console.log(`Server running on http://${host}:${PORT}`);
