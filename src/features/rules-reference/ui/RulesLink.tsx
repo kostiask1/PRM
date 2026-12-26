@@ -75,6 +75,7 @@ interface TooltipEntryRecord extends Record<string, unknown> {
 	items?: unknown[];
 	entries?: unknown[];
 	name?: string;
+	caption?: unknown;
 	rows?: unknown[];
 	colLabels?: unknown[];
 }
@@ -136,10 +137,25 @@ function TooltipSection({
 	content,
 	RollDice,
 }: { content: TooltipEntryRecord } & TooltipRollDiceSlotProps) {
+	const entries = content.entries ?? [];
+	const hasInlineLead =
+		Boolean(content.name) &&
+		entries.length > 0 &&
+		(typeof entries[0] === "string" || typeof entries[0] === "number");
+	const rest = hasInlineLead ? entries.slice(1) : entries;
 	return (
 		<div>
-			{content.name && <strong>{content.name}. </strong>}
-			<TooltipEntries content={content.entries} RollDice={RollDice} />
+			{content.name && (
+				<strong>
+					<TooltipTextContent value={content.name} RollDice={RollDice} />.{" "}
+				</strong>
+			)}
+			{hasInlineLead && (
+				<TooltipTextContent value={entries[0]} RollDice={RollDice} />
+			)}
+			{rest.length > 0 && (
+				<TooltipEntries content={rest} RollDice={RollDice} />
+			)}
 		</div>
 	);
 }
@@ -163,15 +179,24 @@ function TooltipTable({
 				</thead>
 			)}
 			<tbody>
-				{rows.map((row, rowIndex) => (
-					<tr key={rowIndex}>
-						{(Array.isArray(row) ? row : [row]).map((cell, cellIndex) => (
-							<td key={cellIndex}>
-								<TooltipEntries content={cell} RollDice={RollDice} />
-							</td>
-						))}
-					</tr>
-				))}
+				{rows.map((row, rowIndex) => {
+					const rowObj = asTooltipEntryRecord(row);
+					const cells =
+						rowObj?.type === "row" && Array.isArray(rowObj.row)
+							? rowObj.row
+							: Array.isArray(row)
+								? row
+								: [row];
+					return (
+						<tr key={rowIndex}>
+							{cells.map((cell, cellIndex) => (
+								<td key={cellIndex}>
+									<TooltipEntries content={cell} RollDice={RollDice} />
+								</td>
+							))}
+						</tr>
+					);
+				})}
 			</tbody>
 		</table>
 	);
@@ -181,14 +206,30 @@ function TooltipObject({
 	content,
 	RollDice,
 }: { content: TooltipEntryRecord } & TooltipRollDiceSlotProps) {
+	if (content.type === "image") return null;
 	if (content.entry !== undefined) {
-		return <TooltipEntries content={content.entry} RollDice={RollDice} />;
+		return (
+			<div>
+				{content.name && (
+					<strong>
+						<TooltipTextContent value={content.name} RollDice={RollDice} />.{" "}
+					</strong>
+				)}
+				<TooltipEntries content={content.entry} RollDice={RollDice} />
+			</div>
+		);
 	}
 	if (content.type === "list" && Array.isArray(content.items)) {
 		return <TooltipList items={content.items} RollDice={RollDice} />;
 	}
 	if (
-		(content.type === "entries" || content.type === "section") &&
+		(content.type === "entries" ||
+			content.type === "section" ||
+			content.type === "item" ||
+			content.type === "itemSub" ||
+			content.type === "inset" ||
+			content.type === "insetReadaloud" ||
+			content.type === "quote") &&
 		Array.isArray(content.entries)
 	) {
 		return <TooltipSection content={content} RollDice={RollDice} />;
