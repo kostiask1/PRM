@@ -1,6 +1,5 @@
 import { useGameSystemAccent } from "./features/settings/index.js";
-import { isCthulhuHome } from "./app/game-systems/system.ts";
-import CthulhuWorkspace from "./app/game-systems/CthulhuWorkspace.tsx";
+import { coc } from "./shared/lib/gameSystem.ts";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { campaignApi } from "./entities/campaign/index.js";
@@ -94,7 +93,6 @@ const APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME = Object.freeze({
 }) satisfies EditableFieldEntityLinkRuntime;
 
 export default function App() {
-	const coc = isCthulhuHome(useLocation());
 	const accent = useGameSystemAccent();
 	useEffect(() => {
 		document.body.classList.toggle("CthulhuWorkspace", coc);
@@ -162,7 +160,6 @@ export default function App() {
 	);
 
 	useAppBootstrap({
-		loadDndCampaigns: !coc,
 		dispatch,
 		campaignsReloadVersion,
 		currentTheme,
@@ -207,7 +204,6 @@ export default function App() {
 							runtime={APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME}
 					>
 						<div className="App" data-lang={currentLanguage} data-compact-sidebar={compactSidebar || undefined}>
-					{coc ? <CthulhuWorkspace /> : (
 					<CampaignEntityModalProvider
 						CharacterCard={CharacterCard}
 						LocationCard={LocationCard}
@@ -265,6 +261,20 @@ export default function App() {
 						/>
 						<CampaignCreationContext.Provider value={openCreateCampaignModal}>
 							<MainContent />
+							{coc && <button
+								type="button"
+								disabled
+								className="AiAssistantEdgeExpandV2"
+								title={lang.t("AI Assistant is not yet available for Call of Cthulhu.")}
+								aria-label={lang.t("AI Assistant is not yet available for Call of Cthulhu.")}
+							>
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+									<polyline points="15 18 9 12 15 6" />
+								</svg>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+									<path d="M12 2.5 14.4 9.6 21.5 12 14.4 14.4 12 21.5 9.6 14.4 2.5 12 9.6 9.6 12 2.5Z" />
+								</svg>
+							</button>}
 						</CampaignCreationContext.Provider>
 						{isGalleryOpen && <ImageGallery isOpen onClose={() => setGalleryOpen(false)} />}
 						{isDmScreenOpen && <DmScreenCatalogModal onClose={() => setDmScreenOpen(false)} />}
@@ -298,7 +308,6 @@ export default function App() {
 						</BestiaryBrowserRuntimeHost>
 						</AiAssistantRuntimeHost>
 					</CampaignEntityModalProvider>
-					)}
 						</div>
 						</EditableFieldEntityLinkProvider>
 					</SimplifiedNotesProvider>

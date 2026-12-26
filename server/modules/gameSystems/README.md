@@ -9,17 +9,13 @@ allowlist. Never pass a system ID directly into a file path.
 | dnd55 | prm.sqlite | images/ |
 | coc7 | systems/coc7/coc7.sqlite | systems/coc7/images/ |
 
-The original application owns the D&D connection and routes. The server warms
-the CoC store independently. Call `await systemDatabases.open("coc7")` before
-using its campaigns, sessions, search or preview operations. A failed open
-rejects and can be retried. No fallback to D&D is permitted.
-
-Campaign identity and session filenames are local to a system. Always carry
-the system ID with a reference across storage boundaries. Settings remain
-global. CoC uses /api/coc7/campaigns for campaigns and nested sessions.
-Writes require JSON and X-PRM-System: coc7. This header guards against
-accidental cross-system requests. History, Drive sync and backup are not
-integrated for these records. Keep D&D endpoints separate.
+The main server starts a CoC worker on demand. Its port defaults to the
+main port plus 100 and can be set via PRM_COC_PORT. The worker runs the
+same server, routes and UI with its own data directory and browser origin.
+Never fall back to the main origin after a CoC startup failure. Both systems
+read the bundled reference library. Only global settings are forwarded,
+excluding campaign prompts. Drive and assistant endpoints are disabled
+in the worker. Open the app from the main URL after restarting the server.
 
 After updating upstream, run these checks from the repository root.
 

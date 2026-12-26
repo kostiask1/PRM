@@ -10,4 +10,3 @@ export {
 	type SidebarRuntime,
 	type SidebarRuntimeProviderProps,
 } from "./ui/SidebarRuntime.tsx";
-export { default as CthulhuSidebar } from "./ui/CthulhuSidebar.tsx";

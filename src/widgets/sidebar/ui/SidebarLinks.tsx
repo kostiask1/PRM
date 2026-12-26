@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import { useLocation, useNavigate } from "react-router";
 import type { MouseEvent, ReactNode } from "react";
 
@@ -75,7 +76,7 @@ export default function SidebarLinks({
 			/>
 			<SidebarLink
 				icon="magic"
-				label={lang.t("Spells")}
+				label={lang.t(coc ? "Rituals" : "Spells")}
 				shortcut={SIDEBAR_SHORTCUT_LABELS.spells}
 				onClick={onOpenSpells}
 			/>
@@ -94,7 +95,7 @@ export default function SidebarLinks({
 			/>
 			<SidebarLink
 				icon="swords"
-				label={lang.t("DM Screen")}
+				label={lang.t(coc ? "Keeper screen" : "DM Screen")}
 				shortcut={SIDEBAR_SHORTCUT_LABELS.dmScreen}
 				href={onOpenDmScreen ? "#" : "/encounters"}
 				active={isDmScreenLinkActive}

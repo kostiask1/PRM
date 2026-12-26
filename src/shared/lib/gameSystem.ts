@@ -1,0 +1,35 @@
+const key = "prm.lastGameSystem";
+export let coc = false;
+let mainPort = "";
+
+export function systemHref(id: string) {
+	const url = new URL("/?system=" + id, location.href);
+	if (coc && id === "dnd55") url.port = mainPort;
+	return url.href;
+}
+
+export async function initializeSystem() {
+	const params = new URLSearchParams(location.search);
+	let preferred = location.pathname === "/" && !params.has("drive") ? params.get("system") : "dnd55";
+	try {
+		preferred ??= localStorage.getItem(key);
+	} catch { /* Private browsing. */ }
+	const open = preferred === "coc7";
+	const response = await fetch("/api/game-system" + (open ? "?open=coc7" : ""), {cache:"no-store"});
+	if (!response.ok) throw new Error("Game system unavailable");
+	const info = await response.json();
+	coc = info.id === "coc7";
+	if (coc) {
+		mainPort = String(info.mainPort);
+		return true;
+	}
+	if (info.id !== "dnd55") throw new Error("Unknown game system");
+	if (location.pathname === "/" && !params.has("drive")) {
+		try { localStorage.setItem(key, open ? "coc7" : "dnd55"); } catch { /* Private browsing. */ }
+	}
+	if (!open) return true;
+	const target = new URL("/?system=coc7", location.href);
+	target.port = String(info.port);
+	location.replace(target.href);
+	return false;
+}

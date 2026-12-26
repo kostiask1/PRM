@@ -30,26 +30,7 @@
 [data-coc-accent] .Sidebar {
 	--nav-accent: #66c9a9;
 }
-.CthulhuWorkspace .Sidebar__link {
-	background: transparent;
-	border: 0;
-	cursor: pointer;
-}
-.CthulhuWorkspace .Sidebar__link:is(:hover, [aria-current]) {
-	color: var(--nav-accent);
-	background: var(--sidebar-hover);
-}
-.CthulhuWorkspace__empty {
-	display: grid;
-	justify-items: center;
-	padding: 60px 16px;
-	gap: 10px;
-	color: var(--muted);
-}
-.CthulhuWorkspace__empty :is(h2, p) { margin: 0; }
-.CthulhuWorkspace__empty h2 { color: var(--text); }
 @media (max-width: 767px) {
-	.CthulhuWorkspace .Sidebar__collapse { display: none; }
 	.SystemPicker a { width: 100%; }
 }
 

@@ -1,50 +1,68 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm, stat } from "node:fs/promises";
-import os from "node:os";
+import { once } from "node:events";
+import { spawn } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import express from "express";
-import { once } from "node:events";
 
-test("CoC HTTP writes stay isolated and reject stale sessions", async () => {
-	const dir = await mkdtemp(path.join(os.tmpdir(), "prm-http-"));
-	process.env.PRM_DATA_DIR = dir;
-	const { default: router } = await import("../server/modules/gameSystems/cocRoutes.ts");
-	const { systemDatabases } = await import("../server/modules/gameSystems/databases.ts");
-	const db = await systemDatabases.open("coc7");
-	assert.equal(db.databasePath, path.join(dir, "systems", "coc7", "coc7.sqlite"));
-	const server = express().use(express.json()).use(router)
-		.use((err, req, res, next) => res.sendStatus(err.status || err.statusCode || 500))
-		.listen(0, "127.0.0.1");
+async function freePort() {
+	const server = createServer().listen(0, "127.0.0.1");
+	await once(server, "listening");
+	const { port } = server.address();
+	server.close();
+	return port;
+}
+
+test("shared routes keep campaigns, sessions and uploaded images isolated", async () => {
+	const dir = await mkdtemp(path.join(tmpdir(), "prm-routes-"));
+	const port = await freePort();
+	const second = await freePort();
+	const child = spawn(process.execPath, ["server/server.ts"], {
+		env: { ...process.env, PRM_HOST:"127.0.0.1", PRM_DATA_DIR:dir, LOCALAPPDATA:dir,
+			PORT:String(port), PRM_COC_PORT:String(second) }, stdio:["ignore","pipe","inherit"],
+	});
+	const exit = once(child, "exit");
+	const main = "http://127.0.0.1:" + port;
+	const coc = "http://127.0.0.1:" + second;
+	async function api(base, url, body, method = "POST") {
+		const res = await fetch(base + "/api/" + url, body === undefined ? {} : {
+			method, headers:{"Content-Type":"application/json"}, body:JSON.stringify(body),
+		});
+		if (!res.ok) throw Error(url + ": " + await res.text());
+		return res.json();
+	}
 	try {
-		await once(server, "listening");
-		async function call(url, method = "GET", body, expected = 200, system = "coc7") {
-			const res = await fetch("http://127.0.0.1:" + server.address().port + url, {
-				method, headers: {"Content-Type":"application/json","X-PRM-System":system}, body:JSON.stringify(body),
-			});
-			assert.equal(res.status, expected, method + " " + url);
-			if (res.ok && expected !== 204) return res.json();
+		await Promise.race([exit.then(() => {throw Error("Startup failed");}), new Promise(resolve => {
+			child.stdout.on("data", data => { if (String(data).includes("Server running")) resolve(); });
+		})]);
+		assert.equal((await api(main, "game-system?open=coc7")).port, second);
+		assert.equal((await api(coc, "game-system")).id, "coc7");
+		await api(main, "settings", {campaignAiBasePrompts:{arkham:"private"}}, "PATCH");
+		assert.deepEqual((await api(coc, "settings")).campaignAiBasePrompts, {});
+		await api(coc, "settings", {syncSoundEnabled:false}, "PATCH");
+		assert.equal((await api(main,"settings")).syncSoundEnabled, false);
+		for (const base of [main,coc]) {
+			assert.deepEqual(await api(base, "campaigns"), []);
+			const {slug} = await api(base, "campaigns", {name:"Arkham"});
+			const root = "campaigns/" + slug;
+			assert.deepEqual(await api(base, root + "/sessions"), []);
+			await api(base, root + "/sessions", {name:base === main ? "Castle" : "Harbor", data:{scenes:[],notes:[]}});
+			const form = new FormData();
+			form.append("image", new Blob([base], {type:"image/png"}), "test.png");
+			const upload = await fetch(base + "/api/" + root + "/images/tokens", {method:"POST", body:form});
+			assert.equal(upload.status, 201);
+			const {url} = await upload.json();
+			assert.equal(await (await fetch(base + url)).text(), base);
+			if (base === main) assert.notEqual(await (await fetch(coc + url)).text(), base);
+			else assert.equal(await (await fetch(main + url)).text(), main);
 		}
-		await call("/", "POST", {name:"Invalid"}, 400, "dnd55");
-		const c = await call("/", "POST", {name:"Аркгем"}, 201);
-		const root = "/" + c.slug;
-		await call(root, "PATCH", {name:c.name, description:"Intro", completed:false, notes:[]});
-		assert.equal((await call("/"))[0].description, "Intro");
-		const folder = root + "/sessions";
-		const s = await call(folder, "POST", {name:"Dock"}, 201);
-		const url = folder + "/" + encodeURIComponent(s.fileName);
-		const original = await call(url);
-		await call(url, "PATCH", {...original, data:{notes:[], scenes:[{id:"a",name:"Pier",notes:[]}]}});
-		await call(url, "PATCH", original, 409);
-		assert.equal((await call(url)).data.scenes[0].name, "Pier");
-		await call(url, "DELETE", {}, 204);
-		assert.deepEqual(await call(folder), []);
-		await call(root, "DELETE", {}, 204);
-		assert.deepEqual(await call("/"), []);
-		await assert.rejects(stat(path.join(dir,"prm.sqlite")), {code:"ENOENT"});
+		assert.equal((await api(main,"campaigns/arkham/sessions"))[0].name,"Castle");
+		assert.equal((await api(coc,"campaigns/arkham/sessions"))[0].name,"Harbor");
 	} finally {
-		server.close();
-		await systemDatabases.close();
-		await rm(dir, {recursive:true, force:true});
+		child.kill();
+		await exit;
+		await rm(dir, {recursive:true, force:true, maxRetries:3});
 	}
 });

@@ -1,3 +1,6 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
+import { lang } from "../../../shared/lib/index.js";
+import BackupLibrary from "./BackupLibrary.tsx";
 import DriveSync, { DriveAccount } from "./DriveSync.tsx";
 import { createElement, useMemo } from "react";
 import { EditableField } from "../../../features/editor/ui/index.js";
@@ -97,7 +100,13 @@ export function SidebarSettingsModalContent({
 		initialAi, initialDrive,
 		archiveControls,
 		onCancel,
-		driveControls: (section, navigate) => previewSystem ? createElement(DriveAccount) : createElement(DriveSync, { section, navigate }),
+		driveControls: (section, navigate) => {
+			if (coc) {
+				if (section === "drive") return createElement("p", null, lang.t("Drive sync is not yet available for Call of Cthulhu."));
+				return createElement(BackupLibrary, { children:null, locked:false, openDrive: () => navigate("drive") });
+			}
+			return previewSystem ? createElement(DriveAccount) : createElement(DriveSync, { section, navigate });
+		},
 		runtime: previewSystem ? { ...runtime, previewSystem } : runtime,
 	});
 }

@@ -22,8 +22,7 @@ import sessionsRouter from "./routes/sessions.ts";
 import settingsRouter from "./routes/settings.ts";
 import spellsRouter from "./routes/spells.ts";
 import storage from "./storage.ts";
-import cocRoutes from "./modules/gameSystems/cocRoutes.ts";
-import { systemDatabases } from "./modules/gameSystems/databases.ts";
+import { coc, mountSystems, notifyReady } from "./modules/gameSystems/runtime.ts";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -39,7 +38,7 @@ const DIST_DIR = path.join(currentDir, "..", "dist");
 
 app.use(express.json({ limit: "64mb" }));
 app.use(express.urlencoded({ extended: true }));
-app.use("/api/coc7/campaigns", cocRoutes);
+mountSystems(app, PORT);
 app.use("/api/drive", drive.router);
 app.use("/api", drive.waitForSync);
 app.use("/api", guardLibraryWrites);
@@ -143,17 +142,17 @@ storage
 	.initializeStorage()
 	.then(() => storage.ensureDir(storage.IMAGES_DIR))
 	.then(() =>
-		recoverPendingChatPlans((error) => console.error(error.message)),
+		coc ? undefined : recoverPendingChatPlans((error) => console.error(error.message)),
 	)
 	.then(() => {
-		modelLibrary();
+		if (!coc) modelLibrary();
 		const server = http.createServer(app);
-		setupRealtime(server, PORT === 5000 ? drive : undefined);
+		setupRealtime(server, !coc && PORT === 5000 ? drive : undefined);
 		const host = process.env.PRM_HOST || "127.0.0.1";
 		server.listen(PORT, host, () => {
-			void systemDatabases.open("coc7").catch((error) => console.error("CoC database unavailable:", error));
+			notifyReady(PORT);
 			backupLibrary.start();
-			if (PORT === 5000) void drive.start("startup");
+			if (!coc && PORT === 5000) void drive.start("startup");
 			console.log(`Server running on http://${host}:${PORT}`);
 		});
 	})

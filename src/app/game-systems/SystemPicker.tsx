@@ -1,10 +1,11 @@
+import { systemHref } from "../../shared/lib/gameSystem.ts";
 import { lang } from "../../shared/lib/index.js";
 import { Icon, Tooltip } from "../../shared/ui/index.js";
 import "./SystemPicker.css";
 
 const systems = [
-	{ id: "dnd55", name: "D&D 5.5", href: "/?system=dnd55" },
-	{ id: "coc7", name: "Call of Cthulhu 7e", href: "/?system=coc7" },
+	{ id: "dnd55", name: "D&D 5.5" },
+	{ id: "coc7", name: "Call of Cthulhu 7e" },
 ] as const;
 type SystemId = typeof systems[number]["id"];
 
@@ -28,8 +29,8 @@ export function SystemHero({ active, create }: { active: SystemId; create?: () =
 				</div>
 			<h1>{lang.t("Choose a game system")}</h1>
 			<nav className="SystemPicker" aria-label={lang.t("Game system")}>
-				{systems.map(({ id, name, href }) => (
-					<a key={id} href={href} aria-current={active === id ? "page" : undefined}>
+				{systems.map(({ id, name }) => (
+					<a key={id} href={systemHref(id)} aria-current={active === id ? "page" : undefined}>
 						<Icon name={id === "dnd55" ? "dice" : "book"} size={20} />
 						{name}
 						{active === id && <Icon name="check" size={16} />}

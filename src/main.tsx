@@ -1,3 +1,4 @@
+import { initializeSystem } from "./shared/lib/gameSystem.ts";
 import { Suspense } from "react";
 import { DatabaseStartup } from "./features/settings/index.js";
 import ReactDOM from "react-dom/client";
@@ -13,15 +14,24 @@ if (!root) throw new Error("Application root element was not found");
 const removeInterfaceSounds = installInterfaceSounds();
 if (import.meta.hot) import.meta.hot.dispose(removeInterfaceSounds);
 
-ReactDOM.createRoot(root).render(
-	<BrowserRouter>
-		<Suspense fallback={<p>{lang.t("Loading...")}</p>}>
-			<DatabaseStartup>
-				<App />
-			</DatabaseStartup>
-		</Suspense>
-	</BrowserRouter>,
-);
+void initializeSystem().then(ready => {
+	if (!ready) return;
+	ReactDOM.createRoot(root).render(
+		<BrowserRouter>
+			<Suspense fallback={<p>{lang.t("Loading...")}</p>}>
+				<DatabaseStartup>
+					<App />
+				</DatabaseStartup>
+			</Suspense>
+		</BrowserRouter>,
+	);
+}).catch(error => {
+	console.error(error);
+	const link = document.createElement("a");
+	link.href = "/?system=dnd55";
+	link.textContent = "Retry · D&D 5.5";
+	root.replaceChildren("Game system unavailable. ", link);
+});
 
 const SERVICE_WORKER_PATH = "/service-worker.js";
 let isUpdateModalOpen = false;

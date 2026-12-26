@@ -1,3 +1,4 @@
+import { coc } from "../../shared/lib/gameSystem.ts";
 import { useContext } from "react";
 import { CampaignCreationContext } from "./CampaignCreationContext";
 import { CampaignPage } from "../../pages/campaign/index.js";
@@ -68,12 +69,12 @@ function EmptyState({
 	const createCampaign = useContext(CampaignCreationContext);
 	const content = (
 		<section className="MainContent__emptyState Panel">
-			<SystemHero active="dnd55" create={createCampaign ?? undefined} />
+			<SystemHero active={coc ? "coc7" : "dnd55"} create={createCampaign ?? undefined} />
 			<ProjectGuide />
 		</section>
 	);
 
-	if (!showAssistant || (!isRulesReferenceOpen && !isRandomTablesModalOpen && !isDmScreenOpen)) {
+	if (coc || !showAssistant || (!isRulesReferenceOpen && !isRandomTablesModalOpen && !isDmScreenOpen)) {
 		return content;
 	}
 
@@ -114,7 +115,7 @@ function MainContentLayout({ className = "" }: { className?: string }) {
 					</BestiaryBrowserRuntimeHost>
 				</AiAssistantRuntimeHost>
 			</div>
-			<AiAssistantV2
+			{!coc && <AiAssistantV2
 				campaignTitle={activeCampaign?.name}
 				sessionTitle={activeSession?.name}
 				onOpenBestiaryCreature={(name) =>
@@ -125,7 +126,7 @@ function MainContentLayout({ className = "" }: { className?: string }) {
 					)
 				}
 				ResponseModal={MainContentAiResponseModal}
-			/>
+			/>}
 		</main>
 	);
 }
