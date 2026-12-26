@@ -1,3 +1,4 @@
+import { KeeperImage } from "./KeeperImage.tsx";
 import { coc } from "../../../../shared/lib/gameSystem.ts";
 import { CocPicker, CocTile } from "./CocPanels.tsx";
 import { EditableField } from "../../../../features/editor/ui/index.js";
@@ -458,7 +459,7 @@ export default function BoardView({
 				<SpellCard spell={t.data as import("../../../../entities/spell/index.js").SpellData} />
 			) : null;
 		if (t.kind === "image")
-			return (
+			return coc ? <KeeperImage name={t.name} src={String(t.data?.url || "")}/> : (
 				<img className="EncounterBoard__image" alt={t.name} src={String(t.data?.url || "")} />
 			);
 		if (t.kind === "npc" || t.kind === "characters")
