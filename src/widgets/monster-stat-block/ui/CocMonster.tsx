@@ -7,6 +7,12 @@ type Stats = {
 	url:string; portrait:string; actions:{name:string;skill:number;damage?:string}[];
 };
 const thresholds = (v:number) => Math.floor(v/2)+"/"+Math.floor(v/5);
+function MonsterCheck({skill,percent=false}:{skill:number;percent?:boolean}) {
+	return <RollDice formula="1d100" context={{kind:"cocCheck",skill,modifier:0}}>
+		{skill}{percent?"%":""}
+	</RollDice>;
+}
+
 export default function CocMonster({data}:{data:unknown}) {
 	const m = data as Stats;
 	if (!m?.stats || !Array.isArray(m.actions)) return null;
@@ -17,10 +23,10 @@ export default function CocMonster({data}:{data:unknown}) {
 		<div>MOV {m.mov} / {m.swim} {uk?"плавання":"swim"} · ATK/Round {m.atk}</div>
 		<div>SAN Loss {success}/<RollDice formula={fail.toLowerCase()}>{fail}</RollDice></div>
 		<div className="CocMonster__grid">{Object.entries(m.stats).map(([k,v])=>
-			<span key={k}>{k}<b><RollDice formula="1d100">{v}</RollDice></b><small>{thresholds(v)}</small></span>)}</div>
+			<span key={k}>{k}<b><MonsterCheck skill={v}/></b><small>{thresholds(v)}</small></span>)}</div>
 		<table><thead><tr><th>{lang.t("Action")}</th><th>Skill</th><th>H/E</th><th>DMG</th></tr></thead>
 		<tbody>{m.actions.map(a=><tr key={a.name}><td>{a.name}</td>
-			<td><RollDice formula="1d100">{a.skill}%</RollDice></td><td>{thresholds(a.skill)}</td>
+			<td><MonsterCheck skill={a.skill} percent/></td><td>{thresholds(a.skill)}</td>
 			<td>{a.damage?<RollDice formula={(a.damage+"+"+m.db).toLowerCase()}>{a.damage} + DB</RollDice>:"—"}</td></tr>)}</tbody></table>
 		<div>{uk?m.uk:m.power}</div>
 		<a href={m.url} target="_blank" rel="noreferrer">Chaosium Wiki ↗</a>
