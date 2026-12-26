@@ -962,12 +962,14 @@
 }
 
 .EncounterBoard__tile .EncounterView__detailView,
+.EncounterBoard__tile .EncounterView__grid,
 .EncounterBoard__tile .EncounterView__gridItem,
 .EncounterBoard__tile .EncounterView__monsterCard,
 .EncounterBoard__tile .MonsterStatBlock {
 	width: 100%;
 	height: auto;
 	min-width: 0;
+	min-height: 100%;
 	max-height: none;
 	border: 0;
 	padding: 0;
@@ -975,8 +977,23 @@
 	margin: 0;
 }
 
-.EncounterBoard__tile .EncounterView__grid {
-	display: block;
+.EncounterBoard__tile .EncounterView__detailView,
+.EncounterBoard__tile .EncounterView__grid,
+.EncounterBoard__tile .EncounterView__gridItem,
+.EncounterBoard__tile .EncounterView__monsterCard {
+	display: flex;
+	flex-direction: column;
+}
+
+.EncounterBoard__tile .EncounterView__grid,
+.EncounterBoard__tile .EncounterView__gridItem,
+.EncounterBoard__tile .EncounterView__monsterCard,
+.EncounterBoard__tile .MonsterStatBlock {
+	flex: 1 0 auto;
+}
+
+.EncounterBoard__tile .EncounterView__gridItem {
+	border-radius: 0;
 }
 
 .EncounterBoard__tile .MonsterStatBlock {
