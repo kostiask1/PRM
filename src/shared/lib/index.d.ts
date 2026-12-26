@@ -1,7 +1,14 @@
 export function idsEqual(left: unknown, right: unknown): boolean;
 export { plainNoteText, notePreview } from "../../../shared/notePreview.ts";
-export { decodeEntityMentionLabel, ENTITY_MENTION_PATTERN, formatEntityMention, splitEntityMentions } from "../../../shared/entityMentions.ts";
-export type { EntityMentionPart } from "../../../shared/entityMentions.ts";
+export {
+	decodeEntityMentionLabel,
+	ENTITY_MENTION_PATTERN,
+	formatEntityMention,
+	isExternalUrl,
+	normalizeExternalUrl,
+	splitEntityMentions,
+} from "../../../shared/entityMentions.ts";
+export type { EntityMentionPart, NormalizeExternalUrlOptions } from "../../../shared/entityMentions.ts";
 export function mapWithConcurrency<TItem, TResult>(
 	items: Iterable<TItem> | ArrayLike<TItem> | null | undefined,
 	concurrency: unknown,

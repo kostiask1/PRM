@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import ReactList from "react-list";
 import "../../../assets/components/Bestiary.css";
 import "../../../assets/components/MentionPickerModalContent.css";
@@ -9,7 +9,7 @@ import {
 	type BestiaryMonster,
 } from "../../../entities/bestiary/index.js";
 import { getSourceFullName } from "../../../entities/reference/index.js";
-import { lang, rankSearchResultsByName } from "../../../shared/lib/index.js";
+import { lang, normalizeExternalUrl, rankSearchResultsByName } from "../../../shared/lib/index.js";
 import {
 	Button,
 	highlightText,
@@ -155,11 +155,15 @@ export default function MentionPickerModalContent({
 	initialQuery = "",
 }: MentionPickerModalContentProps) {
 	const [query, setQuery] = useState(initialQuery);
-	const [label, setLabel] = useState(initialQuery);
+	const [label, setLabel] = useState(() => (normalizeExternalUrl(initialQuery) ? "" : initialQuery));
 	const searchId = useId();
 	const labelId = useId();
 	const bestiaryListContainerRef = useRef<HTMLDivElement>(null);
 	const bestiaryListRef = useRef<ReactList>(null);
+	const externalUrl = useMemo(
+		() => normalizeExternalUrl(query, { allowBareDomain: true }),
+		[query],
+	);
 	const duplicateNames = useMemo(() => getAmbiguousMentionNames(entities), [entities]);
 	const groups = useMemo(
 		() => groupMentionEntities(filterMentionEntities(entities, query)),
@@ -199,16 +203,29 @@ export default function MentionPickerModalContent({
 		}
 	}, [query]);
 
+	const handleSubmitExternalUrl = () => {
+		if (!externalUrl) return;
+		onSelect(externalUrl, label.trim() || undefined);
+	};
+
+	const handleFieldKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+		if (event.key === "Enter" && externalUrl) {
+			event.preventDefault();
+			handleSubmitExternalUrl();
+		}
+	};
+
 	return (
 		<div className="MentionPickerModalContent">
 			<div className="MentionPickerModalContent__fields">
 				<label className="MentionPickerModalContent__field" htmlFor={searchId}>
-					<span>{lang.t("Find entity")}</span>
+					<span>{lang.t("Entity or URL")}</span>
 					<Input
 						id={searchId}
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
-						placeholder={lang.t("Search NPC, character, or location...")}
+						onKeyDown={handleFieldKeyDown}
+						placeholder={lang.t("Search entity or paste URL...")}
 						autoFocus
 					/>
 				</label>
@@ -218,10 +235,33 @@ export default function MentionPickerModalContent({
 						id={labelId}
 						value={label}
 						onChange={(event) => setLabel(event.target.value)}
+						onKeyDown={handleFieldKeyDown}
 						placeholder={lang.t("Use entity name")}
 					/>
 				</label>
 			</div>
+
+			{externalUrl && (
+				<button
+					type="button"
+					className="MentionPickerModalContent__urlOption"
+					onClick={handleSubmitExternalUrl}
+				>
+					<span className="MentionPickerModalContent__urlOptionMain">
+						<span className="MentionPickerModalContent__urlOptionLabel">
+							{label.trim() || externalUrl}
+						</span>
+						{label.trim() && (
+							<span className="MentionPickerModalContent__urlOptionTarget">
+								{externalUrl}
+							</span>
+						)}
+					</span>
+					<span className="MentionPickerModalContent__urlOptionHint">
+						{lang.t("Insert website link")} ↗
+					</span>
+				</button>
+			)}
 
 			<div
 				className={`MentionPickerModalContent__columns${hasBestiary ? " has-bestiary" : ""}${hasBestiary && !hasCampaignEntities ? " only-bestiary" : ""}`}

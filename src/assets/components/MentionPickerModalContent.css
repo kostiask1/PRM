@@ -108,6 +108,55 @@
 	opacity: 0.65;
 }
 
+.MentionPickerModalContent__urlOption {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--space-3);
+	width: 100%;
+	padding: var(--space-3);
+	border: 1px solid color-mix(in srgb, var(--accent), var(--border) 55%);
+	background: color-mix(in srgb, var(--accent), var(--panel) 94%);
+	color: var(--text);
+	border-radius: var(--radius-lg);
+	cursor: pointer;
+	text-align: left;
+}
+
+.MentionPickerModalContent__urlOption:hover {
+	border-color: var(--accent);
+	background: color-mix(in srgb, var(--accent), var(--panel) 88%);
+}
+
+.MentionPickerModalContent__urlOptionMain {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	gap: 2px;
+}
+
+.MentionPickerModalContent__urlOptionLabel {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+}
+
+.MentionPickerModalContent__urlOptionTarget {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 0.8rem;
+	color: var(--muted);
+}
+
+.MentionPickerModalContent__urlOptionHint {
+	flex-shrink: 0;
+	font-size: 0.8rem;
+	font-weight: 600;
+	color: var(--accent);
+}
+
 .MentionPickerModalContent__scope,
 .MentionPickerModalContent__duplicate {
 	flex-shrink: 0;

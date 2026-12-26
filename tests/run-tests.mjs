@@ -415,6 +415,8 @@ import {
 	getNoteListLabel,
 	getNoteListPreview,
 	formatEntityMention,
+	isExternalUrl,
+	normalizeExternalUrl,
 	splitEntityMentions,
 	getNotesForRender,
 	isNoteEmpty,
@@ -15657,9 +15659,6 @@ await run(
 				"const entities = await loadMentionPickerEntities(",
 				"context.campaignSlug,",
 				"currentLanguage,",
-				"if (entities.length === 0) {",
-				"cancelMentionPicker(context.callbacks, dispatch);",
-				"return;",
 				"openMentionPickerModal(entities, context.callbacks, dispatch);",
 				"} catch (err) {",
 				'console.error("Error opening mention picker:", err);',
@@ -20945,6 +20944,64 @@ await run("entity mentions survive Lexical markdown and JSON round trips", () =>
 			assert.equal($convertToMarkdownString(transformers, undefined, true).replace(/\u200B/g, ""), expected);
 		}, { discrete: true });
 	}
+});
+
+await run("external URL helpers and mention round trips support website links", () => {
+	assert.equal(isExternalUrl("https://example.com/map"), true);
+	assert.equal(isExternalUrl("http://example.com"), true);
+	assert.equal(isExternalUrl("  https://uk.wikipedia.org/wiki/Дракон_(D&D)  "), true);
+	assert.equal(isExternalUrl("example.com/map"), false);
+	assert.equal(normalizeExternalUrl("example.com/map", { allowBareDomain: true }), "https://example.com/map");
+	assert.equal(normalizeExternalUrl("example.com/map"), null);
+	assert.equal(
+		normalizeExternalUrl("https://example.com/path[1]"),
+		"https://example.com/path%5B1%5D",
+	);
+	assert.equal(
+		normalizeExternalUrl("https://uk.wikipedia.org/wiki/Дракон_(D&D)"),
+		"https://uk.wikipedia.org/wiki/Дракон_(D&D)",
+	);
+	assert.equal(normalizeExternalUrl("javascript:alert(1)", { allowBareDomain: true }), null);
+	assert.equal(normalizeExternalUrl("data:text/html,<h1>x</h1>", { allowBareDomain: true }), null);
+	assert.equal(normalizeExternalUrl("https://example.com with spaces"), null);
+	assert.equal(normalizeExternalUrl("Ілара", { allowBareDomain: true }), null);
+
+	const bareLink = formatEntityMention("https://example.com");
+	const labeledLink = formatEntityMention("https://example.com/map", "Мапа міста } \\");
+	assert.equal(bareLink, "[https://example.com]");
+	assert.deepEqual(splitEntityMentions(bareLink), [
+		{ name: "https://example.com", text: "https://example.com", raw: bareLink },
+	]);
+	assert.deepEqual(splitEntityMentions(labeledLink), [
+		{ name: "https://example.com/map", text: "Мапа міста } \\", raw: labeledLink },
+	]);
+	assert.equal(getNoteListLabel({ text: "Див. [https://example.com/map]{Мапа} тут" }), "Див. Мапа тут");
+	assert.equal(getNoteListPreview({ text: "Див. [https://example.com/map]{Мапа} тут" }).text, "Див. [https://example.com/map]{Мапа} тут");
+
+	const transformers = [
+		HEADING, QUOTE, UNORDERED_LIST, ORDERED_LIST,
+		BOLD_STAR, BOLD_UNDERSCORE, ITALIC_STAR, ITALIC_UNDERSCORE,
+		MENTION_TRANSFORMER,
+	];
+	const editor = createEditor({
+		namespace: "external-url-round-trip",
+		nodes: [HeadingNode, QuoteNode, ListNode, ListItemNode, MentionNode],
+		onError(error) { throw error; },
+	});
+	const source = `Сайт ${bareLink} і ${labeledLink}.`;
+	let details;
+	let output;
+	editor.update(() => {
+		$convertFromMarkdownString(source, transformers, undefined, true, false);
+		const mentions = $getRoot().getAllTextNodes().filter($isMentionNode);
+		details = mentions.map((mention) => [mention.__mentionName, mention.getTextContent()]);
+		output = $convertToMarkdownString(transformers, undefined, true).replace(/\u200B/g, "");
+	}, { discrete: true });
+	assert.deepEqual(details, [
+		["https://example.com", "https://example.com"],
+		["https://example.com/map", "Мапа міста } \\"],
+	]);
+	assert.equal(output, source);
 });
 
 await run("mention editor edits a link until a second trailing Space exits it", async () => {
@@ -27194,6 +27251,10 @@ await run("campaign graph builds nodes and mention edges", () => {
 	assert.deepEqual(
 		extractBracketMentions(formatEntityMention("Джордж", "Джорджем [старим] } \\") + " і [Ілара]"),
 		["Джордж", "Ілара"],
+	);
+	assert.deepEqual(
+		extractBracketMentions("Сайт [https://example.com] і [https://example.com/map]{Мапа} та [Ілара]"),
+		["Ілара"],
 	);
 	assert.deepEqual(
 		extractBracketMentions("[] [   ] [ Один   Два ] [Один   Два] [Рядок\nдалі]"),

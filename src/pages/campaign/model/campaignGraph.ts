@@ -1,4 +1,4 @@
-import { splitEntityMentions } from "../../../shared/lib/index.js";
+import { isExternalUrl, splitEntityMentions } from "../../../shared/lib/index.js";
 
 const IGNORED_TEXT_KEYS = new Set([
 	"id",
@@ -162,7 +162,7 @@ function appendBracketMention(match: RegExpExecArray, mentions: string[]): void 
 	const name = String(getTruthyCampaignGraphValue(match[1], ""))
 		.trim()
 		.replace(/\s+/g, " ");
-	if (name) mentions.push(name);
+	if (name && !isExternalUrl(name)) mentions.push(name);
 }
 
 function isEmptyNote(note: CampaignGraphRecord = {}): boolean {

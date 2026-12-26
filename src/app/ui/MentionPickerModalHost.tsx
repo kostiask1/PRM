@@ -238,12 +238,6 @@ async function runMentionPickerModalWorkflow(
 		const bestiaryMonsters = includeBestiary
 			? await loadMentionPickerBestiary()
 			: [];
-		if (bestiaryMonsters.length === 0) {
-			if (entities.length === 0) {
-				cancelMentionPicker(context.callbacks, dispatch);
-				return;
-			}
-		}
 		const query = context.callbacks.query?.trim().toLocaleLowerCase();
 		const exact = query ? entities.filter((entity) => entity.name.trim().toLocaleLowerCase() === query) : [];
 		const exactBestiary = query
