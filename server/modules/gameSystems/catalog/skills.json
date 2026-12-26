@@ -6,9 +6,10 @@
 			"base": "25",
 			"group": "Very common",
 			"entries": [
-				"Notice a hidden detail"
+				"Use this to detect concealment, an ambush or a small visual detail. Establish the area searched and whether the viewpoint allows discovery. Describe obvious features without a roll.\n\nEveryone sees salt on the sill. Success reveals a webbed print underneath. Identifying the creature may require another skill."
 			],
-			"uk": "Помітити приховану деталь"
+			"uk": "Перевіряй, коли дослідник шукає приховану річ, намагається помітити засідку або розрізнити дрібну деталь. Спершу визнач, куди він дивиться та чи може щось побачити з цієї позиції. Очевидні знахідки опиши одразу.\n\nНаприклад, сліди солі на підвіконні помітні всім. Успіх дозволяє розгледіти під ними відбиток перетинчастої лапи. Щоби визначити вид істоти, може знадобитися інша навичка.",
+			"title": "Уважність"
 		},
 		{
 			"name": "Library Use",
@@ -16,9 +17,10 @@
 			"base": "20",
 			"group": "Very common",
 			"entries": [
-				"Locate a record in an archive"
+				"Use this to locate a book, article or document within a collection that actually contains it. An ordinary search can take several hours.\n\nEstablish the question and time available. Success may locate a case file and entry. Interpreting a medical report or translating it can require another skill."
 			],
-			"uk": "Знайти запис в архіві"
+			"uk": "Дозволяє знайти потрібну книгу, статтю або документ серед великого масиву матеріалів. Відомості мають реально бути в цьому фонді. Звичайний пошук може зайняти кілька годин.\n\nПеред кидком уточни тему й доступний час. Успіх може дати номер справи та потрібний запис. Розуміння медичного висновку чи розшифрування іноземного тексту перевіряй окремо.",
+			"title": "Робота з архівами"
 		},
 		{
 			"name": "Psychology",
@@ -26,9 +28,10 @@
 			"base": "10",
 			"group": "Very common",
 			"entries": [
-				"Read motives or hesitation"
+				"Assess motives, fear and the credibility of behavior. The Keeper may roll secretly so the player cannot be certain of the interpretation.\n\nGive an observed clue. A witness discusses a body calmly but falls silent at mention of the radio. This does not reveal thoughts or establish guilt."
 			],
-			"uk": "Помітити вагання чи мотив"
+			"uk": "Допомагає оцінити наміри, страх і правдоподібність поведінки людини. Ведучий може зробити кидок таємно, щоб гравець не знав напевно, чи його висновок точний.\n\nПовідом ознаку, яку персонаж помітив. Наприклад, свідок спокійно говорить про тіло, але замовкає при згадці радіо. Це не автоматичне читання думок або доказ вини.",
+			"title": "Психологія"
 		},
 		{
 			"name": "Persuade",
@@ -36,9 +39,10 @@
 			"base": "10",
 			"group": "Very common",
 			"entries": [
-				"Convince with reason and time"
+				"Use sustained reasoning and evidence when the other person has time to consider a decision. Establish their aims and the risks of cooperation.\n\nA successful argument may change a decision for a long time. With only seconds before the guard arrives, Fast Talk may be more appropriate."
 			],
-			"uk": "Переконати аргументами"
+			"uk": "Застосовуй для обдуманого рішення через аргументи, докази й розмову. Потрібен час, щоб співрозмовник вислухав пропозицію. Визнач, чого він хоче і чим ризикує.\n\nУспішне переконання може змінити рішення надовго. Якщо до появи охорони є лише кілька секунд, швидше підійде заговорювання.",
+			"title": "Переконання"
 		},
 		{
 			"name": "Charm",
@@ -46,9 +50,10 @@
 			"base": "15",
 			"group": "Very common",
 			"entries": [
-				"Win someone’s sympathy"
+				"Use warmth, trust and personal appeal. Establish the precise favor requested and whether the other person can grant it.\n\nSuccess might earn an informal conversation with a clerk. It need not persuade someone to risk their life. Exposed manipulation can destroy trust."
 			],
-			"uk": "Викликати симпатію"
+			"uk": "Спирається на симпатію, довіру та особисту привабливість. Визнач, про яку конкретну послугу просять і чи може співрозмовник її надати.\n\nУспіх може схилити службовця до неформальної розмови. Він не зобов’язує його ризикувати життям. Якщо маніпуляцію викрито, довіра може зникнути.",
+			"title": "Чарівність"
 		},
 		{
 			"name": "Fast Talk",
@@ -56,9 +61,10 @@
 			"base": "5",
 			"group": "Very common",
 			"entries": [
-				"Get short-term cooperation"
+				"Use rapid improvisation to distract, confuse or win immediate cooperation. State what must happen right now.\n\nA guard may let someone pass, then check the credentials and raise an alarm. Use Persuade to seek a lasting change of mind."
 			],
-			"uk": "Швидко заговорити співрозмовника"
+			"uk": "Швидка імпровізація допомагає на короткий час відвернути увагу, збити людину з пантелику або домогтися негайної згоди. Сформулюй, що саме має статися зараз.\n\nОхоронець може пропустити героя через двері, а потім звірити перепустку й підняти тривогу. Для тривалої зміни думки краще використовувати переконання.",
+			"title": "Заговорювання"
 		},
 		{
 			"name": "Intimidate",
@@ -66,9 +72,10 @@
 			"base": "15",
 			"group": "Very common",
 			"entries": [
-				"Apply pressure or a threat"
+				"Use a threat or show of force to obtain compliance. Establish what the target fears and whether the threat is credible. Circumstances may help or hinder.\n\nSuccess might secure a key without gaining an ally. Once the danger passes the target may seek help or revenge."
 			],
-			"uk": "Натиснути чи пригрозити"
+			"uk": "Примушує до дії погрозою або демонстрацією сили. З’ясуй, чого боїться ціль і чи вважає погрозу здійсненною. Обставини можуть допомагати або заважати.\n\nУспіх може змусити людину віддати ключ, але не робить її союзником. Коли загроза зникне, вона може звернутися по допомогу або помститися.",
+			"title": "Залякування"
 		},
 		{
 			"name": "Listen",
@@ -76,9 +83,10 @@
 			"base": "20",
 			"group": "Very common",
 			"entries": [
-				"Identify a sound through a wall"
+				"Use this to hear faint movement, overhear speech or locate a sound. Account for doors, distance, background noise and deliberate stealth.\n\nSuccess distinguishes footsteps from machinery. Understanding unfamiliar speech still requires the relevant language."
 			],
-			"uk": "Почути звук за стіною"
+			"uk": "Використовуй для тихого руху, підслуховування або визначення джерела звуку. Врахуй двері, відстань, фоновий шум і те, чи хтось навмисно рухається тихо.\n\nУспіх може відрізнити кроки від шуму генератора. Якщо слова звучать незнайомою мовою, розпізнати їх зміст допоможе відповідна мовна навичка.",
+			"title": "Слух"
 		},
 		{
 			"name": "Firearms (Handgun)",
@@ -86,9 +94,10 @@
 			"base": "20",
 			"group": "Often useful",
 			"entries": [
-				"Pistols and revolvers"
+				"This specialty covers handguns including pistols and revolvers. Check readiness, ammunition and range. Make a separate roll for each shot.\n\nDeclare multiple shots in advance if the weapon permits them. Each takes a penalty die. Combat tests cannot be pushed."
 			],
-			"uk": "Пістолети й револьвери"
+			"uk": "Ця спеціалізація охоплює насамперед пістолети й револьвери. Вибери зброю, перевір готовність, кількість набоїв і дистанцію. Кидай окремо за кожен постріл.\n\nЯкщо зброя підтримує кілька пострілів за дію, оголоси їх заздалегідь. Кожен отримує штрафний кубик. Бойові перевірки не повторюють із додатковим ризиком.",
+			"title": "Стрільба з короткоствольної зброї"
 		},
 		{
 			"name": "Firearms (Rifle/Shotgun)",
@@ -96,9 +105,10 @@
 			"base": "25",
 			"group": "Often useful",
 			"entries": [
-				"Long guns"
+				"Use this specialty for rifles and shotguns. Determine the ammunition and range from the particular weapon profile. These affect difficulty and damage.\n\nFor shot, check the separate damage bands. Do not use close damage at long range. A ready weapon changes timing rather than the skill score."
 			],
-			"uk": "Гвинтівки та рушниці"
+			"uk": "Використовуй для довгоствольної зброї відповідної спеціалізації. Визнач тип набою і дистанцію за профілем конкретної зброї. Від цього залежить складність пострілу та завдана шкода.\n\nДля дробового заряду перевір окремі діапазони шкоди. Не переносити значення короткої дистанції на дальню. Готовність до пострілу впливає на черговість, а не на базове значення навички.",
+			"title": "Стрільба з гвинтівки або рушниці"
 		},
 		{
 			"name": "Fighting (Brawl)",
@@ -106,9 +116,10 @@
 			"base": "25",
 			"group": "Often useful",
 			"entries": [
-				"Strike, fight back or grapple"
+				"Use this for unarmed blows, grappling and simple close weapons. Declare damage or a specific objective such as knocking someone down. Compare Build for a maneuver.\n\nAs a defender you can fight back. Equal successful degrees favor the attacker. Test Dodge instead to concentrate on avoiding the hit."
 			],
-			"uk": "Удар, контратака чи захват"
+			"uk": "Охоплює удари тілом, захвати та просту зброю ближнього бою. Перед кидком визнач, чи метою є звичайна шкода, чи особлива дія на кшталт повалення. Для маневру порівняй статуру.\n\nПід час захисту можна обрати зустрічний удар. За однакового успішного рівня перемагає нападник. Якщо персонаж лише уникає влучання, перевіряй ухилення.",
+			"title": "Бійка"
 		},
 		{
 			"name": "First Aid",
@@ -116,9 +127,10 @@
 			"base": "30",
 			"group": "Often useful",
 			"entries": [
-				"Treat a fresh injury"
+				"Treat recent trauma within an hour to restore one hit point and possibly revive the patient. Two helpers may roll together without doubling the benefit.\n\nAttempts to stabilize a dying person may recur each round. Success gives one temporary point. Test Constitution hourly until medical treatment. Failure returns the patient to dying. This skill does not cure disease."
 			],
-			"uk": "Допомогти при свіжій рані"
+			"uk": "Для свіжої травми надай допомогу протягом години. Успіх відновлює одне очко здоров’я та може привести людину до тями. Двоє помічників можуть кидати разом, але не подвоюють лікування.\n\nДля людини при смерті повторюй спроби стабілізації щораунду. Успіх дає одне тимчасове очко. До медичного лікування перевіряй статуру щогодини. Провал повертає стан вмирання. Хворобу ця навичка не виліковує.",
+			"title": "Перша допомога"
 		},
 		{
 			"name": "Locksmith",
@@ -126,9 +138,10 @@
 			"base": "1",
 			"group": "Often useful",
 			"entries": [
-				"Open or examine a lock"
+				"Open, inspect and repair locks or work with keys and safe mechanisms. Establish access, tools and time pressure.\n\nAfter failure a longer effort might risk breaking a tool. Forcing the door by strength is a different action with different consequences."
 			],
-			"uk": "Відкрити або оглянути замок"
+			"uk": "Дозволяє відмикати, досліджувати й ремонтувати замки, працювати з ключами та механізмами сейфів. Уточни наявність інструмента, доступ до механізму та обмеження часу.\n\nПісля провалу можна запропонувати тривалішу спробу з ризиком зламати інструмент. Вибивання дверей силою є іншою дією з іншими наслідками.",
+			"title": "Робота із замками"
 		},
 		{
 			"name": "Dodge",
@@ -136,9 +149,10 @@
 			"base": "½ DEX",
 			"group": "Often useful",
 			"entries": [
-				"Evade a melee attack"
+				"Start at half Dexterity rounded down. Against a close attack an equal or higher successful degree prevents injury without dealing return damage.\n\nAgainst gunfire use this skill to dive for cover. This costs the next action and success imposes a penalty die on the shooter. Track defenses for outnumbering."
 			],
-			"uk": "Ухилитися від удару"
+			"uk": "Початкове значення становить половину спритності з округленням униз. У ближньому бою захисник уникає шкоди за успіху того самого або вищого рівня, ніж у нападника. Він не завдає зустрічної шкоди.\n\nПроти стрільби цю навичку використовують для стрибка в укриття. Це коштує наступної дії, а успіх дає стрільцю штрафний кубик. Після першого захисту враховуй чисельну перевагу.",
+			"title": "Ухилення"
 		},
 		{
 			"name": "Stealth",
@@ -146,9 +160,10 @@
 			"base": "20",
 			"group": "Often useful",
 			"entries": [
-				"Move without being noticed"
+				"Hide, move quietly or pass an observer unnoticed. Choose a route and describe how attention is avoided. Consider light, noise and cover.\n\nSpot Hidden matters for sight and Listen for sound. Decide whether failure reveals a position or merely alerts a guard."
 			],
-			"uk": "Рухатися непомітно"
+			"uk": "Використовуй, щоб сховатися, рухатися нечутно або пройти повз спостерігача. Обери маршрут і поясни, як персонаж уникає уваги. Урахуй освітлення, шум і можливість сховатися.\n\nДля протидії зоровому спостереженню важлива уважність, для звуку слух. Визнач наперед, чи провал видасть місце дослідника або тільки насторожить варту.",
+			"title": "Скритність"
 		},
 		{
 			"name": "Drive Auto",
@@ -156,9 +171,10 @@
 			"base": "20",
 			"group": "Often useful",
 			"entries": [
-				"Control a vehicle under pressure"
+				"Routine travel in good conditions does not require repeated checks. Roll for dangerous maneuvers, loss of control, poor visibility or a chase.\n\nSeparate the initial speed test from negotiating a particular obstacle. Driving skill does not repair an engine."
 			],
-			"uk": "Керувати авто в небезпеці"
+			"uk": "Звичайна поїздка за сприятливих умов не потребує постійних перевірок. Кидай за небезпечного маневру, втрати контролю, поганої видимості або під час погоні.\n\nУ погоні відділяй початкову перевірку швидкості від подолання конкретної перешкоди. Успішне водіння не ремонтує пошкоджений двигун.",
+			"title": "Керування автомобілем"
 		},
 		{
 			"name": "Medicine",
@@ -166,9 +182,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Diagnose and treat"
+				"Diagnose illness, treat injuries or interpret medical evidence. Treating an injury requires supplies and at least an hour. After the day of injury a hard success is needed.\n\nOrdinary treatment restores 1D3 hit points in addition to First Aid. Stabilize a dying patient first. Major wounds still require recovery."
 			],
-			"uk": "Діагностувати й лікувати"
+			"uk": "Використовуй для діагностики, лікування травм і хвороб та тлумачення медичних відомостей. Лікування травми потребує засобів і щонайменше години. Після дня поранення потрібен складний успіх.\n\nЗвичайне лікування повертає 1D3 очки здоров’я додатково до першої допомоги. Людину при смерті спочатку стабілізують. Тяжка рана після цього потребує окремого відновлення.",
+			"title": "Медицина"
 		},
 		{
 			"name": "Occult",
@@ -176,9 +193,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Recognize human traditions of magic"
+				"Recognize human esoteric traditions, symbols and superstitions or compare rituals with known texts. Success identifies a symbol’s history and conventional interpretation.\n\nA human tradition may distort its real meaning. Direct knowledge of Mythos phenomena uses a separate skill."
 			],
-			"uk": "Розпізнати людські магічні традиції"
+			"uk": "Дозволяє розпізнавати людські езотеричні традиції, символи та забобони, порівнювати ритуали з відомими текстами. Успіх визначає походження й звичне тлумачення символу.\n\nЛюдська традиція може спотворювати справжнє значення знака. Для безпосереднього розпізнавання знання Міфів використовують окрему навичку.",
+			"title": "Окультизм"
 		},
 		{
 			"name": "Archaeology",
@@ -186,9 +204,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Interpret remains and artifacts"
+				"Examine material remains, layers, building phases and the origins of finds. Establish whether the site can be studied before it is disturbed.\n\nSuccess might show that foundations predate the house. Reading an inscription or pricing the find requires other knowledge."
 			],
-			"uk": "Дослідити рештки й артефакти"
+			"uk": "Досліджуй матеріальні залишки, культурний шар, послідовність будівництва та походження знахідок. Визнач, чи персонаж має час і змогу оглянути місце до того, як його порушать.\n\nУспіх може показати, що підмурок набагато старший за сам будинок. Прочитання напису або визначення ринкової ціни потребує інших знань.",
+			"title": "Археологія"
 		},
 		{
 			"name": "History",
@@ -196,9 +215,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Recall historical context"
+				"Connect dates, people and past events. Identify what is being recalled. Familiar local history and obscure scholarship can require different difficulty levels.\n\nSuccess may expose a date inconsistent with a photograph. Finding the original newspaper calls for archival research."
 			],
-			"uk": "Пригадати історичні події"
+			"uk": "Відновлює зв’язок між датами, постатями та подіями минулого. Запитай, яку деталь намагаються впізнати. Відомі місцеві події й вузька історична тема можуть вимагати різної складності.\n\nУспіх може виявити невідповідність дати на фотографії. Щоб відшукати оригінал газети, знадобиться робота з архівом.",
+			"title": "Історія"
 		},
 		{
 			"name": "Science",
@@ -206,9 +226,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Apply a chosen scientific specialty"
+				"Record each scientific specialty separately. Choose the field relevant to the question, such as chemistry for residue or astronomy for star positions. Check for necessary instruments.\n\nSuccess yields a conclusion within the chosen method. Expertise in one field does not automatically transfer to another."
 			],
-			"uk": "Застосувати наукову спеціалізацію"
+			"uk": "Кожну наукову спеціалізацію записують окремо. Обери ту, що відповідає завданню, наприклад хімію для складу осаду або астрономію для положення зірок. Перевір, чи доступні потрібні прилади.\n\nУспіх дає висновок у межах обраного методу. Сильна навичка в одній галузі автоматично не переноситься на іншу.",
+			"title": "Наука"
 		},
 		{
 			"name": "Mechanical Repair",
@@ -216,9 +237,10 @@
 			"base": "10",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Repair an engine or mechanism"
+				"Diagnose, repair or assemble mechanical devices. Establish the fault, spare parts and tools. A diagnosis cannot supply a missing part.\n\nAn examination might reveal broken generator gearing. Restoring power after replacing it may also require an electrical repair."
 			],
-			"uk": "Полагодити двигун чи механізм"
+			"uk": "Дозволяє знайти несправність, відновити або зібрати механічний пристрій. Спершу опиши поломку й визнач, чи є запасні деталі та інструмент. Діагноз не створює відсутню деталь.\n\nНаприклад, виявити зламаний привід генератора можна під час огляду. Запуск після заміни приводу може також вимагати ремонту електричного кола.",
+			"title": "Ремонт механізмів"
 		},
 		{
 			"name": "Electrical Repair",
@@ -226,9 +248,10 @@
 			"base": "10",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Restore a radio or power circuit"
+				"Locate faults in circuits, wiring and electrical equipment. Establish what needs to function and which parts are available in the scene.\n\nIn a radio room success may identify a failed fuse. A complex electronic circuit or decoding a transmission may require another specialty."
 			],
-			"uk": "Відновити радіо чи електромережу"
+			"uk": "Використовуй для пошуку й усунення несправностей електричних кіл, проводки та обладнання. З’ясуй, що має запрацювати й які деталі доступні у сцені.\n\nУ радіокімнаті успіх може локалізувати згорілий запобіжник. Складна електронна схема або розшифрування передачі можуть вимагати іншої спеціалізації.",
+			"title": "Ремонт електрообладнання"
 		},
 		{
 			"name": "Track",
@@ -236,9 +259,10 @@
 			"base": "10",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Follow footprints and disturbed ground"
+				"Follow signs left by a person, animal or vehicle. Rain, surface, elapsed time and other traffic affect difficulty.\n\nSuccess establishes direction and changes in the trail. If signs vanish at water, another attempt may require time spent searching the opposite bank."
 			],
-			"uk": "Вистежити за слідами"
+			"uk": "За слідами людини, тварини чи транспортного засобу визнач напрямок руху та простеж маршрут. Дощ, покриття, давність і сторонній рух впливають на складність.\n\nЗа успіху покажи, куди веде слід і де він змінюється. Якщо слід губиться біля води, нова спроба може вимагати огляду протилежного берега й додаткового часу.",
+			"title": "Вистежування"
 		},
 		{
 			"name": "Survival",
@@ -246,9 +270,10 @@
 			"base": "10",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Endure a specific environment"
+				"Choose a habitat. The investigator knows how to find water and food and build shelter there.\n\nIn the mountains a success can secure shelter against overnight exposure. Finding the route back calls for Navigate."
 			],
-			"uk": "Вижити в певному середовищі"
+			"uk": "Оберіть середовище, для якого дослідник знає способи добування води, їжі та облаштування укриття.\n\nУ горах успіх допоможе знайти захист від нічного холоду. Шлях до бази визначають окремо за навігацією.",
+			"title": "Виживання"
 		},
 		{
 			"name": "Cthulhu Mythos",
@@ -256,9 +281,10 @@
 			"base": "0",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Recognize alien forces and lore"
+				"Connect evidence with entities, cults and phenomena of the Mythos. Maximum Sanity equals 99 minus this skill.\n\nOrdinary creation points and development checks cannot raise it. Reading tomes and experiencing the Mythos can grant increases as specified by the Keeper."
 			],
-			"uk": "Розпізнати вплив Міфів"
+			"uk": "Дослідник зіставляє побачене зі знанням істот, культів і явищ Міфів. Максимальний Глузд дорівнює 99 мінус значення цієї навички.\n\nЇї не купують за звичайні очки створення й не покращують звичайною перевіркою розвитку. Знання дають томи й зустрічі за умовами сценарію.",
+			"title": "Міфи Ктулху"
 		},
 		{
 			"name": "Climb",
@@ -266,9 +292,10 @@
 			"base": "20",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Scale a wall or cliff"
+				"Roll for a precarious ascent or descent. Assess handholds, equipment and weather when setting difficulty.\n\nEstablish the risk before a push. If a foothold gives way, the last secure anchor can determine the distance fallen."
 			],
-			"uk": "Піднятися на стіну чи скелю"
+			"uk": "Кидайте за небезпечного підйому чи спуску. Врахуйте зачепи, спорядження й погоду, перш ніж визначити складність.\n\nПеред повторною спробою уточніть ризик. Якщо опора зірветься, висота падіння залежатиме від місця останньої страховки.",
+			"title": "Лазіння"
 		},
 		{
 			"name": "Swim",
@@ -276,9 +303,10 @@
 			"base": "20",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Cross dangerous water"
+				"Routine swimming in calm water seldom needs a roll. Currents, cold or rescuing another swimmer introduce risk.\n\nClarify the goal. Staying afloat beside a boat may be much easier than towing an unconscious passenger upstream."
 			],
-			"uk": "Подолати небезпечну течію"
+			"uk": "Для звичайного запливу у спокійній воді перевірка зазвичай зайва. Течія, холод чи порятунок іншої людини створюють ризик.\n\nУточніть мету кидка. Утриматися на поверхні біля човна простіше, ніж витягнути непритомного проти течії.",
+			"title": "Плавання"
 		},
 		{
 			"name": "Throw",
@@ -286,9 +314,10 @@
 			"base": "20",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Aim a thrown object"
+				"Establish the object, distance and target. A palm-sized object has a base range in yards of one fifth of Strength.\n\nFor an attack use the weapon’s range and damage. If a miss still matters, the Keeper determines where the object lands."
 			],
-			"uk": "Влучно кинути предмет"
+			"uk": "Визначте предмет, відстань і ціль. Для предмета завбільшки з долоню базова дальність у ярдах дорівнює п’ятій частині сили.\n\nДля атаки застосуйте дальність і пошкодження конкретної зброї. Коли важливо, куди впав предмет після промаху, Хранитель визначає місце падіння.",
+			"title": "Метання"
 		},
 		{
 			"name": "Navigate",
@@ -296,9 +325,10 @@
 			"base": "10",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Find a route in fog"
+				"Use charts, stars, instruments or landmarks to establish position and plot a course on land or water.\n\nSet the stakes in fog. A mistake may cost an hour or take the vessel dangerously close to a reef."
 			],
-			"uk": "Визначити шлях у тумані"
+			"uk": "Карти, зорі, прилади й орієнтири допомагають визначити місце та прокласти маршрут на суші чи воді.\n\nПеред кидком домовтеся, що загрожує групі в тумані. Помилка може коштувати години або привести судно до рифів.",
+			"title": "Навігація"
 		},
 		{
 			"name": "Sleight of Hand",
@@ -306,9 +336,10 @@
 			"base": "10",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Conceal a small object"
+				"Use misdirection and manual dexterity to palm, switch or remove small objects without drawing attention.\n\nAccount for an attentive guard’s Spot Hidden. Palming a key and leaving the room unseen are separate tasks."
 			],
-			"uk": "Непомітно сховати дрібний предмет"
+			"uk": "Навичка охоплює непомітне переміщення дрібних речей, кишенькові крадіжки та відволікання уваги під час трюку.\n\nКоли охоронець стежить за руками, врахуйте його спостережливість. Сховати ключ у долоні й непомітно вийти з кімнати є різними завданнями.",
+			"title": "Спритність рук"
 		},
 		{
 			"name": "Computer Use",
@@ -316,9 +347,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Recover digital records"
+				"In modern settings use this for complex software tasks, searches in unfamiliar systems and data processing.\n\nOpening ordinary mail needs no roll. Reconstructing a timeline from damaged archives before the office closes may require one."
 			],
-			"uk": "Відновити цифрові записи"
+			"uk": "У сучасній грі навичка охоплює складні операції з програмами, пошук у незвичних системах та опрацювання даних.\n\nЗвичайний лист відкривається без кидка. Щоб відновити хронологію подій з пошкодженого архіву до закриття офісу, потрібна перевірка.",
+			"title": "Користування комп’ютером"
 		},
 		{
 			"name": "Accounting",
@@ -326,9 +358,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Find an unusual payment"
+				"Interpret financial records, follow payments and identify inconsistencies between accounts.\n\nMatching port invoices against warehouse logs could reveal payment for a nonexistent shipment. Who authorized it remains a separate question."
 			],
-			"uk": "Помітити підозрілий платіж"
+			"uk": "Дослідник читає фінансові документи, відстежує рух грошей і знаходить невідповідності між записами.\n\nЗіставлення рахунків порту з журналом складу може виявити оплату неіснуючого вантажу. Хто дав наказ, треба з’ясувати окремо.",
+			"title": "Бухгалтерія"
 		},
 		{
 			"name": "Anthropology",
@@ -336,9 +369,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Interpret a community’s customs"
+				"Interpret a community’s behavior through customs, material culture and social relationships.\n\nSeating arrangements may reveal who actually leads a community. Supernatural meanings may require Cthulhu Mythos."
 			],
-			"uk": "Пояснити звичаї спільноти"
+			"uk": "За звичаями, предметами побуту та соціальними зв’язками дослідник тлумачить поведінку спільноти.\n\nПорядок місць за столом може підказати, хто справді керує громадою. Для надприродного значення символів можуть знадобитися Міфи Ктулху.",
+			"title": "Антропологія"
 		},
 		{
 			"name": "Appraise",
@@ -346,9 +380,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Estimate an object’s worth"
+				"Examine materials, age, condition and workmanship to estimate market value and detect signs of forgery.\n\nA successful inspection of an auction jewel might reveal a modern setting. Establishing ownership history still requires records."
 			],
-			"uk": "Оцінити вартість речі"
+			"uk": "Огляд матеріалів, віку, стану й роботи майстра дозволяє оцінити ринкову вартість предмета та помітити ознаки підробки.\n\nДля прикраси з аукціону успіх може виявити сучасну оправу. Історію її власників доведеться дослідити за документами.",
+			"title": "Оцінювання"
 		},
 		{
 			"name": "Art/Craft",
@@ -356,9 +391,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Use a craft specialty"
+				"Each specialty has its own rating and covers making, performing and interpreting work in that field.\n\nA photographer might develop an underexposed negative or identify a composite. Restoring a painting calls for a different specialty."
 			],
-			"uk": "Застосувати обране ремесло"
+			"uk": "Кожна спеціалізація має власне значення. Вона охоплює створення, виконання та фахове розуміння робіт свого напряму.\n\nФотограф може проявити недоекспонований негатив і помітити монтаж. Для реставрації полотна потрібна відповідна інша спеціалізація.",
+			"title": "Мистецтво та ремесло"
 		},
 		{
 			"name": "Disguise",
@@ -366,9 +402,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Change appearance"
+				"Clothing, makeup, voice and mannerisms help conceal identity or impersonate someone else.\n\nPassing a stranger in uniform is easier than fooling a close colleague. Identify who could plausibly see through the disguise."
 			],
-			"uk": "Змінити зовнішність"
+			"uk": "Одяг, грим, голос і манери допомагають приховати особу або видати себе за когось іншого.\n\nПройти повз незнайомця в уніформі легше, ніж обманути близького колегу. Обміркуйте, хто саме здатний викрити обман.",
+			"title": "Маскування"
 		},
 		{
 			"name": "Electronics",
@@ -376,9 +413,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Diagnose electronic devices"
+				"In a suitable era identify electronic circuits, diagnose faults and repair devices.\n\nA radio inspection could isolate a faulty component. Tools and spare parts determine whether a repair is feasible."
 			],
-			"uk": "Дослідити електронний пристрій"
+			"uk": "У відповідну епоху навичка дозволяє визначати призначення електронних схем, діагностувати несправності та ремонтувати пристрої.\n\nДля радіоприймача перевірка допоможе знайти пошкоджений компонент. Наявність інструментів і запасних деталей вплине на можливість ремонту.",
+			"title": "Електроніка"
 		},
 		{
 			"name": "Natural World",
@@ -386,9 +424,10 @@
 			"base": "10",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Recognize flora and fauna"
+				"Practical knowledge of animals, plants, weather and familiar natural phenomena helps interpret field observations.\n\nA success may identify a species by its prints. Following that trail across rocky ground calls for Track."
 			],
-			"uk": "Розпізнати флору й фауну"
+			"uk": "Практичне знання тварин, рослин, погоди та звичних природних явищ допомагає тлумачити побачене в полі.\n\nУспіх дає змогу впізнати вид за слідами. Вести слід через кам’янисту місцевість доведеться за навичкою вистежування.",
+			"title": "Природознавство"
 		},
 		{
 			"name": "Jump",
@@ -396,9 +435,10 @@
 			"base": "20",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Clear a gap"
+				"Roll to clear a risky obstacle or land safely. Consider run-up, load and landing surface.\n\nFor a rooftop leap decide whether a missed jump leaves a ledge within reach. Resolve an actual fall with the falling damage rules."
 			],
-			"uk": "Перестрибнути перешкоду"
+			"uk": "Кидайте, коли важливо подолати перешкоду або безпечно приземлитися. Врахуйте розбіг, вантаж і місце приземлення.\n\nДля стрибка між дахами визначте, чи можна вхопитися за край у разі невдачі. Після падіння застосуйте правила пошкоджень.",
+			"title": "Стрибок"
 		},
 		{
 			"name": "Language (Other)",
@@ -406,9 +446,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Use another language"
+				"Rate each learned language separately. Test comprehension, speech or reading when precision matters.\n\nA reader may grasp a letter’s gist yet miss an archaic expression. Translating a tome and understanding its magic are separate tasks."
 			],
-			"uk": "Скористатися іноземною мовою"
+			"uk": "Кожна вивчена мова має окреме значення. Перевіряйте розуміння, мовлення або читання, коли точність має наслідки.\n\nУ листі можна зрозуміти загальний зміст, але пропустити старовинний зворот. Переклад тому й осягнення його магії потребують різних дій.",
+			"title": "Іноземна мова"
 		},
 		{
 			"name": "Language (Own)",
@@ -416,9 +457,10 @@
 			"base": "EDU",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Read and write in a native language"
+				"The initial rating equals Education. Everyday communication in the investigator’s own language rarely requires a roll.\n\nAn old dialect or ambiguous will may warrant a check. Law can establish the legal consequences of the wording."
 			],
-			"uk": "Читати й писати рідною мовою"
+			"uk": "Початкове значення дорівнює освіті дослідника. Для буденного спілкування рідною мовою кидок зазвичай зайвий.\n\nПеревірка доречна для давнього діалекту або двозначного заповіту. Юридичні наслідки тексту пояснює навичка права.",
+			"title": "Рідна мова"
 		},
 		{
 			"name": "Law",
@@ -426,9 +468,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Recall legal procedure"
+				"Apply knowledge of laws, procedures and institutions in a familiar jurisdiction.\n\nSuccess might establish how to request a court record. Abroad the Keeper accounts for differences in local procedure."
 			],
-			"uk": "Пригадати юридичну процедуру"
+			"uk": "Дослідник знає закони, процедури й способи роботи з установами у знайомій юрисдикції.\n\nУспіх може вказати, як отримати копію судового документа. В іншій країні Хранитель враховує відмінності місцевої процедури.",
+			"title": "Право"
 		},
 		{
 			"name": "Operate Heavy Machinery",
@@ -436,9 +479,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Control an industrial machine"
+				"Operate cranes, excavators and other heavy industrial equipment.\n\nWhen lifting a beam above people assess visibility and load stability. A broken mechanism requires a repair skill."
 			],
-			"uk": "Керувати промисловою машиною"
+			"uk": "Навичка охоплює роботу з кранами, екскаваторами та іншими великими промисловими машинами.\n\nДля підйому балки над людьми оцініть видимість і стійкість вантажу. Усунення несправності механізму потребує ремонту.",
+			"title": "Керування важкою технікою"
 		},
 		{
 			"name": "Pilot",
@@ -446,9 +490,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Control a specialized craft"
+				"Choose a specialty for a type of aircraft or watercraft. Test control during demanding maneuvers.\n\nLanding on a flooded runway calls for Pilot. Locating the runway from a chart may call for Navigate."
 			],
-			"uk": "Керувати обраним судном"
+			"uk": "Оберіть спеціалізацію для типу повітряного чи водного судна. Перевіряйте керування під час складних маневрів.\n\nПосадка літака на затоплену смугу потребує пілотування. Пошук самої смуги за картою може потребувати навігації.",
+			"title": "Пілотування"
 		},
 		{
 			"name": "Psychoanalysis",
@@ -456,9 +501,10 @@
 			"base": "1",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Provide psychological support"
+				"Use this for psychological intervention and sustained treatment of insanity. Psychology covers interpreting someone’s intentions.\n\nThe Keeper establishes whether time permits therapy. Brief relief of symptoms alone neither restores lost Sanity nor ends indefinite insanity."
 			],
-			"uk": "Надати психологічну підтримку"
+			"uk": "Застосовується для психологічної допомоги та тривалого лікування наслідків божевілля. Для оцінки чужих намірів існує психологія.\n\nХранитель визначає, чи є час для терапії. Коротке полегшення симптомів саме по собі не повертає втрачений Глузд і не завершує тривале божевілля.",
+			"title": "Психоаналіз"
 		},
 		{
 			"name": "Ride",
@@ -466,9 +512,10 @@
 			"base": "5",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Control a mount"
+				"Control a mount, stay seated and calm the animal in dangerous circumstances.\n\nRoutine travel on a familiar road seldom needs a roll. After sudden gunfire establish whether the rider risks falling or the horse bolting."
 			],
-			"uk": "Керувати верховою твариною"
+			"uk": "Дослідник керує верховою твариною, утримується в сідлі й намагається заспокоїти її в небезпечній ситуації.\n\nЗвичайна поїздка знайомим шляхом рідко потребує кидка. Під час раптового пострілу визначте ризик падіння чи втечі коня.",
+			"title": "Верхова їзда"
 		},
 		{
 			"name": "Credit Rating",
@@ -476,9 +523,10 @@
 			"base": "0",
 			"group": "Scenario-dependent",
 			"entries": [
-				"Establish social standing and spending power"
+				"The rating represents wealth, living standards and social standing. Occupation sets the starting range.\n\nUse the era’s table for cash, assets and spending level. High standing may grant club access, but real estate cannot immediately be spent as cash."
 			],
-			"uk": "Оцінити статус і доступні кошти"
+			"uk": "Значення відображає достаток, спосіб життя й суспільне становище. Професія задає межі під час створення дослідника.\n\nЗа таблицею епохи визначте готівку, активи й межу повсякденних витрат. Високий рейтинг може відкрити двері клубу, але маєток не можна миттєво витратити як готівку.",
+			"title": "Кредитний рейтинг"
 		}
 	]
 }

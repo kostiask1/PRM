@@ -49,6 +49,11 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		}
 		const {rules, skills} = await api(coc, "coc7/reference");
 		assert.equal(new Set(rules.map(r => r.tab)).size,7);
+		assert.equal(rules.filter(r=>r.tab==="quick").length,9);
+		for (const entry of [...rules.filter(r=>r.tab!=="quick"), ...skills.skill]) {
+			assert.ok(entry.title && entry.uk.includes("\n\n") && (entry.en ?? entry.entries[0]).includes("\n\n"),entry.name);
+		}
+		assert.match(rules.find(r=>r.name==="Initiative").en,/105/);
 		assert.ok(skills.skill.some(s => s.name === "Spot Hidden"));
 		for (const url of ["spells/all", "spells/sources", "spells/senses",
 			"spells/conditions", "spells/diseases", "spells/variantrules", "spells/parser-actions"]) {

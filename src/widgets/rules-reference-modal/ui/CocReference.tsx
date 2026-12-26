@@ -23,8 +23,8 @@ const aliases: Record<string,string> = {conditions:"quick", spells:"magic", vari
 const resolve = (id:string) => aliases[id] || (ids.includes(id) ? id : "quick");
 const groups = ["Very common","Often useful","Scenario-dependent"];
 const prefix = "RulesReferenceModalContent__";
-type Rule = {tab:string; name:string; short:string; en:string; uk:string; group?:string};
-type Skill = {name:string; base:string; group:string; entries:string[]; uk:string};
+type Rule = {tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
+type Skill = {title?:string; name:string; base:string; group:string; entries:string[]; uk:string};
 type Prefs = {pins:string[]; notes:Record<string,string>; order:string[]};
 const key = "prm.coc7.references.v1";
 const identity = (row:Rule) => row.tab + "/" + row.name;
@@ -42,12 +42,12 @@ function DiceText({text}:{text:string}) {
 		: part)}</>;
 }
 
-function SkillCheck({base}:{base:number}) {
+function SkillCheck({base,uk}:{base:number;uk:boolean}) {
 	const [value,setValue] = useState(Number.isFinite(base) ? String(base) : "");
 	const n=Number(value);
 	return <div className="CoCRef__row">
-		<label>Skill <input className="Input" type="number" min={0} max={999} value={value} onChange={e=>setValue(e.target.value)}/></label>
-		{value && Number.isInteger(n) && n>=0 && n<=999 && <span>H/E {Math.floor(n/2)}/{Math.floor(n/5)}</span>}
+		<label>{uk?"Навичка":"Skill"} <input className="Input" type="number" min={0} max={999} value={value} onChange={e=>setValue(e.target.value)}/></label>
+		{value && Number.isInteger(n) && n>=0 && n<=999 && <span>{uk?"Складний":"Hard"} {Math.floor(n/2)} · {uk?"Екстремальний":"Extreme"} {Math.floor(n/5)}</span>}
 		<RollDice formula="1d100">D100</RollDice>
 	</div>;
 }
@@ -70,6 +70,9 @@ function QuickNote({value,save}:{value:string;save:(text:string)=>void}) {
 export default function CocReference({initialTab="conditions",initialName="",BestiaryBrowser}:RulesReferenceModalContentInternalProps) {
 	const {navigationRequest, setModalOpen} = useRulesReferenceModalRuntime();
 	const uk = lang.getLanguage() === "uk";
+	const label = (r:Rule) => uk && r.title ? r.title : r.tab==="quick" ? r.name :
+		r.name.replace("Difficulty & SL","Difficulty and levels of success").replace("Unconscious · Dying","Unconsciousness and dying")
+			.replace("SAN Roll · Глузд","Sanity roll").replace(" · MW","").replace(" · Quick start","");
 	const [rows,setRows] = useState<Rule[]>([]);
 	const [folded,fold] = useState<string[]>([]);
 	const [error,setError] = useState(false);
@@ -104,7 +107,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			.then(res=>{if(!res.ok) throw Error(); return res.json();})
 			.then(({rules,skills}:{rules:Rule[];skills:{skill:Skill[]}})=>{
 				setRows([...rules,...skills.skill.map(s=>({
-					tab:"skills",name:s.name,short:"Base " + s.base + (/^\d+$/.test(s.base)?"%":""),
+					tab:"skills",name:s.name,title:s.title,short:"Base " + s.base + (/^\d+$/.test(s.base)?"%":""),
 					group:s.group,en:s.entries[0],uk:s.uk,
 				}))]);
 			}).catch(()=>{if(!ctrl.signal.aborted) setError(true);});
@@ -116,7 +119,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	}
 	const pinned = (r:Rule)=>prefs.pins.includes(identity(r));
 	const q = query.trim().toLowerCase();
-	const matches = rows.filter(r=>[r.name,r.short,r.group,r.en,r.uk,prefs.notes[identity(r)]].join(" ").toLowerCase().includes(q));
+	const matches = rows.filter(r=>[r.name,r.title,r.short,r.group,r.en,r.uk,prefs.notes[identity(r)]].join(" ").toLowerCase().includes(q));
 	const ordered = rows.filter(r=>r.tab===tab).sort((a,b)=>{
 		const rank = (r:Rule)=>{const i=prefs.order.indexOf(identity(r));return i<0?rows.length:i;};
 		return Number(pinned(b))-Number(pinned(a)) || rank(a)-rank(b);
@@ -143,18 +146,20 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			: r.name.startsWith("Occupation") ? chapters.skills : r.name==="Development" ? "rules/rewards-of-success.html" : chapters[tab];
 		return <article key={id} className="CoCRef__article">
 			<div className="CoCRef__row"><h3>{tab==="quick" && !q ? <button className="CoCRef__fold" aria-expanded={!collapsed}
-				onClick={()=>fold(collapsed?folded.filter(x=>x!==id):[...folded,id])}>{collapsed?"▸":"▾"} {r.name}</button> : r.name}</h3>{star(r)}
+				onClick={()=>fold(collapsed?folded.filter(x=>x!==id):[...folded,id])}>{collapsed?"▸":"▾"} {r.name}</button> : label(r)}</h3>{star(r)}
 				{tab==="quick" && !q && [-1,1].map(d=><button key={d} className="CoCRef__tool" aria-label={d<0?"Move up":"Move down"}
 					disabled={!ordered[i+d]||pinned(ordered[i+d])!==pinned(r)} onClick={()=>move(r,d)}>{d<0?"↑":"↓"}</button>)}
 			</div>
-			<div className="CoCRef__summary"><DiceText text={r.short}/></div>
+			{tab==="quick" && <div className="CoCRef__summary"><DiceText text={r.short}/></div>}
+			{r.group && <div>{uk?"Базове значення":"Base rating"} {r.short.slice(5).replace("½ DEX",uk?"половина спритності":"half Dexterity").replace("EDU",uk?"освіта":"Education")}</div>}
 			{!collapsed && <>
-			<p><DiceText text={uk?r.uk:r.en}/></p>
-			{r.group && <SkillCheck key={r.name} base={parseInt(r.short.slice(5),10)} />}
-			{r.name.startsWith("SAN Roll") && <RollDice formula="1d100">Roll SAN</RollDice>}
+			{(uk?r.uk:r.en).split("\n\n").map((paragraph,i)=><p key={i}><DiceText text={paragraph}/></p>)}
+			{r.group && <SkillCheck uk={uk} key={r.name} base={parseInt(r.short.slice(5),10)} />}
+			{r.name.startsWith("SAN Roll") && <RollDice formula="1d100">{uk?"Перевірити Глузд":"Roll Sanity"}</RollDice>}
 			{r.group && <div className="muted">{r.group}</div>}
 			{tab==="quick" && details && <button className="CoCRef__link" onClick={()=>{search("");navigate(...details);}}>{uk?"Детальніше":"Details"} →</button>}
 			{source && !/Keeper Notes|House Rules/.test(r.short) && <a href={"https://cthulhuwiki.chaosium.com/"+source} target="_blank" rel="noreferrer">Chaosium Wiki ↗</a>}
+			{r.name==="Initiative" && <a href="https://trpgline.com/rules/coc7/combat" target="_blank" rel="noreferrer">TRPGLine ↗</a>}
 			<QuickNote value={prefs.notes[id]||""} save={value=>update({...prefs,notes:{...prefs.notes,[id]:value}})}/>
 		</>}
 		</article>;
@@ -179,7 +184,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			:<div className={prefix+"main"}>
 				<div className={prefix+"sidebar"}><div className={prefix+"list"}>
 					{visible.length?visible.map(r=><button key={r.name} className="CoCRef__item" aria-pressed={r===selected} onClick={()=>navigate(tab,r.name)}>
-						{pinned(r)?"★ ":""}{r.name}<small>{r.short}</small></button>):empty}
+						{pinned(r)?"★ ":""}{label(r)}</button>):empty}
 				</div></div>
 				<div className={prefix+"content"} key={selected?.name}>{selected && content(selected)}</div>
 			</div>}
