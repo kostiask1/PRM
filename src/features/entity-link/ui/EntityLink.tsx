@@ -9,7 +9,7 @@ import {
 
 import "../../../assets/components/EntityLink.css";
 
-import { classNames, parseUrl } from "../../../shared/lib/index.js";
+import { classNames, normalizeExternalUrl, parseUrl } from "../../../shared/lib/index.js";
 import {
 	EntityLinkContext,
 	EntityLinkResolverContext,
@@ -35,6 +35,7 @@ export default function EntityLink({
 		useState<EntityLinkModalState | null>(null);
 	const currentEntityIdentity = useContext(EntityLinkContext);
 	const scopedEntityLinks = useContext(EntityLinkResolverContext);
+	const externalUrl = useMemo(() => normalizeExternalUrl(name), [name]);
 
 	const resolvedCampaignSlug = useMemo(
 		() => parseUrl().campaign || (scopedEntityLinks ? "bestiary" : null),
@@ -66,6 +67,22 @@ export default function EntityLink({
 			scopedEntityLinks,
 		],
 	);
+
+	if (externalUrl) {
+		return (
+			<a
+				href={externalUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+				className={classNames("EntityLink", "EntityLink--external", className)}
+				aria-label={ariaLabel}
+				title={externalUrl}
+				onClick={(event) => event.stopPropagation()}
+			>
+				{children || name}
+			</a>
+		);
+	}
 
 	return (
 		<>

@@ -1,17 +1,44 @@
 import type { TextMatchTransformer } from "@lexical/markdown";
-import { $applyNodeReplacement, TextNode, type EditorConfig, type LexicalNode, type SerializedTextNode } from "lexical";
-import { decodeEntityMentionLabel, formatEntityMention, lang } from "../../../shared/lib/index.js";
+import {
+	$applyNodeReplacement,
+	TextNode,
+	type DOMExportOutput,
+	type EditorConfig,
+	type LexicalEditor,
+	type LexicalNode,
+	type SerializedTextNode,
+} from "lexical";
+import {
+	decodeEntityMentionLabel,
+	formatEntityMention,
+	isExternalUrl,
+	lang,
+	normalizeExternalUrl,
+} from "../../../shared/lib/index.js";
 import { createMentionBoundaryNode } from "../model/mentionEditor.ts";
 import { normalizeEditableText } from "./editorPresentation.ts";
 
 const MENTION_CLASS = "EntityLink EditableField__mention";
+const EXTERNAL_LINK_CLASSES = ["EntityLink--external", "EditableField__externalLink"];
 export const MENTION_TOOLTIP_KEY = "Ctrl+click to open entity";
+export const EXTERNAL_LINK_TOOLTIP_KEY = "Ctrl+click to open link";
 
 function setMentionDomAttributes(
 	element: HTMLElement,
 	mentionName: string,
 ) {
 	element.dataset.mention = mentionName;
+	if (isExternalUrl(mentionName)) {
+		element.dataset.mentionKind = "url";
+		element.classList.add(...EXTERNAL_LINK_CLASSES);
+		element.setAttribute(
+			"data-mention-tooltip",
+			`${mentionName}\n${lang.t(EXTERNAL_LINK_TOOLTIP_KEY)}`,
+		);
+		return;
+	}
+	delete element.dataset.mentionKind;
+	element.classList.remove(...EXTERNAL_LINK_CLASSES);
 	element.setAttribute("data-mention-tooltip", lang.t(MENTION_TOOLTIP_KEY));
 }
 
@@ -54,6 +81,19 @@ export class MentionNode extends TextNode {
 			setMentionDomAttributes(dom, this.__mentionName);
 		}
 		return shouldReplace;
+	}
+
+	exportDOM(editor: LexicalEditor): DOMExportOutput {
+		if (isExternalUrl(this.__mentionName)) {
+			const url = normalizeExternalUrl(this.__mentionName) || this.__mentionName;
+			const anchor = document.createElement("a");
+			anchor.href = url;
+			anchor.target = "_blank";
+			anchor.rel = "noopener noreferrer";
+			anchor.textContent = this.getTextContent();
+			return { element: anchor };
+		}
+		return super.exportDOM(editor);
 	}
 
 	exportJSON() {
@@ -101,7 +141,13 @@ export const MENTION_TRANSFORMER: TextMatchTransformer = {
 		const mentionName = normalizeEditableText(match[1]).trim();
 		if (!mentionName) return;
 
-		const mentionNode = $createMentionNode(match[2] ? decodeEntityMentionLabel(match[2]) : mentionName, mentionName);
+		const target = isExternalUrl(mentionName)
+			? normalizeExternalUrl(mentionName) || mentionName
+			: mentionName;
+		const mentionNode = $createMentionNode(
+			match[2] ? decodeEntityMentionLabel(match[2]) : target,
+			target,
+		);
 		mentionNode.setFormat(textNode.getFormat());
 		textNode.replace(mentionNode);
 		mentionNode.insertAfter(createMentionBoundaryNode());

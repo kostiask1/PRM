@@ -12,6 +12,7 @@ import { classNames } from "../lib/index.js";
 import {
 	calculateTooltipPosition,
 	cancelOtherTooltipTimeouts,
+	clampTooltipSideTop,
 	closeAllTooltips,
 	getActiveTooltipId,
 	isAncestorTooltip,
@@ -73,6 +74,24 @@ function matchesHover(element: Element | null): boolean {
 	}
 }
 
+function isKeyboardFocused(element: Element | null): boolean {
+	if (!element) return false;
+	try {
+		return element.matches(":focus-visible");
+	} catch {
+		return false;
+	}
+}
+
+function isPositionEqual(a: TooltipPosition, b: TooltipPosition): boolean {
+	return (
+		a.top === b.top &&
+		a.left === b.left &&
+		a.maxWidth === b.maxWidth &&
+		a.ready === b.ready
+	);
+}
+
 function hasHoveredDescendant(ancestorId: TooltipId): boolean {
 	try {
 		const hoveredElements = document.querySelectorAll<HTMLElement>(
@@ -108,6 +127,9 @@ export default function Tooltip({
 	const tooltipRef = useRef<HTMLDivElement | null>(null);
 	const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const [isOpen, setIsOpen] = useState(false);
+	const [canAnimatePosition, setCanAnimatePosition] = useState(false);
+	const skipNextTransitionRef = useRef(false);
+	const scrollRafRef = useRef<number | null>(null);
 	const [activeId, setActiveId] = useState<TooltipId | null>(
 		getActiveTooltipId(),
 	);
@@ -119,7 +141,47 @@ export default function Tooltip({
 
 	const hasContent = Boolean(content);
 
+	const updatePosition = useCallback(
+		(anchor: Element, tooltipEl: HTMLElement) => {
+			const triggerRect = anchor.getBoundingClientRect();
+			// Measure unconstrained layout dimensions via offsetWidth/offsetHeight so:
+			// 1. TooltipPopIn's initial transform: scale(0.97) does not skew measurements.
+			// 2. Repeated ResizeObserver passes do not oscillate between constrained and unconstrained widths.
+			const prevMaxWidth = tooltipEl.style.maxWidth;
+			if (prevMaxWidth) tooltipEl.style.maxWidth = "";
+			const naturalWidth = tooltipEl.offsetWidth;
+			const naturalHeight = tooltipEl.offsetHeight;
+			const naturalRect = {
+				left: 0,
+				top: 0,
+				right: naturalWidth,
+				bottom: naturalHeight,
+				width: naturalWidth,
+				height: naturalHeight,
+			};
+			let next = calculateTooltipPosition(
+				triggerRect,
+				naturalRect,
+				window.innerWidth,
+				window.innerHeight,
+			);
+			// Recompute vertical side clamping using the actual wrapped height when maxWidth is applied.
+			if (next.maxWidth !== undefined) {
+				tooltipEl.style.maxWidth = `${next.maxWidth}px`;
+				const wrappedHeight = tooltipEl.offsetHeight;
+				next = {
+					...next,
+					top: clampTooltipSideTop(triggerRect, wrappedHeight, window.innerHeight),
+				};
+			}
+			tooltipEl.style.maxWidth = prevMaxWidth;
+			setPosition((prev) => (isPositionEqual(prev, next) ? prev : next));
+		},
+		[],
+	);
+
 	const closeTooltip = useCallback(() => {
+		triggerActiveRef.current = false;
 		if (timerRef.current) {
 			clearTimeout(timerRef.current);
 			timerRef.current = null;
@@ -128,6 +190,13 @@ export default function Tooltip({
 			clearTimeout(closeTimerRef.current);
 			closeTimerRef.current = null;
 		}
+		if (scrollRafRef.current !== null) {
+			cancelAnimationFrame(scrollRafRef.current);
+			scrollRafRef.current = null;
+		}
+		skipNextTransitionRef.current = false;
+		setCanAnimatePosition(false);
+		setPosition({ top: 0, left: 0, ready: false });
 		setIsOpen(false);
 		if (getActiveTooltipId() === tooltipIdRef.current) {
 			setActiveTooltip(parentTooltipIdRef.current || null);
@@ -148,8 +217,9 @@ export default function Tooltip({
 		closeTimerRef.current = setTimeout(() => {
 			const focused = document.activeElement;
 			if (
-				containsNode(triggerRef.current, focused) ||
-				(interactive && containsNode(tooltipRef.current, focused))
+				isKeyboardFocused(focused) &&
+				(containsNode(triggerRef.current, focused) ||
+					(interactive && containsNode(tooltipRef.current, focused)))
 			) {
 				return;
 			}
@@ -175,17 +245,32 @@ export default function Tooltip({
 	}, []);
 
 	const showTooltip = useCallback(() => {
+		if (!openOnClick) {
+			const focused = document.activeElement;
+			const stillHovered =
+				matchesHover(triggerRef.current) ||
+				Boolean(anchorElement && matchesHover(anchorElement));
+			const stillFocused =
+				isKeyboardFocused(focused) &&
+				containsNode(triggerRef.current, focused);
+			if (!stillHovered && !stillFocused) {
+				triggerActiveRef.current = false;
+				timerRef.current = null;
+				return;
+			}
+		}
 		const parentId = findParentTooltipId(
 			triggerRef.current,
 			tooltipIdRef.current,
 		);
 		parentTooltipIdRef.current = parentId;
 		setTooltipParent(tooltipIdRef.current, parentId);
+		setCanAnimatePosition(false);
 		setPosition((prev) => ({ ...prev, ready: false }));
 		setIsOpen(true);
 		setActiveTooltip(tooltipIdRef.current);
 		timerRef.current = null;
-	}, []);
+	}, [anchorElement, openOnClick]);
 
 	const openTooltip = useCallback(() => {
 		if (disabled || !hasContent || isDraggableListDragging()) return;
@@ -257,42 +342,83 @@ export default function Tooltip({
 	useLayoutEffect(() => {
 		const anchor = anchorElement || triggerRef.current;
 		if (!isOpen || !anchor || !tooltipRef.current) return;
-		const triggerRect = anchor.getBoundingClientRect();
-		const tooltipRect = tooltipRef.current.getBoundingClientRect();
-		setPosition(
-			calculateTooltipPosition(
-				triggerRect,
-				tooltipRect,
-				window.innerWidth,
-				window.innerHeight,
-			),
-		);
-	}, [isOpen, content, anchorElement]);
+		updatePosition(anchor, tooltipRef.current);
+	}, [isOpen, content, anchorElement, updatePosition]);
+
+	useEffect(() => {
+		if (!isOpen || !position.ready) {
+			setCanAnimatePosition(false);
+			return;
+		}
+		const raf = requestAnimationFrame(() => {
+			setCanAnimatePosition(true);
+		});
+		return () => cancelAnimationFrame(raf);
+	}, [isOpen, position.ready]);
 
 	useEffect(() => {
 		if (!isOpen) return;
-		const handleReposition = () => {
+		const tooltipEl = tooltipRef.current;
+		const handleScroll = () => {
 			const anchor = anchorElement || triggerRef.current;
-			if (!anchor || !tooltipRef.current) return;
-			const triggerRect = anchor.getBoundingClientRect();
-			const tooltipRect = tooltipRef.current.getBoundingClientRect();
-			setPosition(
-				calculateTooltipPosition(
-					triggerRect,
-					tooltipRect,
-					window.innerWidth,
-					window.innerHeight,
-				),
-			);
+			const currentTooltip = tooltipRef.current;
+			if (!anchor || !currentTooltip) return;
+			if (!openOnClick) {
+				const rect = anchor.getBoundingClientRect();
+				const isDetachedOrHidden =
+					!anchor.isConnected ||
+					(rect.width === 0 && rect.height === 0) ||
+					rect.bottom < 0 ||
+					rect.top > window.innerHeight ||
+					rect.right < 0 ||
+					rect.left > window.innerWidth;
+				if (isDetachedOrHidden) {
+					closeTooltip();
+					return;
+				}
+			}
+			// Snap immediately during scroll to avoid rubber-band lag
+			skipNextTransitionRef.current = true;
+			currentTooltip.classList.remove("Tooltip__positioned");
+			updatePosition(anchor, currentTooltip);
+			if (scrollRafRef.current !== null) cancelAnimationFrame(scrollRafRef.current);
+			scrollRafRef.current = requestAnimationFrame(() => {
+				scrollRafRef.current = null;
+				skipNextTransitionRef.current = false;
+				if (tooltipRef.current) {
+					tooltipRef.current.classList.add("Tooltip__positioned");
+				}
+			});
 		};
 
-		window.addEventListener("scroll", handleReposition, true);
-		window.addEventListener("resize", handleReposition);
-		return () => {
-			window.removeEventListener("scroll", handleReposition, true);
-			window.removeEventListener("resize", handleReposition);
+		const handleResize = () => {
+			const anchor = anchorElement || triggerRef.current;
+			if (!anchor || !tooltipRef.current) return;
+			updatePosition(anchor, tooltipRef.current);
 		};
-	}, [isOpen, anchorElement]);
+
+		let resizeObserver: ResizeObserver | null = null;
+		if (tooltipEl && typeof ResizeObserver === "function") {
+			resizeObserver = new ResizeObserver(() => {
+				const anchor = anchorElement || triggerRef.current;
+				if (!anchor || !tooltipRef.current) return;
+				updatePosition(anchor, tooltipRef.current);
+			});
+			resizeObserver.observe(tooltipEl);
+		}
+
+		window.addEventListener("scroll", handleScroll, true);
+		window.addEventListener("resize", handleResize);
+		return () => {
+			window.removeEventListener("scroll", handleScroll, true);
+			window.removeEventListener("resize", handleResize);
+			resizeObserver?.disconnect();
+			if (scrollRafRef.current !== null) {
+				cancelAnimationFrame(scrollRafRef.current);
+				scrollRafRef.current = null;
+			}
+		};
+	}, [isOpen, anchorElement, closeTooltip, openOnClick, updatePosition]);
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -338,9 +464,46 @@ export default function Tooltip({
 			}
 		};
 
+		const handlePointerDownOutside = (event: PointerEvent) => {
+			if (!(event.target instanceof Node)) return;
+			const targetElement =
+				event.target instanceof Element ? event.target : event.target.parentElement;
+			const isOverTrigger = containsNode(triggerRef.current, event.target);
+			const isOverAnchor = anchorElement && containsNode(anchorElement, event.target);
+			const isOverTooltip = containsNode(tooltipRef.current, event.target);
+			const targetTooltipId =
+				targetElement?.closest<HTMLElement>("[data-tooltip-id]")?.dataset.tooltipId;
+			const isOverDescendant = targetTooltipId
+				? isAncestorTooltip(tooltipIdRef.current, targetTooltipId)
+				: false;
+			if (!isOverTrigger && !isOverAnchor && !isOverTooltip && !isOverDescendant) {
+				closeTooltip();
+			}
+		};
+
+		const handleVisibilityChange = () => {
+			if (document.hidden) closeTooltip();
+		};
+
+		const handleWindowBlur = () => {
+			closeTooltip();
+		};
+
+		const handleDocumentMouseLeave = () => {
+			closeTooltip();
+		};
+
 		document.addEventListener("pointermove", handlePointerMove, true);
+		document.addEventListener("pointerdown", handlePointerDownOutside, true);
+		document.addEventListener("visibilitychange", handleVisibilityChange);
+		window.addEventListener("blur", handleWindowBlur);
+		document.documentElement.addEventListener("mouseleave", handleDocumentMouseLeave);
 		return () => {
 			document.removeEventListener("pointermove", handlePointerMove, true);
+			document.removeEventListener("pointerdown", handlePointerDownOutside, true);
+			document.removeEventListener("visibilitychange", handleVisibilityChange);
+			window.removeEventListener("blur", handleWindowBlur);
+			document.documentElement.removeEventListener("mouseleave", handleDocumentMouseLeave);
 		};
 	}, [
 		anchorElement,
@@ -418,7 +581,11 @@ export default function Tooltip({
 							data-modal-owner={openOnClick ? triggerRef.current?.closest(".Modal__card")?.id : undefined}
 							onPointerDown={openOnClick ? (event) => event.stopPropagation() : undefined}
 							data-tooltip-id={tooltipIdRef.current}
-							className={classNames("Tooltip", interactive && "Tooltip__interactive")}
+							className={classNames(
+								"Tooltip",
+								interactive && "Tooltip__interactive",
+								canAnimatePosition && !skipNextTransitionRef.current && "Tooltip__positioned",
+							)}
 							tabIndex={interactive ? 0 : undefined}
 							onMouseEnter={handleTooltipEnter}
 							onMouseLeave={scheduleCloseTooltip}
@@ -428,6 +595,7 @@ export default function Tooltip({
 							style={{
 								top: `${position.top}px`,
 								left: `${position.left}px`,
+								maxWidth: position.maxWidth ? `${position.maxWidth}px` : undefined,
 								visibility: position.ready ? "visible" : "hidden",
 							}}
 						>

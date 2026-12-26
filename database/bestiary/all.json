@@ -2197,7 +2197,7 @@
     ],
     "cr": {
       "cr": "10",
-      "xpLair": 7200
+      "lair": "11"
     },
     "trait": [
       {
@@ -4013,7 +4013,7 @@
     ],
     "cr": {
       "cr": "14",
-      "xpLair": 13000
+      "lair": "15"
     },
     "spellcasting": [
       {
@@ -4422,7 +4422,7 @@
     ],
     "cr": {
       "cr": "16",
-      "xpLair": 18000
+      "lair": "17"
     },
     "spellcasting": [
       {
@@ -4702,7 +4702,7 @@
     ],
     "cr": {
       "cr": "13",
-      "xpLair": 11500
+      "lair": "14"
     },
     "spellcasting": [
       {
@@ -5000,7 +5000,7 @@
     ],
     "cr": {
       "cr": "15",
-      "xpLair": 15000
+      "lair": "16"
     },
     "spellcasting": [
       {
@@ -5291,7 +5291,7 @@
     ],
     "cr": {
       "cr": "14",
-      "xpLair": 13000
+      "lair": "15"
     },
     "spellcasting": [
       {
@@ -5597,7 +5597,7 @@
     ],
     "cr": {
       "cr": "11",
-      "xpLair": 8400
+      "lair": "12"
     },
     "trait": [
       {
@@ -6184,7 +6184,7 @@
     ],
     "cr": {
       "cr": "17",
-      "xpLair": 20000
+      "lair": "18"
     },
     "spellcasting": [
       {
@@ -6472,7 +6472,7 @@
     ],
     "cr": {
       "cr": "15",
-      "xpLair": 15000
+      "lair": "16"
     },
     "spellcasting": [
       {
@@ -7562,7 +7562,7 @@
     ],
     "cr": {
       "cr": "17",
-      "xpLair": 20000
+      "lair": "18"
     },
     "spellcasting": [
       {
@@ -8183,7 +8183,7 @@
     ],
     "cr": {
       "cr": "16",
-      "xpLair": 18000
+      "lair": "17"
     },
     "spellcasting": [
       {
@@ -8454,7 +8454,7 @@
     ],
     "cr": {
       "cr": "15",
-      "xpLair": 15000
+      "lair": "16"
     },
     "spellcasting": [
       {
@@ -9005,7 +9005,7 @@
     ],
     "cr": {
       "cr": "13",
-      "xpLair": 11500
+      "lair": "14"
     },
     "spellcasting": [
       {
@@ -18139,7 +18139,7 @@
     ],
     "cr": {
       "cr": "21",
-      "xpLair": 41000
+      "lair": "22"
     },
     "spellcasting": [
       {
@@ -18405,7 +18405,7 @@
     ],
     "cr": {
       "cr": "23",
-      "xpLair": 62000
+      "lair": "24"
     },
     "spellcasting": [
       {
@@ -18692,7 +18692,7 @@
     ],
     "cr": {
       "cr": "20",
-      "xpLair": 33000
+      "lair": "21"
     },
     "spellcasting": [
       {
@@ -18990,7 +18990,7 @@
     ],
     "cr": {
       "cr": "22",
-      "xpLair": 50000
+      "lair": "23"
     },
     "spellcasting": [
       {
@@ -19290,7 +19290,7 @@
     ],
     "cr": {
       "cr": "21",
-      "xpLair": 41000
+      "lair": "22"
     },
     "spellcasting": [
       {
@@ -19722,7 +19722,7 @@
     ],
     "cr": {
       "cr": "18",
-      "xpLair": 22000
+      "lair": "19"
     },
     "trait": [
       {
@@ -20450,7 +20450,7 @@
     ],
     "cr": {
       "cr": "24",
-      "xpLair": 75000
+      "lair": "25"
     },
     "spellcasting": [
       {
@@ -20739,7 +20739,7 @@
     ],
     "cr": {
       "cr": "22",
-      "xpLair": 50000
+      "lair": "23"
     },
     "spellcasting": [
       {
@@ -21381,7 +21381,7 @@
     ],
     "cr": {
       "cr": "24",
-      "xpLair": 75000
+      "lair": "25"
     },
     "spellcasting": [
       {
@@ -21959,7 +21959,7 @@
     ],
     "cr": {
       "cr": "23",
-      "xpLair": 62000
+      "lair": "24"
     },
     "spellcasting": [
       {
@@ -22794,7 +22794,7 @@
     ],
     "cr": {
       "cr": "20",
-      "xpLair": 33000
+      "lair": "21"
     },
     "spellcasting": [
       {
@@ -26891,7 +26891,7 @@
     ],
     "cr": {
       "cr": "17",
-      "xpLair": 20000
+      "lair": "18"
     },
     "spellcasting": [
       {
@@ -29067,7 +29067,7 @@
         ]
       },
       {
-        "name": "Detonate (Requires Arcane Bubble; Recharge 5-6)",
+        "name": "Detonate (Requires Arcane Bubble; {@recharge 5|m})",
         "entries": [
           "{@actSave dex} {@dc 17}, each creature of Doan's choice within a 60-foot {@variantrule Emanation [Area of Effect]|XPHB|Emanation} originating from him. {@actSaveFail} 38 ({@damage 7d10}) Fire damage. {@actSaveSuccess} Half damage."
         ]
@@ -29142,7 +29142,7 @@
     ],
     "cr": {
       "cr": "21",
-      "xpLair": 41000
+      "lair": "22"
     },
     "spellcasting": [
       {
@@ -37959,7 +37959,7 @@
     ],
     "languages": [
       "all",
-      "telepathy 1000 ft."
+      "telepathy 1,000 ft."
     ],
     "cr": "9",
     "spellcasting": [
@@ -38127,7 +38127,7 @@
     ],
     "languages": [
       "all",
-      "telepathy 1000 ft."
+      "telepathy 1,000 ft."
     ],
     "cr": "10",
     "trait": [
@@ -42195,7 +42195,7 @@
     ],
     "cr": {
       "cr": "23",
-      "xpLair": 62000
+      "lair": "24"
     },
     "spellcasting": [
       {
@@ -42982,7 +42982,7 @@
         ]
       },
       {
-        "name": "Pungent Eruption (Slug Form Only, Recharge 4-6)",
+        "name": "Pungent Eruption (Slug Form Only, {@recharge 4|m})",
         "entries": [
           "Baalzebul causes refuse and caustic liquid to spill from the ground at a point he can see within 300 feet. Each creature in a 15-foot-radius sphere centered on that point must make a {@dc 21} Constitution saving throw. Targets take 36 ({@damage 8d8}) acid damage on a failed save, or half as much on a successful one. Creatures that fail the save have the {@condition poisoned} condition for 1 minute."
         ]
@@ -44431,7 +44431,7 @@
     ],
     "cr": {
       "cr": "18",
-      "xpLair": 22000
+      "lair": "19"
     },
     "spellcasting": [
       {
@@ -49954,7 +49954,8 @@
       "survival": "+5"
     },
     "languages": [
-      "any one language (usually Common)"
+      "Common",
+      "Dwarvish"
     ],
     "cr": "1/2",
     "trait": [
@@ -51597,7 +51598,7 @@
     ],
     "cr": {
       "cr": "13",
-      "xpLair": 11500
+      "lair": "14"
     },
     "trait": [
       {
@@ -75442,7 +75443,7 @@
     ],
     "cr": {
       "cr": "7",
-      "xpLair": 3900
+      "lair": "8"
     },
     "spellcasting": [
       {
@@ -76006,7 +76007,7 @@
     ],
     "cr": {
       "cr": "11",
-      "xpLair": 8400
+      "lair": "12"
     },
     "trait": [
       {
@@ -85789,7 +85790,8 @@
       "survival": "+5"
     },
     "languages": [
-      "any one language (usually Common)"
+      "Common",
+      "Dwarvish"
     ],
     "cr": "1/2",
     "trait": [
@@ -88981,7 +88983,7 @@
       {
         "name": "Pounce",
         "entries": [
-          "If the cat moves at least 20 feet straight toward a creature then hits it with a claw attack on the same turn, that target must succeed on a DC13 Strength saving throw or be knocked {@condition prone}. If the target is {@condition prone}, the cat can make one bite attack against it as a bonus action."
+          "If the cat moves at least 20 feet straight toward a creature then hits it with a claw attack on the same turn, that target must succeed on a {@dc 13} Strength saving throw or be knocked {@condition prone}. If the target is {@condition prone}, the cat can make one bite attack against it as a bonus action."
         ]
       },
       {
@@ -91736,7 +91738,7 @@
     ],
     "cr": {
       "cr": "25",
-      "xpLair": 90000
+      "lair": "26"
     },
     "spellcasting": [
       {
@@ -98382,7 +98384,7 @@
     ],
     "cr": {
       "cr": "14",
-      "xpLair": 13000
+      "lair": "15"
     },
     "trait": [
       {
@@ -102145,7 +102147,7 @@
     ],
     "cr": {
       "cr": "18",
-      "xpLair": 22000
+      "lair": "19"
     },
     "trait": [
       {
@@ -110473,7 +110475,7 @@
     ],
     "cr": {
       "cr": "17",
-      "xpLair": 20000
+      "lair": "18"
     },
     "spellcasting": [
       {
@@ -116323,7 +116325,7 @@
         ]
       },
       {
-        "name": "Web (Spider Form Only; {@recharge 5})",
+        "name": "Web (Spider Form Only; {@recharge 5|m})",
         "entries": [
           "{@atk rw} {@hit 8} to hit, range 30/60 ft., one target. {@h}The target is {@condition restrained} by webbing. As an action, the {@condition restrained} target can make a {@dc 15} Strength check, bursting the webbing on a success. The webbing can also be attacked and destroyed (AC 10; hp 5; vulnerability to fire damage; immunity to bludgeoning, poison, and psychic damage)."
         ]
@@ -116520,7 +116522,7 @@
         ]
       },
       {
-        "name": "Web (Giant Spider Form Only Recharge 5–6)",
+        "name": "Web (Giant Spider Form Only; {@recharge 5|m})",
         "entries": [
           "{@atk rw} {@hit 8} to hit, range 30/60 ft., one target. {@h}The target is {@condition restrained} by webbing. As an action, the {@condition restrained} target can make a {@dc 15} Strength check, bursting the webbing on a success. The webbing can also be attacked and destroyed (AC 10; hp 5; vulnerability to fire damage; immunity to bludgeoning, poison, and psychic damage)."
         ]
@@ -126872,7 +126874,7 @@
     ],
     "cr": {
       "cr": "13",
-      "xpLair": 11500
+      "lair": "14"
     },
     "trait": [
       {
@@ -165928,7 +165930,7 @@
     "wis": 10,
     "cha": 4,
     "skill": {
-      "perception": "+12",
+      "perception": "+2",
       "stealth": "+5"
     },
     "senses": [
@@ -183924,7 +183926,7 @@
     ],
     "cr": {
       "cr": "21",
-      "xpLair": 41000
+      "lair": "22"
     },
     "trait": [
       {
@@ -194106,7 +194108,7 @@
     ],
     "cr": {
       "cr": "14",
-      "xpLair": 13000
+      "lair": "15"
     },
     "trait": [
       {
@@ -195620,7 +195622,7 @@
     ],
     "cr": {
       "cr": "14",
-      "xpLair": 13000
+      "lair": "15"
     },
     "spellcasting": [
       {
@@ -216822,7 +216824,7 @@
     ],
     "cr": {
       "cr": "5",
-      "xpLair": 2300
+      "lair": "6"
     },
     "trait": [
       {
@@ -216931,7 +216933,7 @@
     ],
     "cr": {
       "cr": "5",
-      "xpLair": 2300
+      "lair": "6"
     },
     "spellcasting": [
       {
@@ -224997,7 +224999,7 @@
     ],
     "cr": {
       "cr": "8",
-      "xpLair": 5000
+      "lair": "9"
     },
     "spellcasting": [
       {
@@ -234072,7 +234074,7 @@
     ],
     "cr": {
       "cr": "23",
-      "xpLair": 62000
+      "lair": "24"
     },
     "trait": [
       {
@@ -241625,7 +241627,7 @@
     ],
     "cr": {
       "cr": "19",
-      "xpLair": 25000
+      "lair": "20"
     },
     "trait": [
       {
@@ -243248,7 +243250,7 @@
     ],
     "cr": {
       "cr": "21",
-      "xpLair": 41000
+      "lair": "22"
     },
     "spellcasting": [
       {
@@ -247784,7 +247786,7 @@
     ],
     "cr": {
       "cr": "19",
-      "xpLair": 25000
+      "lair": "20"
     },
     "spellcasting": [
       {
@@ -273113,7 +273115,7 @@
     ],
     "cr": {
       "cr": "8",
-      "xpLair": 5000
+      "lair": "9"
     },
     "spellcasting": [
       {
@@ -274668,7 +274670,7 @@
     ],
     "cr": {
       "cr": "15",
-      "xpLair": 15000
+      "lair": "16"
     },
     "spellcasting": [
       {
@@ -294334,7 +294336,7 @@
     ],
     "cr": {
       "cr": "22",
-      "xpLair": 50000
+      "lair": "23"
     },
     "spellcasting": [
       {
@@ -309639,7 +309641,7 @@
         "name": "Spellcasting",
         "type": "spellcasting",
         "headerEntries": [
-          "The priest casts one of the following spells, using Wisdom as the spellcasting ability:"
+          "The priest casts one of the following spells, using Wisdom as the spellcasting ability (spell save {@dc 13}):"
         ],
         "will": [
           "{@spell Light|XPHB}",
@@ -317108,7 +317110,7 @@
     ],
     "cr": {
       "cr": "23",
-      "xpLair": 62000
+      "lair": "24"
     },
     "trait": [
       {
@@ -318760,7 +318762,7 @@
     ],
     "cr": {
       "cr": "15",
-      "xpLair": 15000
+      "lair": "16"
     },
     "spellcasting": [
       {
@@ -335852,7 +335854,7 @@
     ],
     "cr": {
       "cr": "9",
-      "xpLair": 5900
+      "lair": "10"
     },
     "spellcasting": [
       {
@@ -343616,7 +343618,7 @@
         ]
       },
       {
-        "name": "Plague Winds (Fiend Form Only; Recharge 5-6)",
+        "name": "Plague Winds (Fiend Form Only; {@recharge 5|m})",
         "entries": [
           "The tlacatecolo emits a chilling, disease-ridden wind in a 60-foot line that is 10 feet wide. Each creature in that area must succeed on a {@dc 13} Constitution saving throw or take 26 ({@damage 4d12}) cold damage and become {@condition poisoned}.",
           "While {@condition poisoned} in this way, the creature can't regain hit points. At the end of every hour, the creature must succeed on a {@dc 13} Constitution saving throw or gain 1 level of {@condition exhaustion}. If the creature is in direct sunlight when it makes this saving throw, it automatically succeeds on the save.",
@@ -345803,7 +345805,7 @@
     ],
     "cr": {
       "cr": "13",
-      "xpLair": 11500
+      "lair": "14"
     },
     "trait": [
       {
@@ -365189,7 +365191,7 @@
     ],
     "cr": {
       "cr": "11",
-      "xpLair": 8400
+      "lair": "12"
     },
     "spellcasting": [
       {
@@ -365440,7 +365442,7 @@
     ],
     "cr": {
       "cr": "17",
-      "xpLair": 20000
+      "lair": "18"
     },
     "spellcasting": [
       {
@@ -375485,7 +375487,7 @@
     ],
     "cr": {
       "cr": "15",
-      "xpLair": 15000
+      "lair": "16"
     },
     "spellcasting": [
       {
@@ -383181,7 +383183,7 @@
     ],
     "cr": {
       "cr": "23",
-      "xpLair": 62000
+      "lair": "24"
     },
     "spellcasting": [
       {
@@ -392494,7 +392496,7 @@
       {
         "name": "Tail",
         "entries": [
-          "{@hit 7} to hit, reach 10 ft., one target. {@h}18 ({@damage 4d6 + 4}) bludgeoning damage. Succeed on a DC14 Strength saving throw or be knocked {@condition prone}."
+          "{@hit 7} to hit, reach 10 ft., one target. {@h}18 ({@damage 4d6 + 4}) bludgeoning damage. Succeed on a {@dc 14} Strength saving throw or be knocked {@condition prone}."
         ]
       }
     ]
@@ -394647,7 +394649,7 @@
         ]
       },
       {
-        "name": "Plague Winds (Fiend Form Only; Recharge 5-6)",
+        "name": "Plague Winds (Fiend Form Only; {@recharge 5|m})",
         "entries": [
           "The tlacatecolo emits a chilling, disease-ridden wind in a 60-foot line that is 10 feet wide. Each creature in that area must succeed on a {@dc 13} Constitution saving throw or take 26 ({@damage 4d12}) cold damage and become {@condition poisoned}.",
           "While {@condition poisoned} in this way, the creature can't regain hit points. At the end of every hour, the creature must succeed on a {@dc 13} Constitution saving throw or gain 1 level of {@condition exhaustion}. If the creature is in direct sunlight when it makes this saving throw, it automatically succeeds on the save.",
@@ -408619,7 +408621,7 @@
     ],
     "cr": {
       "cr": "21",
-      "xpLair": 41000
+      "lair": "22"
     },
     "spellcasting": [
       {
@@ -409817,7 +409819,7 @@
     ],
     "cr": {
       "cr": "13",
-      "xpLair": 11500
+      "lair": "14"
     },
     "spellcasting": [
       {
@@ -410108,7 +410110,7 @@
     ],
     "cr": {
       "cr": "14",
-      "xpLair": 13000
+      "lair": "15"
     },
     "spellcasting": [
       {
@@ -411279,7 +411281,7 @@
     ],
     "cr": {
       "cr": "15",
-      "xpLair": 15000
+      "lair": "16"
     },
     "spellcasting": [
       {
@@ -415059,7 +415061,7 @@
     ],
     "cr": {
       "cr": "17",
-      "xpLair": 20000
+      "lair": "18"
     },
     "spellcasting": [
       {
@@ -417222,7 +417224,7 @@
     ],
     "cr": {
       "cr": "7",
-      "xpLair": 3900
+      "lair": "8"
     },
     "spellcasting": [
       {
@@ -419158,7 +419160,7 @@
     ],
     "cr": {
       "cr": "12",
-      "xpLair": 10000
+      "lair": "13"
     },
     "trait": [
       {
@@ -429374,7 +429376,7 @@
     ],
     "cr": {
       "cr": "6",
-      "xpLair": 2900
+      "lair": "7"
     },
     "trait": [
       {

@@ -1,4 +1,4 @@
-import { applyRecharge, rechargeTargets, type Board, type RechargeTarget } from "./board.ts";
+import { applyRecharge, rechargeTargets, resetTurnResources, type Board, type RechargeTarget } from "./board.ts";
 import {
 	type ChangeEvent,
 	useCallback,
@@ -658,8 +658,13 @@ export default function useEncounterView(): EncounterViewModel {
 	const startTurn = useCallback(
 		(next: EncounterViewState, turn: string | null, preferredId?: string) => {
 			const board = next.dmBoard as Board | undefined;
-			const targets = board ? rechargeTargets(board, next.monsters, turn) : [];
-			applyEncounterUpdate(next, { preferredId });
+			const nextBoard =
+				board && turn !== null && !board.custom ? resetTurnResources(board, turn) : board;
+			const targets = nextBoard ? rechargeTargets(nextBoard, next.monsters, turn) : [];
+			applyEncounterUpdate(
+				nextBoard && nextBoard !== board ? { ...next, dmBoard: nextBoard } : next,
+				{ preferredId },
+			);
 			pendingRecharge.current = null;
 			if (!targets.length) return;
 			const key = crypto.randomUUID();

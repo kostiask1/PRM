@@ -54,6 +54,7 @@ import {
 	FORMAT_TEXT_COMMAND,
 	KEY_DOWN_COMMAND,
 	OUTDENT_CONTENT_COMMAND,
+	PASTE_COMMAND,
 	type EditorState,
 	type LexicalEditor,
 	type LexicalNode,
@@ -82,9 +83,7 @@ import {
 } from "../../../entities/history/index.js";
 import "../../../assets/components/EditableField.css";
 import "../../../assets/components/EntityLink.css";
-import { classNames } from "../../../shared/lib/index.js";
-import { lang } from "../../../shared/lib/index.js";
-import { parseUrl } from "../../../shared/lib/index.js";
+import { classNames, lang, normalizeExternalUrl, parseUrl } from "../../../shared/lib/index.js";
 import { requestMentionSelection } from "../model/mentionPicker.ts";
 import { applyHistoryCaretSourceOffset } from "../model/historyCaret.ts";
 import {
@@ -574,7 +573,7 @@ function useCommandHandlers({
 	);
 
 	useLayoutEffect(() => {
-		return editor.registerCommand(
+		const unregisterKeyDown = editor.registerCommand(
 			KEY_DOWN_COMMAND,
 			(event) => {
 				handleKeyDown(event);
@@ -582,7 +581,34 @@ function useCommandHandlers({
 			},
 			COMMAND_PRIORITY_HIGH,
 		);
-	}, [editor, handleKeyDown]);
+		const unregisterPaste = editor.registerCommand(
+			PASTE_COMMAND,
+			(event) => {
+				if (!isTextareaType(type) || isDisabled) return false;
+				if (!(event instanceof ClipboardEvent)) return false;
+				if (event.clipboardData?.files?.length) return false;
+				const plainText = event.clipboardData?.getData("text/plain") || "";
+				const externalUrl = normalizeExternalUrl(plainText);
+				if (!externalUrl) return false;
+
+				event.preventDefault();
+				editor.update(() => {
+					const selection = $getSelection();
+					const selectedText = getEditableSelectedMentionText(selection);
+					$insertMentionAtSelection(
+						externalUrl,
+						selectedText || externalUrl,
+					);
+				});
+				return true;
+			},
+			COMMAND_PRIORITY_HIGH,
+		);
+		return () => {
+			unregisterKeyDown();
+			unregisterPaste();
+		};
+	}, [editor, handleKeyDown, isDisabled, type]);
 }
 
 interface MentionTooltipState {
@@ -1226,6 +1252,11 @@ export default function EditableField({
 
 	const openMentionModal = useCallback(
 		async (mentionName: string) => {
+			const externalUrl = normalizeExternalUrl(mentionName);
+			if (externalUrl) {
+				window.open(externalUrl, "_blank", "noopener,noreferrer");
+				return;
+			}
 			await openEntityLinkModal({
 				campaignSlug: resolvedCampaignSlug,
 				currentEntityIdentity,

@@ -415,6 +415,8 @@ import {
 	getNoteListLabel,
 	getNoteListPreview,
 	formatEntityMention,
+	isExternalUrl,
+	normalizeExternalUrl,
 	splitEntityMentions,
 	getNotesForRender,
 	isNoteEmpty,
@@ -6519,7 +6521,7 @@ await run(
 				"if (isEncounterCharacterParticipant(selected)) {",
 				'<CharacterCard character={selected} campaignSlug={props.campaignSlug} type="characters" viewMode="modal" showDeleteButton={false} onChange={props.onCharacterChange(props.getParticipantInstanceId(selected))} />',
 				"function EncounterMonsterStatBlock({ monster, props, layoutMode }",
-				"monster={monster as BestiaryMonster}",
+				"monster={displayMonster as BestiaryMonster}",
 				"onAiAction={sourceAvailable ? () => props.onAiAction(monster) : undefined}",
 				"onFieldEdit={sourceAvailable ? () => props.onFieldEdit(monster) : undefined}",
 				"onTokenImageChange={sourceAvailable ? (_, imageUrl) => props.onTokenImageChange(monster, imageUrl) : undefined}",
@@ -6591,7 +6593,7 @@ await run(
 				"monster={monster}",
 				"isDragging={isDragging}",
 				"hpDrafts={hpEditing.drafts}",
-				"selectedInstanceId={board.custom ? undefined : selectedParticipantId}",
+				"selectedInstanceId={board.custom || !board.single ? undefined : selectedParticipantId}",
 				"view={view}",
 				"onSelect={monsterInteractions.select}",
 				"onHpChange={hpEditing.onChange}",
@@ -7510,9 +7512,11 @@ await run("DM screen resolves spent recharge dice per creature and per group", a
 	const { initial, resources, rechargeTargets, applyRecharge } = await import("../src/pages/encounter/model/board.ts");
 	const a = { instanceId: "a", action: [{ name: "Void Warp {@recharge 5}" }] };
 	const b = { instanceId: "b", bonus: [{ name: "Flame {@recharge}" }] };
+	const c = { instanceId: "c", action: [{ name: "Web (Spider Form Only; {@recharge 5|m})" }] };
 	const spent = (m) => resources(m).map((r) => ({ ...r, left: 0 }));
-	const board = { ...initial, resources: { a: spent(a), b: spent(b) } };
+	const board = { ...initial, resources: { a: spent(a), b: spent(b), c: spent(c) } };
 	assert.equal(resources(a, board.resources.a).length, 1);
+	assert.deepEqual(resources(c).map((r) => [r.name, r.threshold]), [["Web (Spider Form Only)", 5]]);
 	assert.deepEqual(resources(a, [], ["Void Warp"]), []);
 	assert.equal(rechargeTargets(board, [a, b], "a").length, 1);
 	const group = rechargeTargets(board, [a, b], null);
@@ -15655,9 +15659,6 @@ await run(
 				"const entities = await loadMentionPickerEntities(",
 				"context.campaignSlug,",
 				"currentLanguage,",
-				"if (entities.length === 0) {",
-				"cancelMentionPicker(context.callbacks, dispatch);",
-				"return;",
 				"openMentionPickerModal(entities, context.callbacks, dispatch);",
 				"} catch (err) {",
 				'console.error("Error opening mention picker:", err);',
@@ -20943,6 +20944,64 @@ await run("entity mentions survive Lexical markdown and JSON round trips", () =>
 			assert.equal($convertToMarkdownString(transformers, undefined, true).replace(/\u200B/g, ""), expected);
 		}, { discrete: true });
 	}
+});
+
+await run("external URL helpers and mention round trips support website links", () => {
+	assert.equal(isExternalUrl("https://example.com/map"), true);
+	assert.equal(isExternalUrl("http://example.com"), true);
+	assert.equal(isExternalUrl("  https://uk.wikipedia.org/wiki/Дракон_(D&D)  "), true);
+	assert.equal(isExternalUrl("example.com/map"), false);
+	assert.equal(normalizeExternalUrl("example.com/map", { allowBareDomain: true }), "https://example.com/map");
+	assert.equal(normalizeExternalUrl("example.com/map"), null);
+	assert.equal(
+		normalizeExternalUrl("https://example.com/path[1]"),
+		"https://example.com/path%5B1%5D",
+	);
+	assert.equal(
+		normalizeExternalUrl("https://uk.wikipedia.org/wiki/Дракон_(D&D)"),
+		"https://uk.wikipedia.org/wiki/Дракон_(D&D)",
+	);
+	assert.equal(normalizeExternalUrl("javascript:alert(1)", { allowBareDomain: true }), null);
+	assert.equal(normalizeExternalUrl("data:text/html,<h1>x</h1>", { allowBareDomain: true }), null);
+	assert.equal(normalizeExternalUrl("https://example.com with spaces"), null);
+	assert.equal(normalizeExternalUrl("Ілара", { allowBareDomain: true }), null);
+
+	const bareLink = formatEntityMention("https://example.com");
+	const labeledLink = formatEntityMention("https://example.com/map", "Мапа міста } \\");
+	assert.equal(bareLink, "[https://example.com]");
+	assert.deepEqual(splitEntityMentions(bareLink), [
+		{ name: "https://example.com", text: "https://example.com", raw: bareLink },
+	]);
+	assert.deepEqual(splitEntityMentions(labeledLink), [
+		{ name: "https://example.com/map", text: "Мапа міста } \\", raw: labeledLink },
+	]);
+	assert.equal(getNoteListLabel({ text: "Див. [https://example.com/map]{Мапа} тут" }), "Див. Мапа тут");
+	assert.equal(getNoteListPreview({ text: "Див. [https://example.com/map]{Мапа} тут" }).text, "Див. [https://example.com/map]{Мапа} тут");
+
+	const transformers = [
+		HEADING, QUOTE, UNORDERED_LIST, ORDERED_LIST,
+		BOLD_STAR, BOLD_UNDERSCORE, ITALIC_STAR, ITALIC_UNDERSCORE,
+		MENTION_TRANSFORMER,
+	];
+	const editor = createEditor({
+		namespace: "external-url-round-trip",
+		nodes: [HeadingNode, QuoteNode, ListNode, ListItemNode, MentionNode],
+		onError(error) { throw error; },
+	});
+	const source = `Сайт ${bareLink} і ${labeledLink}.`;
+	let details;
+	let output;
+	editor.update(() => {
+		$convertFromMarkdownString(source, transformers, undefined, true, false);
+		const mentions = $getRoot().getAllTextNodes().filter($isMentionNode);
+		details = mentions.map((mention) => [mention.__mentionName, mention.getTextContent()]);
+		output = $convertToMarkdownString(transformers, undefined, true).replace(/\u200B/g, "");
+	}, { discrete: true });
+	assert.deepEqual(details, [
+		["https://example.com", "https://example.com"],
+		["https://example.com/map", "Мапа міста } \\"],
+	]);
+	assert.equal(output, source);
 });
 
 await run("mention editor edits a link until a second trailing Space exits it", async () => {
@@ -27194,6 +27253,10 @@ await run("campaign graph builds nodes and mention edges", () => {
 		["Джордж", "Ілара"],
 	);
 	assert.deepEqual(
+		extractBracketMentions("Сайт [https://example.com] і [https://example.com/map]{Мапа} та [Ілара]"),
+		["Ілара"],
+	);
+	assert.deepEqual(
 		extractBracketMentions("[] [   ] [ Один   Два ] [Один   Два] [Рядок\nдалі]"),
 		["Один Два", "Один Два"],
 	);
@@ -27775,6 +27838,44 @@ await run("tooltip model coordinates nesting, timers, and viewport layout", () =
 	);
 	assert.deepEqual(aboveAndClamped, { top: 92, left: 8, ready: true });
 
+	// Tall tooltip overflowing bottom and top moves to the right without overlapping trigger
+	const sideRight = calculateTooltipPosition(
+		{ left: 100, top: 200, right: 200, bottom: 220, width: 100, height: 20 },
+		{ left: 0, top: 0, right: 350, bottom: 500, width: 350, height: 500 },
+		1000,
+		600,
+	);
+	assert.deepEqual(sideRight, { top: 8, left: 208, ready: true });
+	assert.equal(sideRight.left >= 200 + 8, true);
+
+	// Tall tooltip near right edge moves to the left without overlapping trigger
+	const sideLeft = calculateTooltipPosition(
+		{ left: 700, top: 200, right: 820, bottom: 220, width: 120, height: 20 },
+		{ left: 0, top: 0, right: 350, bottom: 500, width: 350, height: 500 },
+		1000,
+		600,
+	);
+	assert.deepEqual(sideLeft, { top: 8, left: 342, ready: true });
+	assert.equal(sideLeft.left + 350 <= 700 - 8, true);
+
+	// Wide tall tooltip narrows via maxWidth to fit on the roomier side (>= 320px)
+	const sideNarrowed = calculateTooltipPosition(
+		{ left: 100, top: 250, right: 200, bottom: 270, width: 100, height: 20 },
+		{ left: 0, top: 0, right: 680, bottom: 550, width: 680, height: 550 },
+		700,
+		600,
+	);
+	assert.deepEqual(sideNarrowed, { top: 8, left: 208, maxWidth: 484, ready: true });
+
+	// Very narrow viewport where neither side has >= 320px falls back to clamped vertical placement
+	const narrowFallback = calculateTooltipPosition(
+		{ left: 120, top: 200, right: 200, bottom: 220, width: 80, height: 20 },
+		{ left: 0, top: 0, right: 300, bottom: 550, width: 300, height: 550 },
+		340,
+		500,
+	);
+	assert.deepEqual(narrowFallback, { top: 8, left: 10, ready: true });
+
 	const observed = [];
 	const unsubscribe = subscribeActiveTooltip((id) => observed.push(id));
 	setTooltipParent("tooltip-child", "tooltip-root");
@@ -27838,7 +27939,7 @@ await run("nested tooltips preserve ancestor visibility and interactive rules li
 
 	assert.doesNotMatch(tooltipSource, /hiddenByChild/);
 	assert.match(tooltipSource, /isOverDescendant/);
-	assert.match(rulesLinkSource, /<Tooltip content=\{resolvedContent\} interactive>/);
+	assert.match(rulesLinkSource, /<Tooltip content=\{resolvedContent\} delay=\{400\} interactive>/);
 });
 
 await run("button model preserves sizes, classes, and icon stroke rules", () => {
@@ -48931,12 +49032,19 @@ await run("content tokens parse hit and recharge tags safely", () => {
 		"(Recharge 5-6) Breath.",
 	);
 	assert.equal(preprocessTags("{@recharge 5} Breath."), "(Recharge 5-6) Breath.");
+	assert.equal(preprocessTags("{@recharge 5|m}"), "Recharge 5-6");
+	assert.equal(preprocessTags("{@recharge|m}"), "Recharge 6");
+	assert.equal(preprocessTags("{@recharge 4-6|m}"), "Recharge 4-6");
+	assert.equal(
+		preprocessTags("Web (Spider Form Only; {@recharge 5|m})"),
+		"Web (Spider Form Only; Recharge 5-6)",
+	);
 	const taggedRecharge = extractContentTokens(
-		"{@recharge 4}, {@recharge 5-6}, {@recharge}",
+		"{@recharge 4}, {@recharge 5-6}, {@recharge}, {@recharge 5|m}",
 	);
 	assert.deepEqual(
 		taggedRecharge.map((token) => token.recharge),
-		["(Recharge 4-6)", "(Recharge 5-6)", "(Recharge 6)"],
+		["(Recharge 4-6)", "(Recharge 5-6)", "(Recharge 6)", "Recharge 5-6"],
 	);
 
 	const damage = extractContentTokens("take 10 ({@damage 3d6}) fire damage.");
@@ -49294,6 +49402,9 @@ await run("parser localizes combat, save, and display tags for creatures and spe
 		["{@recharge}", "(Recharge 6)", "(Перезаряджання 6)"],
 		["{@recharge 5}", "(Recharge 5-6)", "(Перезаряджання 5-6)"],
 		["{@recharge 4-6}", "(Recharge 4-6)", "(Перезаряджання 4-6)"],
+		["{@recharge|m}", "Recharge 6", "Перезаряджання 6"],
+		["{@recharge 5|m}", "Recharge 5-6", "Перезаряджання 5-6"],
+		["{@recharge 4-6|m}", "Recharge 4-6", "Перезаряджання 4-6"],
 		["{@d20 8}", "+8", "+8"],
 		["{@class Druid|WoW}", "Druid", "Druid"],
 		["{@class Druid|WoW|Archdruid}", "Archdruid", "Archdruid"],
@@ -49308,6 +49419,12 @@ await run("parser localizes combat, save, and display tags for creatures and spe
 		assert.equal(preprocessTags(tag, ukTranslate), ukExpected, `UK: ${tag}`);
 	}
 
+	const { formatRechargeLabel } = await import("../src/entities/reference/model/parserTags.ts");
+	assert.equal(formatRechargeLabel("Recharge 5-6"), "Recharge 5-6");
+	assert.equal(formatRechargeLabel("(Recharge 5-6)"), "(Recharge 5-6)");
+	assert.equal(formatRechargeLabel("Recharge 5-6", ukTranslate), "Перезаряджання 5-6");
+	assert.equal(formatRechargeLabel("(Recharge 5-6)", ukTranslate), "(Перезаряджання 5-6)");
+
 	const [rechargeToken] = extractContentTokens("{@recharge 5}");
 	assert.deepEqual(
 		getContentTokenRenderPlan(rechargeToken, { translate: ukTranslate }),
@@ -49320,6 +49437,22 @@ await run("parser localizes combat, save, and display tags for creatures and spe
 				type: "recharge",
 				threshold: 5,
 				label: "(Перезаряджання 5-6)",
+			},
+		},
+	);
+	const [minimalRechargeToken] = extractContentTokens("{@recharge 5|m}");
+	assert.equal(minimalRechargeToken.recharge, "Recharge 5-6");
+	assert.deepEqual(
+		getContentTokenRenderPlan(minimalRechargeToken, { translate: ukTranslate }),
+		{
+			kind: "roll",
+			formula: "1d6",
+			displayText: "Перезаряджання 5-6",
+			keyPrefix: "re",
+			context: {
+				type: "recharge",
+				threshold: 5,
+				label: "Перезаряджання 5-6",
 			},
 		},
 	);
@@ -84413,6 +84546,7 @@ await run("Shared encounter board mutators enforce geometry, system phases, and 
 		findFreeCell,
 		resizeBoard,
 		configureBoard,
+		resetTurnResources,
 		upsertPhase,
 		mutateTile,
 		mutateTracker,
@@ -84461,6 +84595,56 @@ await run("Shared encounter board mutators enforce geometry, system phases, and 
 	assert.equal(board.tiles.some((t) => t.kind === "notes" && t.x === 1 && t.y === 0), true);
 	board = mutateTracker(board, goblin, "g1", { action: "remove", trackerName: "Heat Shield" });
 	assert.equal(board.resources.g1.length, 0);
+
+	// Initiative mode toggling converts mutually exclusive Phase <-> Round tracker resets
+	board = upsertPhase(board, { action: "add", phaseId: "lava", name: "Lava Wave", start: 1, every: 1 });
+	board = {
+		...board,
+		custom: true,
+		resources: {
+			g1: [
+				{ custom: true, name: "Phase Token", max: 2, left: 0, reset: "Phase", phaseId: "lava" },
+				{ custom: true, name: "DM Token", max: 1, left: 0, reset: "DM" },
+				{ custom: true, name: "Manual Token", max: 3, left: 1, reset: "Manual" },
+				{ custom: true, name: "Breath", max: 1, left: 0, reset: "Recharge", threshold: 5 },
+			],
+			g2: [{ custom: true, name: "Other Token", max: 2, left: 0, reset: "Phase", phaseId: "dm" }],
+		},
+	};
+	board = configureBoard(board, { groupInitiative: false });
+	assert.equal(board.custom, false);
+	assert.deepEqual(board.resources.g1, [
+		{ custom: true, name: "Phase Token", max: 2, left: 0, reset: "Round" },
+		{ custom: true, name: "DM Token", max: 1, left: 0, reset: "Round" },
+		{ custom: true, name: "Manual Token", max: 3, left: 1, reset: "Manual" },
+		{ custom: true, name: "Breath", max: 1, left: 0, reset: "Recharge", threshold: 5 },
+	]);
+	assert.deepEqual(board.resources.g2, [
+		{ custom: true, name: "Other Token", max: 2, left: 0, reset: "Round" },
+	]);
+
+	// resetTurnResources resets only Round/DM trackers for the active participant
+	const afterTurn = resetTurnResources(board, "g1");
+	assert.equal(afterTurn.resources.g1[0].left, 2);
+	assert.equal(afterTurn.resources.g1[1].left, 1);
+	assert.equal(afterTurn.resources.g1[2].left, 1);
+	assert.equal(afterTurn.resources.g1[3].left, 0);
+	assert.equal(afterTurn.resources.g2[0].left, 0);
+	assert.equal(resetTurnResources(afterTurn, "g1"), afterTurn);
+
+	// Toggling back to group initiative converts Round -> Phase (dm)
+	board = configureBoard(board, { groupInitiative: true });
+	assert.equal(board.custom, true);
+	assert.deepEqual(board.resources.g1[0], {
+		custom: true,
+		name: "Phase Token",
+		max: 2,
+		left: 0,
+		reset: "Phase",
+		phaseId: "dm",
+	});
+	assert.equal(board.resources.g1[2].reset, "Manual");
+	assert.equal(board.resources.g1[3].reset, "Recharge");
 });
 
 await run("AI chat tool contracts validate encounter board, phase, tile, tracker, and combat state tools", async () => {

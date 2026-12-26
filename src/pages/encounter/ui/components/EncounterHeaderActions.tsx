@@ -210,7 +210,6 @@ function EncounterViewModeControls({
 				aria-label={lang.t("List")}
 				aria-pressed={displayMode === "single"}
 				onClick={() => onDisplayMode("single")}
-				title={lang.t("List")}
 			>
 				{lang.t("List")}
 			</Button>
@@ -221,7 +220,6 @@ function EncounterViewModeControls({
 				aria-pressed={displayMode === "grid"}
 				onClick={() => onDisplayMode("grid")}
 				aria-label={`${lang.t("Grid")} (${displayedMonsterCount})`}
-				title={lang.t("Grid")}
 			>
 				{lang.t("Grid")}
 			</Button>

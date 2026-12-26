@@ -833,11 +833,15 @@ export default function BoardView({
 							</div>
 							{gridMonsters
 								.filter((m) => b.hidden.includes(species(m)))
-								.map((m) => (
-									<button key={m.instanceId} onClick={() => add("live", species(m))}>
-										{lang.t("Restore")} · {m.name}
-									</button>
-								))}
+								.map((m) => {
+									const rawName = String(m.name ?? "");
+									const displayName = rawName.replace(/\s+#\d+$/, "").trim() || rawName;
+									return (
+										<button key={m.instanceId} onClick={() => add("live", species(m))}>
+											{lang.t("Restore")} · {displayName}
+										</button>
+									);
+								})}
 						</div>
 					)}
 				</Modal>

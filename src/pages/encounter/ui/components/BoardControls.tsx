@@ -12,6 +12,7 @@ import {
 import {
 	SYSTEM_PHASE_IDS,
 	activate,
+	convertResourcesForInitiativeMode,
 	participantPhase,
 	available,
 	step,
@@ -523,7 +524,13 @@ export function InitiativeControl({
 				className="EncounterBoard__menuSwitch"
 				checked={b.custom}
 				label={lang.t("Group initiative")}
-				onChange={(custom) => patch({ custom, dc })}
+				onChange={(custom) =>
+					patch({
+						custom,
+						dc,
+						resources: convertResourcesForInitiativeMode(b.resources, custom),
+					})
+				}
 			/>
 			{b.custom && (
 				<label className="EncounterBoard__dcRow">
@@ -577,7 +584,12 @@ export function Trackers({
 	function open(index: number) {
 		const r = list[index];
 		setPhase(r?.phaseId ?? "dm");
-		setReset(r?.reset === "DM" ? "Phase" : (r?.reset ?? "Manual"));
+		const rawReset = r?.reset ?? "Manual";
+		if (b.custom) {
+			setReset(rawReset === "DM" || rawReset === "Round" ? "Phase" : rawReset);
+		} else {
+			setReset(rawReset === "DM" || rawReset === "Phase" ? "Round" : rawReset);
+		}
 		setEdit(index);
 	}
 	const save = (rows: Resource[]) => patch({ resources: { ...b.resources, [id]: rows } });
@@ -647,6 +659,13 @@ export function Trackers({
 							e.preventDefault();
 							const f = new FormData(e.currentTarget),
 								max = Number(f.get("max"));
+							const effectiveReset: Resource["reset"] = b.custom
+								? reset === "Round" || reset === "DM"
+									? "Phase"
+									: reset
+								: reset === "Phase" || reset === "DM"
+									? "Round"
+									: reset;
 							const rows = [...list];
 							rows[edit] = {
 								custom: true,
@@ -654,9 +673,9 @@ export function Trackers({
 								max,
 								left: Math.min(max, Number(f.get("left") || max)),
 								source: item?.source,
-								reset,
-								...(reset === "Phase" ? { phaseId: phase } : {}),
-								...(reset === "Recharge" ? { threshold: Number(f.get("threshold")) } : {}),
+								reset: effectiveReset,
+								...(effectiveReset === "Phase" ? { phaseId: phase } : {}),
+								...(effectiveReset === "Recharge" ? { threshold: Number(f.get("threshold")) } : {}),
 							};
 							save(rows);
 							setEdit(null);
@@ -702,14 +721,16 @@ export function Trackers({
 								value={reset}
 								onChange={(e) => setReset(e.target.value as Resource["reset"])}
 							>
-								{(["Manual", "Phase", "Round", "Recharge"] as const).map((key, i) => (
-									<option value={key} key={key}>
-										{lang.t(["Manual", "Start of phase", "Start of round", "Recharge"][i])}
-									</option>
-								))}
+								<option value="Manual">{lang.t("Manual")}</option>
+								{b.custom ? (
+									<option value="Phase">{lang.t("Start of phase")}</option>
+								) : (
+									<option value="Round">{lang.t("Start of turn")}</option>
+								)}
+								<option value="Recharge">{lang.t("Recharge")}</option>
 							</Select>
 						</label>
-						{reset === "Phase" && (
+						{b.custom && reset === "Phase" && (
 							<label>
 								{lang.t("Phase")}
 								<Select
