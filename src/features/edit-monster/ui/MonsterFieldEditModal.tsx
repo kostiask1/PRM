@@ -1,3 +1,5 @@
+import CocFields from "./CocFields.tsx";
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import {
 	type ChangeEvent,
 	type ComponentType,
@@ -551,7 +553,7 @@ export default function MonsterFieldEditModal({
 		<Modal
 			title={ruleInsertTarget ? lang.t("Insert parsed content") : title}
 			headerActions={
-				ruleInsertTarget ? null : (
+				ruleInsertTarget || (coc && draft.coc7) ? null : (
 					<Button
 						variant="ghost"
 						size={Button.SIZES.SMALL}
@@ -615,7 +617,7 @@ export default function MonsterFieldEditModal({
 									JSON
 								</Button>
 							</div>
-							{editMode === "fields" ? (
+							{editMode === "fields" && coc && draft.coc7 ? <CocFields draft={draft} update={updateDraft}/> : editMode === "fields" ? (
 								<MonsterFieldSections
 									nameField={renderInputField("name", "Name")}
 									metaFields={

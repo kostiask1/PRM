@@ -1,3 +1,4 @@
+import { CocStats, CocAbilities } from "./CocMonster.tsx";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import React, {
 	useRef,
@@ -345,7 +346,14 @@ interface HeaderDetailsProps {
 export function MonsterHeaderDetails(props: HeaderDetailsProps) {
 	const { monster, model, helpers } = props;
 	if (coc && monster.coc7) return <div className="MonsterStatBlock__header__details">
-		<MonsterNameRow {...props} onAiAction={undefined} />
+		<div className="MonsterStatBlock__identity">
+			<MonsterNameRow {...props} onAiAction={undefined} />
+			{!props.isGridLayout && !monster.instanceId && <div className="MonsterStatBlock__metaLine">
+				<strong>{lang.t("Source")}:</strong> {monster.source==="COC7" ? "Call of Cthulhu 7e (COC7)" : props.sourceLabel}
+			</div>}
+		</div>
+		<CocStats data={monster.coc7}/>
+		{!props.isGridLayout && <CocAbilities data={monster.coc7}/>}
 	</div>;
 	return (
 		<div className="MonsterStatBlock__header__details">
@@ -409,7 +417,7 @@ function MonsterNameRow(props: HeaderDetailsProps) {
 				icon="edit"
 				className="MonsterStatBlock__editButton"
 				titleKey="Edit creature"
-				showLabel
+				showLabel={!coc || !props.isGridLayout}
 			/>
 			<MonsterCallbackAction
 				monster={monster}

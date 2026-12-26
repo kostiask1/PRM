@@ -1,5 +1,5 @@
 import { coc } from "../../../shared/lib/gameSystem.ts";
-import CocMonster from "./CocMonster.tsx";
+import CocMonster, { CocAbilities } from "./CocMonster.tsx";
 import { useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import {
 	bestiaryApi,
@@ -298,7 +298,7 @@ export default function MonsterStatBlock({
 					renderSenses={renderSenses}
 				/>
 			</div>
-			{coc && monster.coc7 ? <CocMonster data={monster.coc7} /> : isGridLayout && <div className="MonsterStatBlock__abilities"><MonsterAbilities model={model} helpers={helpers} onRoll={requestDiceRoll} /></div>}
+			{coc && monster.coc7 ? <>{isGridLayout && <CocAbilities data={monster.coc7}/>}<CocMonster data={monster.coc7}/></> : isGridLayout && <div className="MonsterStatBlock__abilities"><MonsterAbilities model={model} helpers={helpers} onRoll={requestDiceRoll} /></div>}
 			<LegacySpellcastingSection loading={loadingSpells} groups={spellGroups} helpers={helpers} />
 			<StructuredSpellcastingSection entries={spellcastingPlacements.standalone} helpers={helpers} />
 			<MonsterActionList actions={getMonsterEntries(monster.trait)} spellcastingEntries={spellcastingPlacements.trait} title="Traits" field="trait" helpers={helpers} />

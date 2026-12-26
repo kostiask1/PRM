@@ -914,3 +914,10 @@
 		align-items: flex-start;
 	}
 }
+
+.CocFields {display:grid;gap:12px}
+.CocFields__grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.CocFields__action {display:grid;grid-template-columns:1.3fr .7fr 1fr auto;align-items:end;gap:8px}
+.CocFields label,.CocFields input {min-width:0;width:100%}
+.CocFields textarea {height:auto;resize:vertical}
+@media(max-width:560px){.CocFields__action {grid-template-columns:1fr 1fr}}

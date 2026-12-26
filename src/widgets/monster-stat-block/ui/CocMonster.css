@@ -1,0 +1,12 @@
+.CocStats__action,.CocStats__extra {display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;line-height:1.45}
+.CocStats__action small {color:var(--muted)}
+.CocStats__action > :last-child:not(:nth-child(2)) {margin-left:auto}
+.CocStats__extra {border-top:1px solid var(--border);padding-top:5px}
+.CocStats .MonsterStatBlock__statItem:nth-child(4) {color:var(--accent);font-weight:700}
+.MonsterStatBlock .CocAbilities .MonsterStatBlock__ability_box {min-width:0}
+.MonsterStatBlock .CocAbilities .MonsterStatBlock__abilityModifier {cursor:pointer}
+.MonsterStatBlock__grid .CocStats .MonsterStatBlock__properties {display:grid;gap:4px}
+
+.MonsterStatBlock__grid:has(.CocStats) .MonsterStatBlock__editButton {min-width:22px;width:22px;padding:0;border:none}
+.MonsterStatBlock__grid .CocStats__action {gap:2px 6px}
+.MonsterStatBlock__grid .CocStats__extra {padding-top:3px}

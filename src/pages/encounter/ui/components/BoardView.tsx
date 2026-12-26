@@ -36,7 +36,7 @@ import {
 import type { ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { MonsterStatBlock } from "../../../../widgets/monster-stat-block/index.js";
 import type { BestiaryMonster } from "../../../../entities/bestiary/index.js";
-import { EncounterRulesReferenceContent } from "./EncounterBestiary.tsx";
+import { EncounterMonsterEditorModal, EncounterRulesReferenceContent } from "./EncounterBestiary.tsx";
 import {
 	getConditionByName,
 	getCreatureByName,
@@ -133,6 +133,8 @@ export default function BoardView({
 		sessionNotes: NotePickerItem[];
 		campaignNotes: NotePickerItem[];
 	} | null>(null);
+	const [editingTileId, editTile] = useState<string>();
+	const editingTile = editingTileId ? b.tiles.find(t=>t.id===editingTileId) : undefined;
 	const [tab, setTab] = useState<ReferenceTabId>();
 
 	const [preview, setPreview] = useState<ReturnType<typeof planTileChange> | null>(null);
@@ -449,7 +451,8 @@ export default function BoardView({
 			return detail("grid", gridMonsters.filter((m) => species(m) === t.name).slice(0, 1), 1);
 		if (t.kind === "tracker") return <div className="EncounterBoard__embedded">{list()}</div>;
 		if (t.kind === "bestiary")
-			return <MonsterStatBlock monster={t.data as BestiaryMonster} layoutMode="grid" />;
+			return <MonsterStatBlock monster={t.data as BestiaryMonster} layoutMode="grid"
+				onFieldEdit={coc && t.data?.coc7 ? ()=>editTile(t.id) : undefined}/>;
 		if (t.kind === "spells")
 			return t.data ? (
 				<SpellCard spell={t.data as import("../../../../entities/spell/index.js").SpellData} />
@@ -689,6 +692,16 @@ export default function BoardView({
 					{notice}
 				</div>
 			)}
+			{editingTile && <EncounterMonsterEditorModal
+				editingMonster={editingTile.data as BestiaryMonster}
+				title={lang.t("Edit encounter creature")}
+				saveNotice={lang.getLanguage()==="uk" ? "Зміни стосуються лише цієї панелі." : "Changes apply only to this panel."}
+				onCancel={()=>editTile(undefined)}
+				onSave={monster=>{
+					change({...editingTile,name:String(monster.name),data:{...monster}});
+					editTile(undefined);
+				}}
+			/>}
 			{gallery && (
 				<ImageGallery
 					isOpen
