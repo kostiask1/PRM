@@ -3,14 +3,13 @@ import { initializeSchema } from "../db/schema.ts";
 import { reindexCampaignFts } from "../db/searchIndex.ts";
 import { openSqliteDatabase, type SqliteDatabase } from "../db/sqliteClient.ts";
 
-interface PreviewContext {
-	db: SqliteDatabase;
-}
+// A preview shadows only its own storage, including during nested previews.
+type PreviewContext = Map<() => SqliteDatabase, SqliteDatabase>;
 
 const previewStorage = new AsyncLocalStorage<PreviewContext>();
 
 export function getPreviewOrDefaultDb(getDefaultDb: () => SqliteDatabase): SqliteDatabase {
-	return previewStorage.getStore()?.db ?? getDefaultDb();
+	return previewStorage.getStore()?.get(getDefaultDb) ?? getDefaultDb();
 }
 
 function copyCampaignIntoPreview(
@@ -219,7 +218,9 @@ export async function withCampaignPreview<T>(
 				copyCampaignIntoPreview(sourceDb, previewDb, slug);
 			}
 		});
-		return await previewStorage.run({ db: previewDb }, action);
+		const previews = new Map(previewStorage.getStore());
+		previews.set(getDefaultDb, previewDb);
+		return await previewStorage.run(previews, action);
 	} finally {
 		previewDb.close();
 	}

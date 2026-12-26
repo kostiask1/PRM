@@ -1,3 +1,5 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
+import { dexOrder } from "./cocEncounter.ts";
 import { applyRecharge, rechargeTargets, resetTurnResources, type Board, type RechargeTarget } from "./board.ts";
 import {
 	type ChangeEvent,
@@ -162,7 +164,14 @@ export default function useEncounterView(): EncounterViewModel {
 	const [bestiaryRevision, setBestiaryRevision] = useState(0);
 	const bestiaryRefresh = ["bestiary", "custom-bestiary", "ai", "import", "history"].includes(syncEvent?.resource || "")
 		? syncEvent?.version : undefined;
-	const encounter = useEncounterBestiary(storedEncounter, `${bestiaryRefresh ?? ""}:${bestiaryRevision}`);
+	const hydrated = useEncounterBestiary(storedEncounter, `${bestiaryRefresh ?? ""}:${bestiaryRevision}`);
+	const encounter = useMemo(() => {
+		if (!coc || !hydrated) return hydrated;
+		const ordered = dexOrder(hydrated);
+		const board = ordered.dmBoard as Board | undefined;
+		if (board?.custom) ordered.dmBoard = {...board,custom:false};
+		return ordered;
+	}, [hydrated]);
 	const [selection, setSelectedInstance] =
 		useState<EncounterViewParticipant | null>(null);
 	const selectedInstance = selection?.instanceId
@@ -630,7 +639,7 @@ export default function useEncounterView(): EncounterViewModel {
 		) => {
 			executeEncounterUpdatePlan(
 				getEncounterUpdatePlan(
-					nextEncounter,
+					coc && nextEncounter ? dexOrder(nextEncounter) : nextEncounter,
 					encounterRef.current,
 					options,
 				),
@@ -763,11 +772,11 @@ export default function useEncounterView(): EncounterViewModel {
 	}, [applyEncounterUpdate]);
 
 	const updateMonsterInitiative = useCallback(
-		(instanceId: string, value: number | null) => {
+		(instanceId: string, value: number | null, firearmReady?: boolean) => {
 			if (!encounter) return;
 			const updatedMonsters = encounter.monsters.map((m) =>
 				m.instanceId === instanceId
-					? { ...m, initiative: value }
+					? { ...m, initiative: value, ...(coc && firearmReady !== undefined && m.participantType === "character" ? {cocFirearmReady:firearmReady} : {}) }
 					: m,
 			);
 			applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });

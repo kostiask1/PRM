@@ -1,3 +1,6 @@
+import { sectionFor, sectionLabel } from "../../bestiary-browser/model/cocSources.ts";
+import { CocStats, CocAbilities } from "./CocMonster.tsx";
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import React, {
 	useRef,
 	useState,
@@ -343,6 +346,16 @@ interface HeaderDetailsProps {
 
 export function MonsterHeaderDetails(props: HeaderDetailsProps) {
 	const { monster, model, helpers } = props;
+	if (coc && monster.coc7) return <div className="MonsterStatBlock__header__details">
+		<div className="MonsterStatBlock__identity">
+			<MonsterNameRow {...props} onAiAction={undefined} />
+			{!props.isGridLayout && !monster.instanceId && <div className="MonsterStatBlock__metaLine">
+				<strong>{lang.t("Source")}:</strong> {monster.source==="COC7" ? sectionLabel(sectionFor(monster.type)) : props.sourceLabel}
+			</div>}
+		</div>
+		<CocStats data={monster.coc7}/>
+		{!props.isGridLayout && <CocAbilities data={monster.coc7}/>}
+	</div>;
 	return (
 		<div className="MonsterStatBlock__header__details">
 			<div className="MonsterStatBlock__identity">
@@ -405,7 +418,7 @@ function MonsterNameRow(props: HeaderDetailsProps) {
 				icon="edit"
 				className="MonsterStatBlock__editButton"
 				titleKey="Edit creature"
-				showLabel
+				showLabel={!coc || !props.isGridLayout}
 			/>
 			<MonsterCallbackAction
 				monster={monster}

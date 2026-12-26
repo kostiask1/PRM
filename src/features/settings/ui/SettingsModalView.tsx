@@ -1,3 +1,5 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
+import { setGameSystemAccent, useGameSystemAccent } from "../model/gameSystemAccent.ts";
 import { type ReactElement, useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import "../../../assets/components/NoteCard.css";
@@ -117,6 +119,7 @@ export interface SettingsSoundViewProps {
 }
 
 export interface SettingsModalViewProps {
+	previewSystem?: boolean;
 	initialAi?: boolean;
 	initialDrive?: boolean;
 	driveControls?: (section: "drive" | "backups", navigate: (section: "drive" | "backups") => void) => ReactElement;
@@ -290,6 +293,7 @@ function SettingsGeneralGroup({
 	onUseSearchDebounceChange,
 }: SettingsGeneralViewProps) {
 	const activeTheme = getThemeDefinition(currentTheme);
+	const gameSystemAccent = useGameSystemAccent();
 	return (
 		<div className="SettingsModal__group">
 			<div className="SettingsModal__sectionHeader">
@@ -323,6 +327,11 @@ function SettingsGeneralGroup({
 					</span>
 				</div>
 				<ColorThemeSwitcher theme={currentTheme} onChange={onThemeChange} />
+				<Switch
+					checked={gameSystemAccent}
+					onChange={setGameSystemAccent}
+					label={lang.t("Game system accent")}
+				/>
 			</div>
 
 			<div className="SettingsModal__lang">
@@ -1254,6 +1263,7 @@ export function SettingsDatabaseUpdateGroup({
 }
 
 function SettingsScopedGroup({
+	previewSystem,
 	activeSection,
 	scope,
 	notes,
@@ -1262,6 +1272,7 @@ function SettingsScopedGroup({
 	storage,
 	EditableField,
 }: {
+	previewSystem?: boolean;
 	activeSection: SettingsSection;
 	scope: SettingsScopeViewProps;
 	notes: SettingsNotesViewProps;
@@ -1322,16 +1333,17 @@ function SettingsScopedGroup({
 				<CampaignNotesPicker {...notes} />
 			</div>
 
-			<SettingsSourcesGroup {...sources} />
+			{!previewSystem && <SettingsSourcesGroup {...sources} />}
 			</div>
 			<div hidden={activeSection !== "storage"}>
-			<SettingsStorageGroup {...storage} />
+			{!previewSystem && <SettingsStorageGroup {...storage} />}
 			</div>
 		</div>
 	);
 }
 
 export default function SettingsModalView({
+	previewSystem,
 	initialAi,
 	initialDrive,
 	driveControls,
@@ -1364,7 +1376,7 @@ export default function SettingsModalView({
 		{ id: "campaign", label: "Campaign" },
 		{ id: "ai", label: "AI assistant" },
 		{ id: "storage", label: "Storage & history" },
-		...(archiveControls ? [{ id: "backups" as const, label: "Backups" }] : []),
+		...(previewSystem || archiveControls ? [{ id: "backups" as const, label: "Backups" }] : []),
 		...(driveControls ? [{ id: "drive" as const, label: "Google Drive" }] : []),
 	];
 	return (
@@ -1407,11 +1419,18 @@ export default function SettingsModalView({
 				<div className="SettingsModal__content">
 			<div hidden={activeSection !== "general"}>
 				<SettingsGeneralGroup {...general} />
-				<SettingsDatabaseUpdateGroup {...databaseUpdate} />
+				{!coc && !previewSystem && <SettingsDatabaseUpdateGroup {...databaseUpdate} />}
 			</div>
 			<div hidden={activeSection !== "sound"}>
 				<SettingsSoundGroup {...sound} />
 			</div>
+			{previewSystem && ["drive", "backups", "storage"].includes(activeSection) ? (
+				<section className="SettingsModal__group SettingsModal__section">
+					<h3>{lang.t(sections.find(section => section.id === activeSection)?.label || "")}</h3>
+					{activeSection === "drive" && driveControls?.("drive", setActiveSection)}
+					<p>{lang.t("Storage, backups and Drive sync are not yet available for Call of Cthulhu.")}</p>
+				</section>
+			) : <>
 			{activeSection === "drive" && driveControls?.("drive", setActiveSection)}
 			{activeSection === "backups" && (
 				<div className="SettingsModal__group SettingsModal__section">
@@ -1422,7 +1441,7 @@ export default function SettingsModalView({
 			)}
 			<div hidden={activeSection === "general" || activeSection === "sound" || activeSection === "drive" || activeSection === "backups"}>
 			<SettingsScopedGroup
-				activeSection={activeSection}
+				previewSystem={previewSystem}				activeSection={activeSection}
 				scope={scope}
 				notes={notes}
 				sources={sources}
@@ -1431,6 +1450,7 @@ export default function SettingsModalView({
 				EditableField={EditableField}
 			/>
 			</div>
+			</>}
 				</div>
 			</div>
 			{!helpOpen && <div className="SettingsModal__footer">

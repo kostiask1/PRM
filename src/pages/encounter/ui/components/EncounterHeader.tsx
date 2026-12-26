@@ -1,3 +1,4 @@
+import { coc } from "../../../../shared/lib/gameSystem.ts";
 import type { ReactNode, RefObject } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 import { Button, Tooltip } from "../../../../shared/ui/index.js";
@@ -114,7 +115,7 @@ function getEncounterHeaderTooltips(
 						<span>{lang.t("Participants")}</span>
 						<strong>{participantCount}</strong>
 					</div>
-					{participantCount > 0 && (
+					{!coc && participantCount > 0 && (
 						<>
 							<div className="EncounterView__metricsTooltipRow">
 								<span>{lang.t("Avg initiative")}</span>
@@ -176,7 +177,7 @@ function EncounterMetrics({
 				<span className="EncounterHeader__metricLabel">{lang.t("Participants")}</span>
 				<span className="EncounterHeader__metricValue">{participantCount}</span>
 			</div>
-			{participantCount > 0 &&
+			{!coc && participantCount > 0 &&
 				metrics.map(([label, value, content, modifier]) => (
 					<div className={`EncounterHeader__metric${modifier}`} key={String(label)}>
 						<Tooltip content={content} className="EncounterHeader__metricTooltip">

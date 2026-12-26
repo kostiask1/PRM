@@ -120,6 +120,7 @@ export function useAppRuntimes() {
 	);
 	const diceRequestRuntime = useMemo<DiceRequestRuntime>(
 		() => ({
+			usePublishedRoll() { return useAppSelector(state=>state.dice.rolledResult); },
 			requestRoll(payload) {
 				dispatch(requestDiceRollAction(payload));
 			},

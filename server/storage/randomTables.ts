@@ -232,6 +232,7 @@ export function createRandomTablesStorage(deps: RandomTablesStorageDeps) {
 				if (existing) continue;
 				const catalog = loadBuiltInCatalogSync(descriptor);
 				const items = resolveLocalizedCatalog(catalog, langKey);
+				if (!items.length && !fs.existsSync(path.join(paths.ROOT_DIR, 'database', descriptor.file))) continue;
 				const dataJson = JSON.stringify({ items });
 				db.run(
 					`INSERT INTO random_tables (id, name, sort_order, built_in_key, data_json)

@@ -40,6 +40,7 @@ export function getDiceProbabilityBarWidth(
 }
 
 export interface DiceResultEntry extends DiceFormulaResult {
+	check?: import("./percentile.ts").Check;
 	context?: unknown;
 }
 

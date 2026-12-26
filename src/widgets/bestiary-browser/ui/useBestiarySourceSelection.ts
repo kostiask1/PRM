@@ -1,3 +1,4 @@
+import { cocSections, sectionLabel } from "../model/cocSources.ts";
 import {
 	useCallback,
 	useMemo,
@@ -48,7 +49,7 @@ export function useBestiarySourceSelection({
 }: UseBestiarySourceSelectionOptions) {
 	const [sourceFilter, setSourceFilter] = useState("all");
 	const sourceOptions = useMemo(
-		() => sources.filter((source) => !isCustomSource(source)),
+		() => sources.filter((source) => !isCustomSource(source)).flatMap(source => source === "COC7" ? Object.keys(cocSections) : [source]),
 		[sources],
 	);
 	const filterSourceOptions = useMemo(
@@ -71,7 +72,7 @@ export function useBestiarySourceSelection({
 	const sourceFilterLabel = useMemo(() => {
 		if (sourceFilter === "all") return translate("All sources");
 		if (isCustomSource(sourceFilter)) return translate("Custom creatures");
-		return formatSourceLabel(sourceFilter.replace(/^bestiary-/i, ""));
+		return sectionLabel(sourceFilter) ?? formatSourceLabel(sourceFilter.replace(/^bestiary-/i, ""));
 	}, [sourceFilter, translate]);
 
 	const saveSelectedSources = useCallback(

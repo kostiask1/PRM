@@ -1,4 +1,5 @@
 import "./loadEnv.ts";
+import { mountCocCatalog, initializeCocCatalog } from "./modules/gameSystems/catalog.ts";
 import { guardLibraryWrites } from "./modules/backups/libraryGate.ts";
 import { backupLibrary, drive } from "./modules/backups/runtime.ts";
 import express, { type NextFunction, type Request, type Response } from "express";
@@ -22,6 +23,7 @@ import sessionsRouter from "./routes/sessions.ts";
 import settingsRouter from "./routes/settings.ts";
 import spellsRouter from "./routes/spells.ts";
 import storage from "./storage.ts";
+import { coc, mountSystems, notifyReady } from "./modules/gameSystems/runtime.ts";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -37,6 +39,8 @@ const DIST_DIR = path.join(currentDir, "..", "dist");
 
 app.use(express.json({ limit: "64mb" }));
 app.use(express.urlencoded({ extended: true }));
+mountSystems(app, PORT);
+mountCocCatalog(app);
 app.use("/api/drive", drive.router);
 app.use("/api", drive.waitForSync);
 app.use("/api", guardLibraryWrites);
@@ -138,18 +142,20 @@ import { modelLibrary } from "./modules/ai/application/modelLibraryCommands.ts";
 
 storage
 	.initializeStorage()
+	.then(initializeCocCatalog)
 	.then(() => storage.ensureDir(storage.IMAGES_DIR))
 	.then(() =>
-		recoverPendingChatPlans((error) => console.error(error.message)),
+		coc ? undefined : recoverPendingChatPlans((error) => console.error(error.message)),
 	)
 	.then(() => {
-		modelLibrary();
+		if (!coc) modelLibrary();
 		const server = http.createServer(app);
-		setupRealtime(server, PORT === 5000 ? drive : undefined);
+		setupRealtime(server, !coc && PORT === 5000 ? drive : undefined);
 		const host = process.env.PRM_HOST || "127.0.0.1";
 		server.listen(PORT, host, () => {
+			notifyReady(PORT);
 			backupLibrary.start();
-			if (PORT === 5000) void drive.start("startup");
+			if (!coc && PORT === 5000) void drive.start("startup");
 			console.log(`Server running on http://${host}:${PORT}`);
 		});
 	})

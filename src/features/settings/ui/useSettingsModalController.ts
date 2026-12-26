@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { campaignApi } from "../../../entities/campaign/index.js";
 import { bestiaryApi } from "../../../entities/bestiary/index.js";
@@ -125,6 +126,7 @@ export function useSettingsModalController(
 	onCancel: () => void,
 	runtime: SettingsModalRuntime,
 ): SettingsModalViewProps {
+	const previewSystem = runtime.previewSystem;
 	const currentLanguage = runtime.currentLanguage;
 	const availableLanguages = runtime.availableLanguages;
 	const currentTheme = runtime.currentTheme;
@@ -247,8 +249,8 @@ export function useSettingsModalController(
 	}, []);
 
 	useEffect(() => {
-		void loadSourceOptions();
-	}, [loadSourceOptions]);
+		if (!previewSystem) void loadSourceOptions();
+	}, [loadSourceOptions, previewSystem]);
 
 	useSettingsScopeRecovery({
 		selectedScope,
@@ -285,8 +287,8 @@ export function useSettingsModalController(
 	}, []);
 
 	useEffect(() => {
-		void loadStorageOverview();
-	}, [loadStorageOverview]);
+		if (!previewSystem) void loadStorageOverview();
+	}, [loadStorageOverview, previewSystem]);
 
 	useEffect(() => {
 		setPendingConfirmAction(null);
@@ -392,6 +394,7 @@ export function useSettingsModalController(
 	}, [handleDatabaseUpdateState, stopDatabaseUpdateStream]);
 
 	useEffect(() => {
+		if (previewSystem || coc) return;
 		let active = true;
 		void (async () => {
 			try {
@@ -415,6 +418,7 @@ export function useSettingsModalController(
 			stopDatabaseUpdateStream();
 		};
 	}, [
+		previewSystem,
 		connectDatabaseUpdateStream,
 		handleDatabaseUpdateState,
 		stopDatabaseUpdateStream,

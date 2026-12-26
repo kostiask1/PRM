@@ -1,0 +1,45 @@
+.CocFlow {
+	flex:1;
+	min-width:0;
+	overflow:auto;
+	container-type:inline-size;
+	padding:6px 12px 20px;
+	--wire:color-mix(in srgb,var(--accent) 55%,var(--border));
+}
+.CocFlow section {max-width:1080px;margin:auto}
+.CocFlow section + section {margin-top:20px}
+.CocFlow h3 {
+	display:flex;align-items:center;justify-content:center;gap:10px;
+	margin:auto;width:fit-content;padding:7px 14px 7px 8px;
+	background:var(--accent-soft);border:1px solid var(--wire);
+	border-radius:12px;font-size:15px;line-height:1.35;
+}
+.CocFlow h3 span {
+	background:var(--panel);color:var(--accent);border-radius:7px;
+	padding:4px 6px;font-size:13px;font-variant-numeric:tabular-nums;
+}
+.CocFlow__fork {display:flex;padding-top:22px;position:relative}
+.CocFlow__fork::before,.CocFlow__branch::before,.CocFlow__branch::after {
+	content:"";position:absolute;border-color:var(--wire);border-style:solid;border-width:0;
+}
+.CocFlow__fork::before {left:50%;top:0;height:11px;border-left-width:1px}
+.CocFlow__branch {
+	--mark:var(--accent);
+	position:relative;flex:1;min-width:0;margin:0 6px;padding:12px 14px;
+	border-radius:10px;box-shadow:inset 0 0 0 1px var(--border),inset 0 3px var(--mark);
+	background:var(--panel);font-size:14px;line-height:1.45;overflow-wrap:anywhere;
+}
+.CocFlow__branch::before {top:-11px;left:-6px;right:-6px;border-top-width:1px}
+.CocFlow__branch:first-child::before {left:50%}
+.CocFlow__branch:last-child::before {right:50%}
+.CocFlow__branch::after {left:50%;top:-11px;width:9px;height:12px;background:var(--wire);transform:translateX(-50%);clip-path:polygon(44% 0,56% 0,56% 55%,100% 55%,50% 100%,0 55%,44% 55%)}
+.CocFlow__branch[data-tone="safe"] {--mark:#28b596}
+.CocFlow__branch[data-tone="warn"] {--mark:#df9b38}
+.CocFlow__branch[data-tone="danger"] {--mark:#e36270}
+.CocFlow__branch strong {display:block;margin-bottom:4px;font-size:15px}
+@container (max-width:620px) {
+	.CocFlow__fork {display:grid;gap:8px;padding:10px 0 0 14px}
+	.CocFlow__fork::before {left:10px;height:100%;border-radius:0 0 0 8px}
+	.CocFlow__branch::before {display:none}
+	.CocFlow__branch::after {left:-5px;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
+}

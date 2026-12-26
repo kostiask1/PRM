@@ -1,3 +1,4 @@
+import { sectionFor } from "./cocSources.ts";
 import type {
 	BestiaryFavorite,
 	BestiaryMonster,
@@ -121,7 +122,8 @@ function matchesSelectedSource(
 ): boolean {
 	return (
 		sourceFilter !== null ||
-		selectedSources.has(normalizeMonsterSource(monster.source))
+		selectedSources.has(normalizeMonsterSource(monster.source)) ||
+		(monster.source === "COC7" && selectedSources.has(sectionFor(monster.type)))
 	);
 }
 
@@ -131,7 +133,8 @@ function matchesBestiarySourceFilter(
 ): boolean {
 	return (
 		sourceFilter === null ||
-		normalizeMonsterSource(monster.source) === sourceFilter
+		normalizeMonsterSource(monster.source) === sourceFilter ||
+		(monster.source === "COC7" && sectionFor(monster.type) === sourceFilter)
 	);
 }
 

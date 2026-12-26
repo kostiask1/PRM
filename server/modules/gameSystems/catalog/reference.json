@@ -1,0 +1,513 @@
+[
+	{
+		"tab": "quick",
+		"name": "Rolls",
+		"short": "D100 ≤ Skill → Regular · ½ → Hard · ⅕ → Extreme",
+		"en": "01 → Critical. Round thresholds down. +1B → lower result, +1P → higher.",
+		"uk": "01 → Critical. Пороги округлюй вниз. +1B → менший результат, +1P → більший."
+	},
+	{
+		"tab": "quick",
+		"name": "Round order",
+		"short": "DEX ↓ · Ready firearm → +50 DEX",
+		"en": "Apply +50 only to the shot. All attacks of one monster share its turn.",
+		"uk": "+50 лише для пострілу. Всі атаки істоти припадають на її хід."
+	},
+	{
+		"tab": "quick",
+		"name": "Attack & Defense",
+		"short": "Dodge → ties defend · Fight Back → ties attack",
+		"en": "Compare successful SL. Both fail → no hit. No Push in combat.",
+		"uk": "Порівняй успішні SL. Обидва провалили → влучання немає. У бою без Push."
+	},
+	{
+		"tab": "quick",
+		"name": "Firearms",
+		"short": "Point blank → +1B · Multiple shots → +1P each",
+		"en": "Dive for Cover → lose next action. Successful Dodge → shooter gets +1P.",
+		"uk": "Dive for Cover → втрата наступної дії. Успішний Dodge → +1P стрільцю."
+	},
+	{
+		"tab": "quick",
+		"name": "Maneuvers",
+		"short": "Build −1 → +1P · −2 → +2P · −3 or less → impossible",
+		"en": "State the goal before rolling Brawl. Compare your Build with the target.",
+		"uk": "До Brawl визнач мету. Порівняй власний Build з Build цілі."
+	},
+	{
+		"tab": "quick",
+		"name": "Damage",
+		"short": "Extreme → max DMG · Impale → extra weapon roll",
+		"en": "Blunt → maximize weapon and DB. Impale → max weapon + weapon roll + applicable DB.",
+		"uk": "Тупа зброя → максимум зброї та DB. Impale → максимум зброї + кидок зброї + відповідний DB."
+	},
+	{
+		"tab": "quick",
+		"name": "Wounds",
+		"short": "Single DMG ≥ ½ Max HP → MW → CON Roll",
+		"en": "0 HP → Unconscious. 0 HP + MW → Dying. One hit ≥ Max HP → Dead.",
+		"uk": "0 HP → непритомність. 0 HP + MW → при смерті. Один удар ≥ Max HP → смерть."
+	},
+	{
+		"tab": "quick",
+		"name": "Healing",
+		"short": "First Aid → +1 HP · Medicine → +1D3 HP",
+		"en": "Dying → stabilize first. No MW → +1 HP daily. MW → weekly CON.",
+		"uk": "При смерті → спершу стабілізація. Без MW → +1 HP щодоби. MW → CON щотижня."
+	},
+	{
+		"tab": "quick",
+		"name": "Sanity",
+		"short": "SAN Loss ≥5 at once → INT Success → Madness",
+		"en": "Roll against current SAN. Read loss as Success / Fail. Bout → 1D10.",
+		"uk": "Кидай проти поточного SAN. Втрата глузду записана як Success / Fail. Напад → 1D10."
+	},
+	{
+		"tab": "rolls",
+		"name": "Skill & Characteristic Rolls",
+		"short": "D100 ≤ target · 00 + 0 → 100",
+		"en": "The player describes a goal and an approach. The Keeper may skip the dice when the outcome is obvious or failure would have no consequence. Otherwise choose a skill or characteristic, set the difficulty and explain the stakes.\n\nRoll 1D100. One ten-sided die supplies tens and the other units. Two zeroes mean 100, while zero tens with seven units means 7. A result equal to or below the chosen threshold succeeds.\n\nExample. Shifting a rusty slab might test Strength. Opening its concealed mechanism calls for a different skill. The approach determines the test.",
+		"uk": "Спочатку гравець описує мету й спосіб дії. Якщо результат очевидний або невдача нічого не змінить, Ведучий може обійтися без кубиків. Інакше він обирає навичку або характеристику, визначає складність та пояснює ризик.\n\nКинь 1D100. Один десятигранний кубик задає десятки, інший одиниці. Два нулі означають 100, а нуль десятків і сім одиниць означають 7. Порівняй результат із порогом обраної складності. Рівність достатня для успіху.\n\nПриклад. Спроба зрушити заіржавілу плиту може вимагати сили. Відкриття її прихованого механізму потребуватиме іншої навички. Зміна способу дії змінює те, що саме перевіряють.",
+		"title": "Перевірки навичок і характеристик"
+	},
+	{
+		"tab": "rolls",
+		"name": "Difficulty & SL",
+		"short": "65 → Regular 65 · Hard 32 · Extreme 13",
+		"en": "Difficulty sets the minimum degree needed. Use the full score for regular difficulty, half for hard and a fifth for extreme. Discard fractions and evaluate the roll from the best degree down.\n\nFor skill 65 the thresholds are 65, 32 and 13. A roll of 24 is a hard success, sufficient for regular and hard tasks but not an extreme one. A roll of 13 meets the extreme threshold. Check criticals and fumbles separately.",
+		"uk": "Складність визначає мінімально потрібний рівень. Для звичайної дії візьми повне значення навички, для складної поділи його на два, для надзвичайно складної на п’ять. Відкинь дробову частину. Рівень фактичного кидка визначай від найкращого до найгіршого.\n\nЗа навички 65 пороги становлять 65, 32 і 13. Результат 24 є складним успіхом. Він виконує звичайне і складне завдання, але не надзвичайно складне. Результат 13 уже відповідає найскладнішому порогу. Окремо перевір критичний успіх і катастрофічний провал.",
+		"title": "Складність і рівні успіху"
+	},
+	{
+		"tab": "rolls",
+		"name": "Critical & Fumble",
+		"short": "01 → Critical · 100 → Fumble",
+		"en": "A roll of 01 is a critical success and outranks an extreme success. A roll of 100 always fumbles. When the target required for success is below 50, every roll from 96 through 100 is a fumble.\n\nUse the required target. With skill 60, rolling 97 on a regular task is an ordinary failure. For a hard task the target is 30, so the same 97 fumbles. The Keeper chooses a complication appropriate to the action.",
+		"uk": "Результат 01 є критичним успіхом. Він перевершує надзвичайний успіх. Результат 100 є катастрофічним провалом. Якщо необхідний для успіху поріг нижчий за 50, катастрофічним є весь діапазон від 96 до 100.\n\nВраховуй саме потрібний поріг. Наприклад, за навички 60 на звичайній складності 97 означає звичайну невдачу. На складному завданні поріг дорівнює 30, тому те саме 97 є катастрофічним провалом. Ведучий визначає ускладнення відповідно до дії.",
+		"title": "Критичний успіх і катастрофічний провал"
+	},
+	{
+		"tab": "rolls",
+		"name": "Bonus & Penalty Dice",
+		"short": "+1B → min · +1P → max",
+		"en": "Favorable and unfavorable circumstances can change the roll. Cancel equal numbers of bonus and penalty dice first. For each remaining die roll another tens die. Roll units only once.\n\nCombine each tens result with the same units. Take the lowest complete number for a bonus or the highest for a penalty. Zero tens with zero units is 100, not zero.\n\nExample. With tens of 00 and 40 and units of 0 the candidates are 100 and 40. A bonus selects 40 and a penalty selects 100. Evaluate only the selected result.",
+		"uk": "Сприятливі й несприятливі обставини можуть змінити сам кидок. Спочатку взаємно скасуй однакову кількість бонусних і штрафних кубиків. За кожен залишений кубик додай ще один кубик десятків. Одиниці кидай лише раз.\n\nПоєднай кожен результат десятків із тими самими одиницями. Для бонусу залиш найменше повне число, для штрафу найбільше. Коли одиниці дорівнюють нулю, нуль десятків утворює 100, а не нуль.\n\nПриклад. Десятки 00 і 40, одиниці 0. Можливі результати 100 та 40. Бонус дає 40, штраф дає 100. Визначай рівень успіху лише для вибраного результату.",
+		"title": "Бонусні та штрафні кубики"
+	},
+	{
+		"tab": "rolls",
+		"name": "Push Roll",
+		"short": "Fail → new approach → greater risk",
+		"en": "After a failure explain how the investigator invests more time, greater effort or a different approach. The Keeper decides whether another attempt is possible and signals what is at stake. Simply asking to roll again is insufficient.\n\nSuccess achieves the goal. Failure triggers a serious consequence arising from the situation without changing the die result into a fumble. Combat, opposed rolls, Luck and Sanity checks cannot be pushed.\n\nExample. After failing to pick a lock the investigator tries a drill. Failure brings a guard running and breaks the bit.",
+		"uk": "Після невдалої перевірки гравець може пояснити, як витратить більше часу, докладе зусиль або змінить підхід. Ведучий вирішує, чи друга спроба взагалі можлива, і дає зрозуміти, чим загрожує нова невдача. Просто перекинути кубики з тією ж заявкою недостатньо.\n\nУспіх досягає мети. Провал запускає серйозний наслідок, пов’язаний із ситуацією, але не змінює число на кубиках на катастрофічний провал. Бойові кидки, протистояння, удачу та перевірки глузду так не повторюють.\n\nПриклад. Слідчий не зміг відкрити двері відмичкою й вирішив висвердлити замок. На провалі шум приводить охоронця, а свердло ламається.",
+		"title": "Повторна спроба з додатковим ризиком"
+	},
+	{
+		"tab": "rolls",
+		"name": "Opposed Roll",
+		"short": "Higher SL wins → higher skill breaks ties",
+		"en": "When two characters actively compete, decide what each wants and which skills apply. Both roll. The higher degree of success wins. On equal degrees compare the relevant skill scores rather than the lower die result.\n\nIf the scores also tie, accept a draw or repeat the contest when a winner is essential. These rolls cannot be pushed. Close combat uses its own tie rule based on the defender’s response.",
+		"uk": "Коли двоє персонажів активно змагаються, визнач мету кожного й відповідні навички. Обидва роблять перевірки. Перемагає вищий рівень успіху. За однакових рівнів перевага належить більшому значенню відповідної навички, а не меншому числу на кубиках.\n\nЯкщо збігаються також значення навичок, визнай нічию або повтори змагання, якщо потрібен переможець. Звичайне правило повторної спроби з ризиком тут не застосовується. У ближньому бою рівність вирішує вибраний спосіб захисту.",
+		"title": "Протиставлені перевірки"
+	},
+	{
+		"tab": "rolls",
+		"name": "Combined Roll",
+		"short": "One D100 → compare with both skills",
+		"en": "For one action involving several abilities the Keeper first decides whether either skill suffices or all must succeed. Make one percentile roll and compare that same result with every threshold.\n\nFor example, Mechanical Repair 60 and Electrical Repair 35 are tested with a roll of 42. The mechanical part succeeds. If both are necessary the device still fails. If they are alternative solutions the repair succeeds.",
+		"uk": "Коли одна дія потребує кількох умінь одночасно, Ведучий заздалегідь каже, чи досить успіху хоча б однієї навички, чи потрібні всі. Зроби один відсотковий кидок і порівняй те саме число з кожним потрібним порогом.\n\nНаприклад, під час ремонту пристрою механіка дорівнює 60, а електрика 35. Результат 42 проходить механічну частину. Якщо обидві необхідні, пристрій ще не працює. Якщо це альтернативні способи ремонту, дія успішна.",
+		"title": "Поєднана перевірка"
+	},
+	{
+		"tab": "rolls",
+		"name": "Luck & Group Luck",
+		"short": "Initial Luck → 3D6 × 5 · Group → lowest Luck",
+		"en": "During standard investigator creation roll 3D6, add the dice and multiply by five to obtain starting Luck. Beginning another session does not itself call for generating a new score.\n\nThe Keeper may call for Luck when outside circumstances decide the outcome. Roll 1D100 against current Luck. For a shared consequence the affected investigator present with the lowest Luck rolls for the group.\n\nWhether an abandoned boat contains spare fuel may depend on Luck. Finding a well-hidden can is a matter of observation.",
+		"uk": "Під час створення дослідника за базовою процедурою кинь 3D6, склади результати та помнож суму на п’ять. Це початкова удача персонажа. Початок нової сесії сам собою не вимагає генерувати її заново.\n\nВедучий просить перевірку, якщо результат залежить від зовнішніх обставин. Кинь 1D100 проти поточної удачі. Якщо наслідок спільний для групи, кидає присутній учасник із найнижчою удачею серед тих, кого це стосується.\n\nНаприклад, наявність запасної каністри в покинутому човні може залежати від удачі. Чи знайде дослідник добре сховану каністру, визначає навичка пошуку.",
+		"title": "Особиста й групова удача"
+	},
+	{
+		"tab": "rolls",
+		"name": "Spend Luck",
+		"short": "Optional · 1 Luck → reduce roll by 1",
+		"en": "Agree on this optional rule before play. After an eligible skill or characteristic test, a player can lower the result by one per Luck point spent. Deduct the cost immediately. The investigator cannot spend more than remains.\n\nDo not spend Luck on Luck tests, Sanity tests, Sanity loss or damage rolls. Spending Luck and pushing are alternatives. A malfunction or fumble cannot be canceled this way. A success bought with Luck earns no development check.\n\nExample. Rolling 49 against a target of 45 costs four points to turn into success. The next Luck check uses the reduced score.",
+		"uk": "Це додаткове правило, про яке домовляються перед грою. Після дозволеної перевірки навички або характеристики гравець може витратити очки удачі, зменшуючи результат на одиницю за кожне очко. Одразу зменш поточний запас. Неможливо витратити більше, ніж залишилося.\n\nНе застосовуй витрату до перевірок самої удачі, глузду, втрат глузду чи шкоди. Повторна спроба з ризиком та витрата удачі не поєднуються. Не скасовуй несправність зброї чи катастрофічний провал. Успіх, куплений удачею, не дає позначки розвитку.\n\nПриклад. За потрібного результату 45 випало 49. Витрата чотирьох очок дає 45, але зменшує шанс наступної перевірки удачі.",
+		"title": "Витрата удачі"
+	},
+	{
+		"tab": "combat",
+		"name": "Initiative",
+		"short": "DEX ↓ · Ready firearm +50",
+		"en": "Rank investigators, other characters and creatures by Dexterity (DEX), highest first. There is no initiative roll. If Dexterity ties, compare the relevant combat skills. For a further tie the Keeper can agree to simultaneous actions or draw lots as a table ruling.\n\nA round lasts long enough for each participant to attempt one substantial action. Attack, attempt a maneuver, flee, cast a spell or spend the turn on another task such as opening a lock. A creature with several attacks resolves them on its turn. Dodging and fighting back are responses to incoming attacks, even after the defender has acted.\n\nSomeone already holding a firearm ready to shoot can fire at Dexterity plus 50. This affects the timing of that shot only. It does not improve accuracy, change the characteristic or grant a second turn. Drawing a holstered gun does not earn the bonus. Instant spells also resolve at Dexterity plus 50. Longer spells use their casting time.\n\nYou may wait for someone else to act. If several participants try to act at the same moment, higher Dexterity has priority. If both insist on waiting, the round can end without either acting. A delayed action uses the turn. Review readiness and any action forfeited by diving for cover before the next round.\n\nExample. A detective with Dexterity 55 and a ready revolver fires at 105. A creature makes all its attacks at 75. The detective does not act again at 55. A doctor acts at 50 unless that action was spent diving for cover. With the revolver still holstered the creature would act first.",
+		"uk": "Порядок ходів визначає спритність (DEX). На початку бою Ведучий записує дослідників, інших персонажів та істот від найвищої спритності до найнижчої. Окремого кидка ініціативи немає. За рівної спритності першим діє учасник із вищою відповідною бойовою навичкою. Якщо збігаються й навички, Ведучий може узгодити одночасні дії або розіграти черговість жеребом. Це спосіб вирішити спір за столом.\n\nРаунд триває стільки, скільки потрібно кожному для однієї значущої дії. У свій хід можна напасти, виконати маневр, утекти, почати закляття або зробити щось інше, наприклад відімкнути двері. Якщо істота має кілька атак за раунд, вона проводить їх у свій хід. Ухилення та зустрічний удар відбуваються у відповідь на напад, навіть якщо власний хід уже минув.\n\nГотова до пострілу зброя дозволяє стріляти на 50 позицій спритності раніше. Ця поправка діє тільки для визначення черговості пострілу. Вона не змінює саму спритність, шанс влучити чи кількість дій. Якщо треба спочатку дістати зброю, цієї переваги немає. Миттєве закляття теж спрацьовує на спритності плюс 50. Для тривалішого закляття враховуй час накладання.\n\nМожна дочекатися дії іншого учасника. Якщо кілька учасників одночасно хочуть втрутитися, перевагу має вища спритність. Якщо всі чекають одне на одного, раунд може закінчитися без їхніх дій. Витрачена на відкладену дію черга не дає другого ходу. Перед наступним раундом перевір готовність зброї та чи хтось втратив наступну дію через стрибок в укриття.\n\nПриклад. У слідчої спритність 55 і готовий револьвер, у чудовиська 75, у лікаря 50. Слідча стріляє на позиції 105. Потім істота проводить свої атаки на 75. На 55 другого ходу немає. Лікар діє на 50, якщо не витратив цю дію на укриття. Якби револьвер залишався в кобурі, першою ходила б істота.",
+		"title": "Ініціатива та порядок дій у раунді"
+	},
+	{
+		"tab": "combat",
+		"name": "Melee · Fight Back",
+		"short": "Fighting vs Fighting · tie → attacker",
+		"en": "Before dice are rolled the defender chooses to dodge or fight back. For a counterattack both sides use their appropriate Fighting specialties. Compare degrees of success rather than raw die values. A successful tie favors the attacker. Two failures produce no normal hit.\n\nA winning defender avoids the attack and inflicts ordinary damage instead. Even an extreme success on a counterattack does not grant extra damage. Fighting back is unavailable against a bullet and combat rolls cannot be pushed.\n\nExample. Two hard successes give the attacker the hit. An extreme defense against that hard success would instead deal ordinary damage to the attacker.",
+		"uk": "До кидків захисник вирішує, чи ухилятися, чи бити у відповідь. Для зустрічного удару обидві сторони кидають проти відповідної навички ближнього бою. Порівнюй рівні успіху, а не більші числа на кубиках. Нападнику достатньо успіху такого самого рівня, як у захисника. Якщо успіху немає в обох, звичайного влучання немає.\n\nЯкщо захисник перемагає, він уникає удару й завдає своєї звичайної шкоди замість нападника. Надзвичайний успіх під час зустрічного удару не збільшує шкоду. Проти кулі так відповідати не можна. Бойовий кидок не можна повторити за правилом ризикованої другої спроби.\n\nПриклад. Обидва отримали складний успіх. Влучає нападник. Якби захисник отримав надзвичайний успіх, лише він завдав би звичайної шкоди.",
+		"title": "Зустрічний удар у ближньому бою"
+	},
+	{
+		"tab": "combat",
+		"name": "Dodge",
+		"short": "Dodge ≥ attack SL → avoid",
+		"en": "Choose Dodge instead of a counterattack when targeted in close combat. The attacker tests Fighting and the defender tests Dodge. A hit requires a successful attack of a higher degree than the defense. Equal successes protect the defender.\n\nDodging deals no damage. Count the defense when evaluating later attackers this round. Against a gunshot use the separate diving for cover rule.\n\nExample. Rolling 20 against Dodge 40 gives a hard success. A hard attack misses, while an extreme attack hits.",
+		"uk": "Під час нападу в ближньому бою можна обрати ухилення замість зустрічного удару. Нападник перевіряє бойову навичку, захисник перевіряє ухилення. Для влучання потрібен успіх вищого рівня, ніж у захисника. Рівні успіхи означають, що удару уникнули.\n\nУспішне ухилення не завдає шкоди. Воно враховується для чисельної переваги наступних нападників. Від кулі застосовують окреме правило стрибка в укриття.\n\nПриклад. Значення 20 за ухилення 40 дає складний успіх. Складний успіх нападника не влучає, надзвичайний влучає.",
+		"title": "Ухилення від удару"
+	},
+	{
+		"tab": "combat",
+		"name": "Outnumbered",
+		"short": "Extra melee attacks → +1B",
+		"en": "Count attempts to dodge or fight back during this round. After the first response against a typical defender, each subsequent close attack gains one bonus die. The response need not succeed. The target may continue to defend.\n\nA creature with several attacks per round has the same number of ordinary defenses. Apply the bonus to the attacker, leaving the target’s score unchanged. Reset the count each round.\n\nExample. A creature with three attacks has defended twice. The third attack proceeds normally. If the creature responds again, the fourth attacker gains a bonus.",
+		"uk": "Рахуй, скільки разів ціль уже ухилялася або проводила зустрічний удар у цьому раунді. Зазвичай після першої такої відповіді кожна наступна атака ближнього бою проти неї отримує один бонусний кубик. Успіх захисту не обов’язковий. Ціль і далі може захищатися.\n\nІстота з кількома атаками за раунд має стільки ж звичайних захистів. Бонус дістається нападнику, а не віднімається від характеристики цілі. На початку нового раунду обнули лічильник.\n\nПриклад. Істота з трьома атаками вже захищалася двічі. Третю атаку проти неї розігрують звичайно. Якщо вона відповіла й на неї, четвертий нападник отримує бонус.",
+		"title": "Чисельна перевага"
+	},
+	{
+		"tab": "combat",
+		"name": "Fighting Maneuvers",
+		"short": "Build gap 1 / 2 / 3+ → +1P / +2P / blocked",
+		"en": "Declare an objective in place of normal damage, such as disarming, tripping or restraining someone. Compare Build. An attacker one or two points smaller takes one or two penalty dice respectively. A deficit of three or more prevents the maneuver. Being larger gives no automatic bonus.\n\nTest the appropriate Fighting skill, normally Brawl. Beat a dodge or match a successful counterattack. On a win apply the declared effect. A winning counterattacker can deal damage.\n\nA held character takes a penalty die on actions and may attempt an escape maneuver on their turn.",
+		"uk": "Оголоси конкретну мету замість звичайної шкоди, наприклад вибити пістолет, повалити або утримати ворога. Порівняй статуру (Build). Якщо нападник поступається на один чи два пункти, він отримує відповідно один або два штрафні кубики. Різниця в три або більше на користь цілі робить маневр неможливим. Більша статура сама по собі не додає бонусу.\n\nВиконай перевірку відповідної навички бою, зазвичай бійки. Проти ухилення необхідно перевершити захист, проти зустрічного удару достатньо рівного успіху. У разі перемоги застосуй оголошений ефект. Переможець зустрічного удару може завдати шкоди.\n\nУтримувана ціль отримує штрафний кубик на дії. У свій хід вона може спробувати звільнитися маневром.",
+		"title": "Бойові маневри"
+	},
+	{
+		"tab": "combat",
+		"name": "Firearms · Range",
+		"short": "Base → Regular · ×2 → Hard · ×4 → Extreme",
+		"en": "Look up the weapon’s base range. A shot within it requires regular success, up to twice that range requires hard success, and up to four times it requires extreme success. Beyond that the normal aimed shot table ends. Apply circumstances such as movement separately with bonus or penalty dice.\n\nWithin one fifth of the shooter’s Dexterity in feet, award a bonus die for point blank range. When extreme success is already required to hit at very long range, only a critical hit impales.\n\nExample. For a base range of 15 yards, a shot at 15 is regular, at 30 hard and at 45 extreme. Point blank distance uses feet, not yards.",
+		"uk": "Знайди базову дальність конкретної зброї. До цієї межі досить звичайного успіху, до подвійної включно потрібен складний, до чотирикратної включно потрібен надзвичайний. Далі звичайна прицільна атака виходить за межі таблиці. Вітер, рух та інші обставини враховуй кубиками, окремо від дальності.\n\nЯкщо відстань у футах не перевищує п’ятої частини спритності стрільця, він отримує бонусний кубик за постріл упритул. Коли для влучання вже потрібен надзвичайний успіх, додаткову проникну шкоду дає лише критичне влучання.\n\nПриклад. Базова дальність 15 ярдів. На 15 ярдах вистачить звичайного успіху, на 30 потрібен складний, на 45 вже надзвичайний. Не плутай ярди дальності з футами для пострілу впритул.",
+		"title": "Дистанція стрільби"
+	},
+	{
+		"tab": "combat",
+		"name": "Dive for Cover",
+		"short": "Give up next action → Dodge",
+		"en": "A target aware of incoming fire may immediately try to reach cover. Declare this before the attack roll and test Dodge. Success imposes a penalty die on the shooter. The shot still takes place and can hit.\n\nAttempting this costs the next action even if the dive fails. If the target already acted, mark the following round’s action as spent. Otherwise spend the upcoming turn this round. A firearm attack cannot be countered by fighting back.",
+		"uk": "Коли персонаж помітив, що по ньому стріляють, він може негайно спробувати сховатися. Рішення ухвалюють до кидка на влучання. Перевір ухилення. Успіх додає стрільцю один штрафний кубик, але не скасовує постріл і не гарантує промаху.\n\nЗа саму спробу персонаж віддає наступну дію незалежно від результату. Якщо він уже ходив, пропускає дію наступного раунду. Якщо ще не ходив, пропускає найближчий хід цього раунду. Не дозволяй звичайну контратаку проти пострілу.",
+		"title": "Стрибок в укриття"
+	},
+	{
+		"tab": "combat",
+		"name": "Multiple shots",
+		"short": "Handgun 1(3) → 2–3 shots with +1P each",
+		"en": "Check the weapon’s rate of fire and remaining ammunition. A listing of 1(3) permits one ordinary shot or two or three shots. Declare the series before rolling.\n\nEach shot in a multiple-shot attack takes a penalty die, including the first. Resolve range, other modifiers, hit, malfunction and damage separately. Misses still use ammunition. Automatic fire follows a different procedure.\n\nExample. For two point blank shots the range bonus cancels the multiple-shot penalty on each qualifying shot.",
+		"uk": "Спершу перевір кількість пострілів у профілі зброї та залишок набоїв. Позначення 1(3) дозволяє стріляти один раз без цього штрафу або зробити два чи три постріли. Оголоси серію до першого кидка.\n\nУ серії кожен постріл, включно з першим, отримує один штрафний кубик. Для кожного окремо визнач дистанцію, інші модифікатори, результат, несправність і шкоду. Віднімай набої і за промахи. Автоматичний вогонь має окрему процедуру.\n\nПриклад. За двох пострілів упритул один бонусний і один штрафний кубики взаємно скасовуються для кожного такого пострілу.",
+		"title": "Кілька пострілів за хід"
+	},
+	{
+		"tab": "combat",
+		"name": "Extreme damage",
+		"short": "Blunt vs Impale",
+		"en": "After an extreme attack wins, check the weapon type. A blunt attack deals maximum weapon damage and the maximum applicable damage bonus. An impaling attack adds one more roll of the weapon dice alone to that maximum. Do not roll the bonus twice.\n\nGuns normally receive no physical damage bonus. At very long range where extreme success is already required, only 01 impales. Fighting back deals ordinary damage.\n\nExample. A knife dealing 1D4 with a 1D4 bonus impales for 8 plus 1D4. A club dealing 1D6 with the same bonus inflicts exactly 10.",
+		"uk": "Якщо нападник здобув надзвичайний успіх і влучив, визнач тип зброї. Для тупої зброї візьми найбільшу можливу шкоду разом із максимальним бонусом шкоди. Для проникної зброї додай до цього максимуму ще один кидок лише кубиків зброї. Не додавай бонус шкоди вдруге.\n\nДля вогнепальної зброї бонус від фізичної сили зазвичай не застосовується. Коли на дуже великій відстані для влучання вже потрібен надзвичайний успіх, проникнення дає лише 01. Зустрічний удар завдає звичайної шкоди.\n\nПриклад. За шкоди ножа 1D4 та бонусу 1D4 проникне влучання дає 8 плюс 1D4. Дубина зі шкодою 1D6 і таким самим бонусом завдасть рівно 10.",
+		"title": "Надзвичайний успіх і проникна шкода"
+	},
+	{
+		"tab": "combat",
+		"name": "Armor",
+		"short": "DMG − applicable Armor → HP",
+		"en": "After a hit, determine total damage and check whether the armor protects against that attack. Subtract applicable protection separately from each hit, with a minimum loss of zero.\n\nCheck special creature defenses before using ordinary armor. Use the injury actually sustained for the major wound test. For example, 6 damage against armor 2 leaves 4. A character with 10 maximum hit points avoids a major wound.",
+		"uk": "Після влучання визнач повну шкоду та перевір, чи захищає броня від цього виду атаки. Відніми відповідний захист від кожного окремого влучання. Захист не лікує, тому результат не може стати меншим за нуль.\n\nДля істоти спочатку прочитай винятки в її описі. Врахуй фактично отриману шкоду для перевірки тяжкого поранення. Наприклад, атака на 6 проти броні 2 завдає 4. За максимуму здоров’я 10 це не спричиняє тяжкого поранення.",
+		"title": "Броня і природний захист"
+	},
+	{
+		"tab": "wounds",
+		"name": "Major Wound · MW",
+		"short": "Single hit ≥ ½ Max HP → CON",
+		"en": "Compare the injury from one blow after protection with maximum hit points. Mark a major wound when the loss reaches at least half the maximum. With an odd maximum the first qualifying whole number is rounded up. For 11 hit points it is 6.\n\nIf the blow was not lethal and hit points remain, immediately test Constitution. Failure means unconsciousness. Success preserves consciousness but does not remove the wound. Reaching zero with that wound causes dying even if a later, smaller injury brings the total to zero.\n\nExample. Three separate blows of 4 reduce a healthy investigator with 12 hit points to unconsciousness without a major wound. One hit for 6 would change both the condition and the recovery procedure.",
+		"uk": "Порівняй шкоду від одного удару після захисту з максимальним здоров’ям. Якщо вона дорівнює щонайменше половині максимуму, познач тяжке поранення. За непарного максимуму перше ціле значення, яке досягає половини, округлюється вгору. За максимуму 11 це 6.\n\nЯкщо удар не вбив персонажа і в нього залишилося здоров’я, негайно перевір статуру (CON). Провал означає непритомність. Успіх дозволяє залишитися притомним, але не знімає поранення. Падіння до нуля за наявності такої рани починає вмирання, навіть якщо останній удар був слабким.\n\nПриклад. Персонаж з максимумом 12 зазнав трьох окремих ударів по 4. Він непритомний, але ці удари не спричинили тяжкої рани. Один удар на 6 уже змінив би стан і порядок відновлення.",
+		"title": "Тяжке поранення"
+	},
+	{
+		"tab": "wounds",
+		"name": "Unconscious · Dying",
+		"short": "0 HP → check MW",
+		"en": "At zero hit points a character falls unconscious. Check for an existing major wound or one caused by the last blow. Without one there are no recurring death checks. With one the character is dying. Rule out instant death first.\n\nTest Constitution at the end of the round following the onset of dying, then at the end of each round. Failure means death. Success buys time but does not stabilize the patient. Successful First Aid stops these checks.\n\nMark one temporary hit point after stabilization. Until successful medical treatment, test Constitution at the end of every hour. Failure removes the temporary point and the patient is dying again. Resume the combat round procedure.",
+		"uk": "Коли здоров’я досягає нуля, персонаж непритомніє. Перевір, чи була тяжка рана раніше або виникла від останнього удару. Без неї не призначай щораундові перевірки смерті. За наявності рани персонаж при смерті. Спочатку виключи миттєву загибель.\n\nНаприкінці наступного раунду після початку вмирання перевір статуру, потім повторюй наприкінці кожного раунду. Провал означає смерть. Успіх дає ще один раунд, але не стабілізує. Перша допомога може зупинити цей відлік.\n\nПісля стабілізації познач одне тимчасове очко здоров’я. До успішного лікування перевіряй статуру наприкінці кожної години. Провал забирає тимчасове очко й повертає стан вмирання. Далі знову діє щораундовий відлік.",
+		"title": "Непритомність і вмирання"
+	},
+	{
+		"tab": "wounds",
+		"name": "Instant Death",
+		"short": "Single hit ≥ Max HP → Dead",
+		"en": "A single injury after protection that equals or exceeds maximum hit points kills outright. There is no Constitution test or opportunity to stabilize the character in this case.\n\nThe current balance does not lower the threshold. At 3 remaining out of 12, losing 4 causes unconsciousness and may cause dying if a major wound exists. Instant death from one blow still requires 12.",
+		"uk": "Якщо один удар після застосування захисту завдав шкоди, рівної повному максимальному здоров’ю або більшої за нього, персонаж гине одразу. Перевірка статури й стабілізація в цьому випадку не передбачені.\n\nПоточний залишок не змінює поріг. Якщо з 12 залишилося 3, удар на 4 знепритомнить персонажа і може розпочати вмирання за вже наявної тяжкої рани. Для миттєвої загибелі від одного удару все одно потрібно 12.",
+		"title": "Миттєва загибель"
+	},
+	{
+		"tab": "wounds",
+		"name": "First Aid",
+		"short": "Within 1 hour → +1 HP",
+		"en": "For an ordinary injury administer First Aid within an hour. Success restores one hit point and may revive an unconscious patient. Two helpers may cooperate. Either success is enough and the benefit is not doubled. Repeating an ordinary failed attempt requires a justified push.\n\nWhen treating someone who is dying, stabilization is the goal. Attempts may be made each round while time remains. Success gives one temporary hit point. This is neither permanent healing nor removal of the major wound.\n\nSeek medical treatment. Until it succeeds, test Constitution hourly. Failure brings back the dying condition. Record when stabilization occurred so that hourly checks do not get confused with round checks.",
+		"uk": "Для звичайного поранення надай допомогу протягом першої години. Успіх повертає одне очко здоров’я і може привести непритомного до тями. Двоє помічників можуть працювати разом. Достатньо одного успіху, а користь не подвоюється. Повтор звичайної невдалої спроби потребує обґрунтування ризикованої повторної перевірки.\n\nДля персонажа при смерті мета інша. Першу допомогу можна намагатися надати щораунду, поки є час. Успіх тимчасово стабілізує пацієнта на одному очку здоров’я. Це не постійне зцілення і тяжка рана залишається.\n\nПоклич лікаря. Поки лікування не вдалося, щогодини перевіряй статуру. Провал повертає стан вмирання. Познач час стабілізації, щоб не переплутати відлік годин і раундів.",
+		"title": "Перша допомога"
+	},
+	{
+		"tab": "wounds",
+		"name": "Medicine",
+		"short": "Treatment ≥1 hour → +1D3 HP",
+		"en": "Treatment requires at least an hour, suitable supplies and access to the patient. A regular success suffices on the day of injury. Later treatment requires hard success. Earlier First Aid does not prevent medical care for the same injury.\n\nOrdinary successful treatment restores 1D3 hit points up to the maximum. For a recently stabilized patient the priority is ending the danger of relapsing into dying. Do not count the temporary point as extra recovery. Use weekly checks for the remaining major wound.\n\nExample. An injured investigator receives First Aid in the evening but sees a doctor the next day. Treatment now requires a hard success rather than failing automatically.",
+		"uk": "Лікування потребує щонайменше години, відповідних засобів і доступу до пацієнта. У день отримання рани достатньо звичайного успіху. Пізніше потрібен складний успіх. Попередня перша допомога не забороняє лікування тієї ж травми.\n\nЗвичайне успішне лікування повертає 1D3 очки здоров’я в межах максимуму. Для пацієнта, якого щойно стабілізували, головне припинити небезпеку повторного вмирання. Тимчасове очко не рахується як додаткова винагорода. Надалі тяжка рана відновлюється за тижневим правилом.\n\nПриклад. Персонаж дістав рану ввечері й отримав першу допомогу на місці. Лікар оглядає його лише наступного дня. Потрібен складний успіх, а не автоматичний провал за запізнення.",
+		"title": "Медичне лікування"
+	},
+	{
+		"tab": "wounds",
+		"name": "Recovery",
+		"short": "No MW → +1 HP/day · MW → weekly CON",
+		"en": "Without a major wound recover one hit point per day up to the maximum. With a major wound replace this daily gain with a Constitution test at the end of each week. Do not apply both methods to the same period.\n\nA regular or hard success restores 1D3 points. An extreme success restores 2D3. Remove the wound on an extreme success or once health recovers to at least half maximum. Daily recovery then resumes.\n\nExample. An investigator with 4 of 12 hit points regains 2 on a successful weekly check. Reaching 6 of 12 clears the major wound.",
+		"uk": "Без тяжкої рани персонаж відновлює одне очко здоров’я за добу, поки не досягне максимуму. За тяжкої рани заміни цей щоденний приріст перевіркою статури наприкінці кожного тижня. Не додавай обидва способи за той самий період.\n\nЗвичайний або складний успіх повертає 1D3 очки здоров’я. Надзвичайний успіх повертає 2D3. Зніми тяжку рану після надзвичайного успіху або коли здоров’я відновилося щонайменше до половини максимуму. Після цього застосовуй щоденне відновлення.\n\nПриклад. Дослідниця має 4 з 12. Після успішної тижневої перевірки вона відновлює 2. Тепер має 6 з 12, тож знімає позначку тяжкої рани.",
+		"title": "Природне відновлення"
+	},
+	{
+		"tab": "wounds",
+		"name": "Other damage",
+		"short": "Minor 1D3 · Moderate 1D6 · Severe 1D10",
+		"en": "If the scenario provides no formula, compare the danger with injuries of similar severity. A minor injury might deal 1D3, a moderate one 1D6 and a severe one 1D10. These are examples rather than a damage cap.\n\nEstablish whether this is a single incident or ongoing exposure. Explain when another loss will occur and what action can stop it. Check wound consequences for each incident separately. A specific scenario hazard can have its own formula.",
+		"uk": "Якщо сценарій не задає формулу, порівняй небезпеку з подіями подібної тяжкості. Для незначної травми орієнтиром є 1D3, для помірної 1D6, для серйозної 1D10. Це приклади, а не верхня межа шкоди.\n\nВизнач, чи це одинична подія, чи вплив триває. Оголоси, коли відбудеться наступна втрата і яка дія може її зупинити. Після кожного випадку окремо перевір наслідки для здоров’я. Унікальна небезпека зі сценарію має власну формулу.",
+		"title": "Шкода від довкілля"
+	},
+	{
+		"tab": "sanity",
+		"name": "SAN Roll · Глузд",
+		"short": "D100 ≤ current SAN → first loss, else second",
+		"en": "When an investigator encounters horror, the Keeper selects the losses specified for the incident or creature. Roll 1D100 against current Sanity. A result at or below that score applies the first loss. Otherwise apply the second. Some horrors cost Sanity even on success.\n\nDeduct the loss immediately. On failure the Keeper can determine a brief involuntary reaction such as a scream or recoil. Check this incident’s loss, the total for the game day and the remaining score separately.\n\nExample. Seeing a Deep One costs 0/1D6. With Sanity 48 a roll of 48 costs nothing. A roll of 49 calls for 1D6. A loss of 5 or 6 then calls for an Intelligence test.",
+		"uk": "Коли дослідник стикається з жахом, Ведучий визначає можливі втрати за описом події чи істоти. Кинь 1D100 і порівняй із поточним глуздом (SAN). Якщо результат не перевищив поточне значення, застосуй першу частину запису втрати. Інакше застосуй другу. Навіть успішна перевірка інколи коштує глузду.\n\nВідніми втрату одразу. Після провалу Ведучий може визначити коротку мимовільну реакцію, наприклад крик або відступ. Перевір втрату за цю подію, суму за ігровий день та залишок глузду. Це різні підстави для подальших наслідків.\n\nПриклад. Побачивши Deep One, дослідник ризикує втратити 0/1D6. За глузду 48 результат 48 не спричиняє втрати. Результат 49 означає кидок 1D6. Якщо випаде 5 або 6, перевір інтелект.",
+		"title": "Перевірка глузду"
+	},
+	{
+		"tab": "sanity",
+		"name": "Temporary Insanity",
+		"short": "Single SAN Loss ≥5 → INT Roll",
+		"en": "Losing at least five Sanity points from a single check calls for an Intelligence test. Smaller losses do not combine for this threshold. Success means the investigator comprehends the horror and becomes temporarily insane. Failure avoids this particular consequence without refunding Sanity.\n\nRoll 1D10 hours for the duration. Resolve an acute bout first, followed by underlying insanity. Further Sanity loss during this period can bring another bout. Keep the bout’s rounds separate from the hours of the overall condition.\n\nWhen the period ends, delusions cease, but a phobia, mania or change to the backstory may remain.",
+		"uk": "Втрата щонайменше п’яти очок глузду за одну перевірку вимагає кидка інтелекту (INT). Кілька менших втрат не складають для цього порога. Успіх означає, що дослідник усвідомив побачене і зазнає тимчасового божевілля. Провал захищає від цього конкретного наслідку, але не повертає глузд.\n\nВизнач тривалість кидком 1D10 годин. Спершу розіграй гострий напад, потім залишається період прихованого божевілля. Подальша втрата глузду в цей час може спричинити новий напад. Розрізняй тривалість нападу в раундах і загальну тривалість у годинах.\n\nНаприкінці цього періоду марення припиняються, але нова фобія, манія чи зміна передісторії може залишитися.",
+		"title": "Тимчасове божевілля"
+	},
+	{
+		"tab": "sanity",
+		"name": "Bouts of Madness",
+		"short": "1D10 → effect · Real time → 1D10 rounds",
+		"en": "The Keeper briefly directs the investigator’s behavior. Choose an effect that fits the scene or roll 1D10. When other investigators are present, usually play out 1D10 rounds. For a lone investigator the Keeper can instead describe missing time and the circumstances of discovery.\n\n1. Recent memories vanish. 2. Sight, hearing or use of a limb temporarily fails. 3. The investigator lashes out. 4. Others appear to be conspiring. 5. Someone is mistaken for a significant person from the past.\n\n6. The investigator faints. 7. They try to escape as far as possible. 8. Crying, laughter or another emotional outburst prevents action. 9. A phobia develops. 10. A mania develops.\n\nAfter the bout return control to the player. Check the remaining duration of the underlying condition and record persistent changes.",
+		"uk": "Під час нападу Ведучий тимчасово визначає поведінку дослідника. Обери відповідний до сцени ефект або кинь 1D10. Якщо поруч інші дослідники, зазвичай розігруй напад протягом 1D10 раундів. Для самотнього персонажа можна описати пропущений час і обставини, за яких його знайшли.\n\n1. Герой губить спогади про нещодавні події. 2. Тимчасово втрачає здатність бачити, чути або користуватися кінцівкою. 3. Нападає на оточення. 4. Вбачає в інших змову. 5. Приймає когось за важливу людину зі свого минулого.\n\n6. Непритомніє. 7. Намагається втекти якнайдалі. 8. Втрачає здатність діяти через плач, сміх чи інший емоційний сплеск. 9. Набуває фобії. 10. Набуває манії.\n\nКоли напад минає, поверни керування гравцеві. Перевір, скільки ще триватиме основний стан, і занотуй стійкі зміни.",
+		"title": "Напад божевілля"
+	},
+	{
+		"tab": "sanity",
+		"name": "Reality Check",
+		"short": "Delusion → SAN Roll",
+		"en": "During underlying insanity a player may request a reality check when the Keeper describes a possible delusion. Test current Sanity. This is not an observation check or a general way to detect lies.\n\nSuccess identifies the deceptive perception. Failure reinforces it and costs one Sanity point. During underlying insanity that loss triggers another bout. If an actual horror is revealed behind the delusion, consider it separately.",
+		"uk": "Коли під час прихованого божевілля Ведучий описує можливе марення, гравець може попросити перевірку реальності. Кинь проти поточного глузду. Це не перевірка уважності та не універсальний спосіб дізнатися, чи бреше інший персонаж.\n\nУспіх дозволяє розпізнати оманливе сприйняття. Провал посилює переконаність у ньому й коштує одного очка глузду. Під час прихованого божевілля така втрата викликає новий напад. Якщо після розвіювання марення видно справжній жах, розглянь його окремо.",
+		"title": "Перевірка реальності"
+	},
+	{
+		"tab": "sanity",
+		"name": "Indefinite Insanity",
+		"short": "Lose ≥⅕ starting SAN in one game day",
+		"en": "Record Sanity at the start of the game day. Accumulated losses reaching one fifth of that starting score cause indefinite insanity. The Keeper determines a game day by events in the fiction rather than breaks between sessions.\n\nStarting at 60, losses of 4, 4 and 4 reach 12. No incident called for an Intelligence test for a five-point loss, yet the daily threshold is met. This condition needs no further Intelligence success.\n\nResolve a bout and mark the underlying condition. It does not expire automatically after a few hours. Recovery requires separate consideration of time, care and treatment.",
+		"uk": "На початку ігрового дня запиши глузд дослідника. Коли сукупні втрати за день досягають п’ятої частини початкового запасу, настає тривале божевілля. Ведучий визначає межу ігрового дня за перебігом історії, а не перервою між зустрічами гравців.\n\nЗа початкового глузду 60 втрати 4, 4 і 4 разом досягають 12. Жодна окрема подія не вимагала перевірки інтелекту через втрату п’яти, але денний поріг досягнуто. Для цього стану не потрібен додатковий успіх інтелекту.\n\nРозіграй напад і познач прихований стан. Він не минає автоматично за кілька годин. Подальше одужання потребує окремого розгляду часу, догляду та лікування.",
+		"title": "Тривале божевілля"
+	},
+	{
+		"tab": "sanity",
+		"name": "Permanent Insanity",
+		"short": "SAN → 0",
+		"en": "At zero current Sanity the investigator permanently leaves player control. This is not a timed bout. Do not roll a duration to return the character to play automatically.\n\nThe Keeper and player can decide how the character’s story ends. If the character remains in the fiction the Keeper directs them. Preserve clues and records accessible to the other investigators.",
+		"uk": "Коли поточний глузд досягає нуля, дослідник остаточно виходить з-під керування гравця. Це не звичайний напад із визначеною тривалістю. Не призначай кидок годин для автоматичного повернення до гри.\n\nВедучий разом із гравцем визначає завершення історії героя. Якщо він лишається в сюжеті, подальші дії визначає Ведучий. Збережи записи й зачіпки, доступні іншим дослідникам.",
+		"title": "Остаточне божевілля"
+	},
+	{
+		"tab": "sanity",
+		"name": "Phobias",
+		"short": "Keeper Notes · 1D6",
+		"en": "A phobia connects fear to an object or situation. When a bout calls for a new phobia, choose a trigger that makes sense after the experience. Record it in the backstory and agree on when it appears. It may persist after the bout ends.\n\nKeeper example. After escaping a flooded tunnel the investigator avoids deep water. For an optional original prompt roll 1D6. In order the results are deep water, enclosed spaces, darkness, mirrors, heights and insects.",
+		"uk": "Фобія пов’язує страх із певним об’єктом або ситуацією. Якщо результат нападу вимагає нової фобії, обери причину, яка має сенс після пережитого. Запиши її у передісторії та домовся, за яких обставин вона проявляється. Вона може залишитися після завершення нападу.\n\nПриклад Ведучого. Після втечі із затопленого тунелю дослідниця уникає глибокої води. Щоби визначити тему випадково, кинь 1D6. Один означає глибину, два — тісний простір, три — темряву, чотири — дзеркала, п’ять — висоту, шість — комах. Це авторська добірка для гри.",
+		"title": "Фобії"
+	},
+	{
+		"tab": "sanity",
+		"name": "Manias",
+		"short": "Keeper Notes · 1D6",
+		"en": "A mania creates a compulsion to act. Decide what prompts it, how it interferes with the present goal and what other characters notice. Record it in the backstory. The end of an acute bout does not automatically erase it.\n\nOriginal Keeper prompts. Roll 1D6 or choose an action. In order, count doors, check locks, collect keys, record sounds, wash hands or arrange objects. Add a circumstance that makes the urge harder to ignore.",
+		"uk": "Манія створює нав’язливий потяг до певної дії. Визнач, що спонукає до неї, як вона заважає поточній меті та що помічають інші персонажі. Запиши її у передісторії. Завершення гострого нападу не стирає цю зміну автоматично.\n\nАвторська таблиця для Ведучого. Кинь 1D6 або обери дію. Один означає рахувати двері, два — перевіряти замки, три — збирати ключі, чотири — записувати звуки, п’ять — мити руки, шість — впорядковувати речі. Додай обставину, за якої потяг посилюється.",
+		"title": "Манії"
+	},
+	{
+		"tab": "sanity",
+		"name": "Keeper pacing",
+		"short": "Keeper Notes · SAN",
+		"en": "This is a pacing suggestion for the table. Reserve checks for revelations that change the investigators’ understanding. Establish what each person perceived, since not everyone present necessarily witnessed the same horror.\n\nChoose both losses before rolling. An odd noise in a vent can create tension without a check. A dead friend’s voice answering a question may warrant one. Use the specified loss when a scenario describes a particular creature.",
+		"uk": "Це порада для темпу конкретної гри. Залиш перевірки для моментів, які змінюють розуміння ситуації. Спочатку опиши, що сприйняв кожен дослідник. Не всі присутні обов’язково бачать той самий жах.\n\nДо кидка визнач втрату за успіху й провалу. Наприклад, дивний шум у вентиляції може створювати напругу без кидка, а голос давно померлої людини, який відповідає на запитання, стає окремим відкриттям. Для описаної у сценарії істоти звір її власну втрату глузду.",
+		"title": "Коли просити перевірку глузду"
+	},
+	{
+		"tab": "magic",
+		"name": "Magic Points",
+		"short": "MP → POW ÷ 5",
+		"en": "An investigator starts with one fifth of Power, rounded down, in magic points. Other beings or practiced sorcerers may have a separately listed pool. Normally recover one point per hour up to the maximum.\n\nRead the spell’s individual cost before casting. Once the pool is exhausted, each remaining point costs one hit point. Sanity and permanent Power costs are separate.\n\nFor example, a caster with three magic points attempting a spell costing five empties the pool and loses two hit points.",
+		"uk": "Початковий запас очок магії дослідника дорівнює п’ятій частині його сили волі (POW) з округленням униз. Інші істоти та досвідчені чаклуни можуть мати окремо зазначений запас. У звичайних умовах повертається одне очко за годину до максимуму.\n\nПід час застосування спочатку прочитай ціну конкретного закляття. Коли запас вичерпаний, нестачу сплачують здоров’ям у співвідношенні один до одного. Витрати глузду чи самої сили волі віднімаються окремо.\n\nНаприклад, персонаж із трьома очками магії застосовує закляття вартістю п’ять. Він витрачає весь запас і втрачає два очки здоров’я.",
+		"title": "Очки магії"
+	},
+	{
+		"tab": "magic",
+		"name": "Casting Roll",
+		"short": "First cast → Hard POW",
+		"en": "Learning a spell and casting it are separate steps. For the first casting of a learned spell, pay its costs and make a hard Power test. Roll at or below half the score. Success produces the described effect. On failure the costs are spent without effect.\n\nAfter the first completed casting, including a pushed attempt, subsequent uses no longer need this initial test. Costs, time, resistance and individual spell requirements still apply. Monsters and Keeper characters do not make the initial casting test.",
+		"uk": "Вивчення і застосування закляття є різними етапами. Для першого застосування вивченого закляття дослідник сплачує його ціну та виконує складну перевірку сили волі. Потрібно викинути не більше половини її значення. За успіху застосуй описаний ефект. За провалу сплачена ціна втрачається, а ефекту немає.\n\nПісля першого завершеного застосування, включно з ризикованим повтором, звичайна перевірка першого застосування більше не потрібна. Це не скасовує ціну, час, опір цілі чи інші вимоги закляття. Монстри й персонажі Ведучого цієї початкової перевірки не роблять.",
+		"title": "Перше застосування закляття"
+	},
+	{
+		"tab": "magic",
+		"name": "Pushed Casting",
+		"short": "Fail → pay again to Push",
+		"en": "After a failed first casting the player can give up or attempt it again immediately or later. Waiting does not turn the second attempt into an ordinary roll. Pay the full cost again and repeat the hard Power test.\n\nSuccess produces the spell normally. On a failed push the magic still takes effect, but the Keeper determines serious consequences for the caster appropriate to the spell. Unlike an ordinary pushed skill, a failed casting push still releases the effect.",
+		"uk": "Після невдалого першого застосування гравець може відмовитися або спробувати ще раз одразу чи пізніше. Друга спроба є ризикованою навіть після перерви. Повторно сплати всю ціну й виконай складну перевірку сили волі.\n\nУспіх дозволяє виконати закляття звичайно. У разі повторного провалу магія все одно спрацьовує, але чаклун зазнає тяжких наслідків, які визначає Ведучий з огляду на закляття. Це відрізняється від звичайного повтору навички, де провал не забезпечує бажаного результату.",
+		"title": "Ризикована повторна спроба закляття"
+	},
+	{
+		"tab": "magic",
+		"name": "Rituals",
+		"short": "Keeper Notes · Time / MP / SAN / POW",
+		"en": "Use this Keeper worksheet for a scenario ritual. Record the leader, assistants, required objects and when costs are paid. Separate individual contributions from the total. Allow sharing of magic points only when the ritual permits it.\n\nAnnounce the duration, identify interruptions and decide what happens to resources already spent. For a banishment at a radio tower, decide whether losing power interrupts the rite.",
+		"uk": "Ця картка допомагає підготувати ритуал зі сценарію. Запиши, хто проводить його, хто може допомагати, що необхідно принести й у який момент сплачується ціна. Відокрем витрати кожного учасника від загальної вартості. Можливість ділитися очками магії має прямо передбачати опис ритуалу.\n\nПеред початком оголоси тривалість. Познач дію, яка може перервати обряд, і заздалегідь визнач, що станеться з витраченими ресурсами. Наприклад, під час вигнання біля радіовежі варто окремо вирішити, чи зникнення живлення зупинить обряд.",
+		"title": "Проведення ритуалу"
+	},
+	{
+		"tab": "magic",
+		"name": "Mythos Tomes",
+		"short": "Keeper Notes · Read / Study",
+		"en": "For each tome record language, legibility, reading time, Sanity loss and Mythos knowledge. Separate an initial reading from full study. Each stage reveals only what that book specifies.\n\nList its spells separately. Finding a formula does not mean an investigator has learned or successfully cast it. Track progress for each reader and use the values given for the particular edition.",
+		"uk": "Для кожної книги запиши мову, стан тексту, час читання, можливі втрати глузду та приріст знань про Міфи. Розрізняй початковий перегляд і повне вивчення. Кожний етап відкриває лише ті відомості, які вказані в описі книги.\n\nСклади окремий список заклять. Виявлення формули в тексті саме по собі не означає, що дослідник уже вивчив чи успішно застосував її. Занотовуй прогрес окремо для кожного читача. Конкретні числа бери з опису видання.",
+		"title": "Книги Міфів"
+	},
+	{
+		"tab": "magic",
+		"name": "Artifacts",
+		"short": "Keeper Notes · Trigger / Cost / Effect",
+		"en": "There is no single test for every artifact. Separate observable signs from actual properties. Record the trigger, target, range, activation time, cost and duration.\n\nDecide who pays, whether the target resists and how the effect ends. A mirror might function only by candlelight. Decide whether extinguishing the flame cancels the effect or merely prevents another use.",
+		"uk": "Універсального кидка для всіх предметів немає. Ведучий відокремлює ознаки, доступні під час огляду, від справжніх властивостей. Вкажи умову активації, ціль, дальність, час, ціну і тривалість ефекту.\n\nВизнач, хто платить ціну, чи можна чинити опір і як припинити дію. Наприклад, дзеркало може працювати лише за свічки. Заздалегідь виріши, чи гасіння свічки перериває ефект, чи лише запобігає наступному застосуванню.",
+		"title": "Магічні предмети"
+	},
+	{
+		"tab": "weapons",
+		"name": "Knife",
+		"short": "Keeper Notes · Brawl · 1D6 + DB",
+		"en": "This scenario knife uses Fighting (Brawl). After winning the attack roll 1D6 and add the attacker’s damage bonus once. Other knives may use different dice, so check the actual weapon.\n\nIf this blade can impale, an extreme attack deals maximum weapon and bonus damage plus another 1D6. A counterattack with the knife deals ordinary damage.",
+		"uk": "У цьому сценарії для звичайного удару ножем використовують бійку. Після виграної атаки кинь 1D6 і один раз додай бонус шкоди нападника. Інші ножі можуть мати інший кубик, тому перевір конкретний профіль.\n\nЯкщо ця модель допускає проникне влучання, на надзвичайному успіху візьми максимальну шкоду зброї та бонусу й додай ще 1D6. Коли ніж застосовано під час зустрічного удару, залиш звичайну шкоду.",
+		"title": "Ніж"
+	},
+	{
+		"tab": "weapons",
+		"name": "Axe",
+		"short": "Keeper Notes · 1D10 + DB",
+		"en": "Choose the appropriate Fighting specialty for the heavy axe in these notes. On a hit roll 1D10 and add the wielder’s damage bonus. A small hand axe need not share this profile.\n\nWhen breaking a lock or door, the Keeper considers the obstacle, time and noise. An inanimate object does not fight back.",
+		"uk": "Для важкої сокири з твоїх нотаток визнач відповідну спеціалізацію ближнього бою. Після влучання кинь 1D10 й додай бонус шкоди власника. Не перенось цю формулу автоматично на легшу ручну сокиру.\n\nЯкщо мета полягає в тому, щоб розбити замок або двері, Ведучий оцінює міцність перешкоди, час і шум. Проти предмета не розігрують зустрічний удар.",
+		"title": "Сокира"
+	},
+	{
+		"tab": "weapons",
+		"name": "Torch",
+		"short": "Keeper Notes · 1D6 + DB",
+		"en": "Under this scenario profile a torch strike deals 1D6 plus the attacker’s damage bonus. Resolve the close attack first. After a hit decide separately whether the target’s materials can catch fire.\n\nA hit does not automatically cause continuing burns. If ignition occurs, establish what burns, when the next damage occurs and how the fire can be put out. Do not add the physical bonus again to ongoing fire.",
+		"uk": "У цій грі удар смолоскипом завдає 1D6 шкоди плюс бонус шкоди нападника. Спершу розіграй звичайну атаку ближнього бою. Після влучання окремо визнач, чи здатні матеріали цілі зайнятися.\n\nВлучання не означає автоматичного тривалого горіння. Якщо вогонь поширився, оголоси, що саме горить, коли настане наступна шкода і як можна загасити полум’я. Бонус сили вдруге до вогню не додається.",
+		"title": "Смолоскип"
+	},
+	{
+		"tab": "weapons",
+		"name": "Molotov",
+		"short": "House Rules · 2D6",
+		"en": "This house rule gives an initial loss of 2D6. Determine whether the target continues to burn. Do not repeat the opening damage roll each round.\n\nIf the flames persist, apply 2, 4 and 8 points in the next three rounds respectively. Resolve each injury separately and stop when the fire is out. The Keeper adjudicates continued exposure rather than doubling indefinitely.",
+		"uk": "За домашнім правилом цього сценарію початкова шкода становить 2D6. Після влучання визнач, чи ціль продовжує горіти. Перший кидок не повторюють автоматично кожного раунду.\n\nЯкщо полум’я не загасили, наступні три раунди завдають відповідно 2, 4 та 8 очок шкоди. Кожен випадок розглядай окремо. Припини відлік після гасіння. Подальшу шкоду після третього раунду визначає Ведучий, а не автоматичне подвоєння.",
+		"title": "Запалювальна пляшка"
+	},
+	{
+		"tab": "weapons",
+		"name": "Revolver",
+		"short": "Keeper Notes · Handgun · 1D10",
+		"en": "This scenario revolver deals 1D10 per hit. Use the Handgun specialty. If it is already ready and the character shoots, determine order at Dexterity plus 50. This does not improve accuracy.\n\nA rate of 1(3) allows one ordinary shot or two or three shots in the action. Each shot in the latter case takes a penalty die. Check range, ammunition, cover and the actual model’s malfunction rating. Do not add a physical damage bonus.",
+		"uk": "Модель зі сценарію завдає 1D10 за влучання. Використовуй навичку стрільби з короткоствольної зброї. Якщо револьвер уже готовий і персонаж стріляє, визнач черговість за спритністю плюс 50. Це не підвищує точність.\n\nПозначення 1(3) дозволяє один звичайний постріл або два чи три постріли за одну дію. У другому випадку кожен постріл отримує штрафний кубик. Врахуй дистанцію, кількість набоїв, прикриття й несправність конкретної моделі. Не додавай бонус фізичної сили.",
+		"title": "Револьвер"
+	},
+	{
+		"tab": "weapons",
+		"name": "Shotgun",
+		"short": "Keeper Notes · Rifle/Shotgun · 4D6 / 2D6 / 1D6",
+		"en": "Use the Rifle or Shotgun specialty for this profile. Check the model’s three range bands first. A close hit deals 4D6, the middle band deals 2D6 and the far band 1D6. These alternatives are not cumulative.\n\nUse the shotgun’s special range rule for shot with separate damage bands. A solid slug does not use this spread profile. A ready gun may fire at Dexterity plus 50. Record shells spent for each barrel.",
+		"uk": "Для наведеної моделі використовуй стрільбу з гвинтівки чи рушниці. Спочатку звір відстань із трьома межами у профілі. На близькій відстані влучання завдає 4D6, на середній 2D6, на далекій 1D6. Це альтернативні значення, не сума трьох кидків.\n\nДля дробу з окремими зонами шкоди враховуй спеціальне правило дальності рушниці. Не застосовуй цю таблицю до одиночної кулі. Готова зброя дозволяє стріляти на спритності плюс 50. Запиши витрачені патрони за стволами.",
+		"title": "Дробовик"
+	},
+	{
+		"tab": "rolls",
+		"name": "Investigator · Quick start",
+		"short": "STR CON SIZ DEX APP INT POW EDU",
+		"en": "For quick creation assign 80, 70, 60, 60, 50, 50, 50 and 40 among Strength, Constitution, Size, Dexterity, Appearance, Intelligence, Power and Education. Use each listed value once. Record half and fifth values rounded down.\n\nAdd Size and Constitution, divide by ten and discard fractions for maximum hit points. Starting Sanity equals Power. Magic points equal one fifth of Power. Roll 3D6 and multiply the sum by five for Luck. Look up combined Strength and Size on the secondary attributes table for damage bonus and Build.\n\nFor example, Size 60 and Constitution 55 give 11 hit points. Power 65 yields 65 Sanity and 13 magic points. These numbers illustrate the calculations, not a separate quick assignment array.",
+		"uk": "У швидкому варіанті розподіли значення 80, 70, 60, 60, 50, 50, 50 та 40 між силою, статурою, розміром, спритністю, зовнішністю, інтелектом, силою волі та освітою. Кожне значення зі списку використовуй один раз. Поруч запиши половину й п’яту частину з округленням униз.\n\nДодай розмір і статуру та поділи на десять, відкинувши дробову частину. Це максимальне здоров’я. Початковий глузд дорівнює силі волі, а запас магії становить п’яту її частину. Для удачі кинь 3D6 й помнож суму на п’ять. Для бонусу шкоди й статури в маневрах звір суму сили та розміру з таблицею вторинних показників.\n\nПриклад. Розмір 60 і статура 55 дають 11 очок здоров’я. Сила волі 65 дає 65 очок глузду та 13 очок магії. Ці числа ілюструють обчислення, а не окремий набір швидкого розподілу.",
+		"title": "Швидке створення дослідника"
+	},
+	{
+		"tab": "rolls",
+		"name": "Occupation · Quick start",
+		"short": "8 job skills + Credit Rating",
+		"en": "Choose an occupation and eight skills used at work. Add Credit Rating as a ninth field. For quick creation distribute 70, 60, 60, 50, 50, 50, 40, 40 and 40 among them. These are final percentages replacing the bases.\n\nThen pick four different personal interest skills. Add twenty points to each base. For example, Listen outside the occupation rises from 20 to 40. Specify the relevant specialty for skills with multiple branches.",
+		"uk": "Вибери професію і визнач вісім навичок, якими герой користується на роботі. Додай кредитний рейтинг як дев’яте поле. За швидкого створення розподіли між ними 70, 60, 60, 50, 50, 50, 40, 40 та 40. Це готові відсотки, які замінюють базові значення.\n\nПотім обери чотири інші навички за особистими інтересами. До бази кожної додай двадцять пунктів. Наприклад, якщо слух не входить у професійний набір, його база 20 після підвищення дорівнюватиме 40. Уміння зі спеціалізаціями записуй із конкретним напрямом.",
+		"title": "Професія та особисті інтереси"
+	},
+	{
+		"tab": "rolls",
+		"name": "Idea Roll",
+		"short": "Keeper Notes · INT",
+		"en": "When a missed lead stalls the investigation, the Keeper identifies information that can move play forward and calls for Intelligence. First consider simply reminding the group of a known fact. Do not decide the players’ next move for them.\n\nSuccess may let the investigator connect existing facts. On failure the information can still emerge under worse circumstances. For example, the radio message arrives only after the boat has left port. Lost time changes the next scene without ending the story.",
+		"uk": "Коли розслідування зупинилося через пропущену зачіпку, Ведучий визначає, яка інформація допоможе продовжити гру, і просить перевірити інтелект. Спочатку з’ясуй, чи не достатньо просто нагадати вже відомий факт. Не підмінюй цим рішення гравців.\n\nЗа успіху дослідник може сам зіставити відомості. За провалу інформація все одно може знайти його за гірших обставин. Наприклад, радіограму перехоплено лише після виходу човна з порту. Втрата часу змінює наступну сцену, але не обриває історію.",
+		"title": "Перевірка ідеї"
+	},
+	{
+		"tab": "rolls",
+		"name": "Development",
+		"short": "Checked skill → D100 > skill or 96+ → +1D10",
+		"en": "Mark a skill after a qualifying meaningful success. Repeated successes with it do not award multiple checks in the same development phase. The Keeper chooses the time, commonly after an adventure or at an appropriate session boundary.\n\nRoll 1D100 separately for each checked skill. A result above its current score or from 96 through 100 earns an increase of 1D10 points. Otherwise it stays unchanged. Erase the mark either way. Ordinary improvement checks do not apply to Cthulhu Mythos or Credit Rating.\n\nExample. With skill 45, rolling 45 gives no increase. Rolling 46 allows an improvement roll of 1D10.",
+		"uk": "Коли значуще успішне використання навички дозволяє її розвиток, постав позначку. Кілька успіхів з тією самою навичкою не дають кількох перевірок за одну фазу. Час розвитку визначає Ведучий, зазвичай після пригоди або наприкінці відповідної зустрічі.\n\nДля кожної позначеної навички окремо кинь 1D100. Результат понад поточне значення або від 96 до 100 дає приріст на 1D10 пунктів. Інакше значення не змінюється. Зніми позначку незалежно від результату. Звичайний розвиток не застосовують до знань Міфів чи кредитного рейтингу.\n\nПриклад. Для навички 45 кидок 45 не дає приросту, а 46 дозволяє кинути 1D10 і додати результат.",
+		"title": "Розвиток навичок"
+	},
+	{
+		"tab": "combat",
+		"name": "Chases",
+		"short": "Keeper Notes · MOV / DEX / Hazards",
+		"en": "Identify pursuers, quarry and modes of travel. Test Constitution for running or the appropriate operating skill for a driver. Failure reduces movement by one and an extreme success increases it by one. Compare adjusted movement to decide who can get away or falls behind.\n\nSketch a chain of locations with a starting gap. Act in Dexterity order. The slowest participant receives one movement action and others gain one more for each point faster. Spend actions on moving between adjacent locations or overcoming obstacles.\n\nExample. With the slowest movement at 7, someone moving at 9 has three actions. Establish where checks are required, the cost of failure and the escape condition.",
+		"uk": "Спочатку визнач, хто переслідує, хто тікає і як вони пересуваються. Для бігу перевір статуру, для водія відповідну навичку керування. Провал знижує швидкість пересування на один пункт, надзвичайний успіх збільшує на один. Порівняй скориговані швидкості, щоб визначити учасників, які можуть відірватися або відстають.\n\nПознач шлях як послідовність місць із початковим відривом. Учасники ходять за спритністю. Найповільніший отримує одну дію пересування, решта ще по одній за кожний пункт переваги над ним. Витрачай дії на переміщення між сусідніми місцями чи подолання перешкод.\n\nПриклад. Якщо найменша швидкість дорівнює 7, учасник зі швидкістю 9 має три дії. До початку раунду визнач, де потрібен кидок, що коштує невдача і куди треба дістатися для втечі.",
+		"title": "Погоня"
+	},
+	{
+		"tab": "combat",
+		"name": "Surprise",
+		"short": "Keeper Notes · Spot Hidden / Listen",
+		"en": "Decide whether the target could notice danger. Use Listen for a sound, Spot Hidden for movement in shadows or Psychology to read a sudden betrayal. The attacker’s Stealth may set the difficulty. Favor a player roll when uncertain.\n\nAn alert target can defend normally. Against an unaware target the Keeper may award a bonus die or allow a nearly certain blow that only a fumble spoils, according to circumstances. Gunfire still requires attention to range and visibility. Continue in ordinary order after the surprise action.",
+		"uk": "Спершу з’ясуй, чи могла ціль зауважити небезпеку. Для звуку використовуй слух, для руху в темряві уважність, для раптової зради співрозмовника психологію. Складність може залежати від прихованості нападника. Надай перевагу кидку гравця, якщо результат невизначений.\n\nЯкщо ціль помітила загрозу, вона може захищатися звичайно. Якщо не помітила, Ведучий залежно від обставин дає бонусний кубик або дозволяє майже гарантований удар, який зірве катастрофічний провал. При стрільбі все одно враховуй дистанцію та видимість. Після несподіваної дії продовжуй у звичайній черговості.",
+		"title": "Несподіваний напад"
+	},
+	{
+		"tab": "wounds",
+		"name": "Fire & falling",
+		"short": "Keeper Notes · Exposure",
+		"en": "Before rolling, establish height and landing surface or the intensity of the flames. A ten-foot fall onto grass illustrates a 1D6 injury. The same fall onto concrete can be more serious. Consult the environmental damage table for the actual event.\n\nDistinguish brief contact with fire from burning clothing. Establish when the next damage occurs and allow an action to extinguish it. Evaluate each injury separately for a major wound.",
+		"uk": "Перед кидком визнач висоту, поверхню приземлення або інтенсивність полум’я. Наприклад, падіння на траву з десяти футів є орієнтиром для 1D6 шкоди, на тверде покриття з такої ж висоти наслідки можуть бути важчими. Для конкретного випадку звір таблицю шкоди від довкілля.\n\nПри пожежі відрізняй одноразовий контакт від тривалого горіння одягу. Узгодь, коли настане чергова шкода, і дай персонажу змогу використати дію для гасіння. Кожну травму перевір окремо щодо тяжкого поранення.",
+		"title": "Опіки та падіння"
+	},
+	{
+		"tab": "wounds",
+		"name": "Poison & disease",
+		"short": "Keeper Notes · CON / Duration",
+		"en": "Identify the agent or illness, exposure route and onset. Check its entry for whether a Constitution test applies, its difficulty and whether success prevents symptoms entirely. There is no universal damage value.\n\nRecord the next check, action restrictions and what ends the exposure. Treating an injury need not remove its cause. Use the specific consequences defined by the scenario.",
+		"uk": "Спочатку визнач речовину або хворобу, спосіб контакту й час до появи симптомів. Перевір в описі небезпеки, чи передбачена перевірка статури, якої складності вона має бути та чи повністю успіх запобігає наслідкам. Для всіх випадків немає єдиного значення шкоди.\n\nУ нотатках Ведучого зафіксуй час наступної перевірки, обмеження дій та умову завершення впливу. Лікування отриманої рани не обов’язково нейтралізує причину отруєння. Використовуй конкретні наслідки зі сценарію.",
+		"title": "Отрути й хвороби"
+	},
+	{
+		"tab": "magic",
+		"name": "Casting time",
+		"short": "Instant → DEX +50 · 1 round → DEX",
+		"en": "Read the casting time before beginning. An instantaneous spell resolves at the caster’s Dexterity plus 50. A one-round spell resolves on the caster’s ordinary turn in the current round. A two-round spell resolves at that turn in the next round. Count longer durations the same way.\n\nExample. A caster with Dexterity 45 begins in round three. An instant effect resolves at 95, a one-round spell at 45 in round three and a two-round spell at 45 in round four. These are alternative timings for one spell, not extra actions.",
+		"uk": "Перед початком знайди тривалість в описі закляття. Миттєва магія набуває чинності на позиції спритності чаклуна плюс 50. Закляття тривалістю один раунд спрацьовує у його звичайний хід поточного раунду. Два раунди означають звичайний хід наступного раунду. Для довших відрахуй решту раундів так само.\n\nПриклад. Чаклун зі спритністю 45 починає у третьому раунді. Миттєва дія відбудеться на 95, однораундова на 45 третього раунду, двораундова на 45 четвертого. Це альтернативні моменти завершення одного закляття, а не додаткові дії.",
+		"title": "Час накладання закляття"
+	}
+]

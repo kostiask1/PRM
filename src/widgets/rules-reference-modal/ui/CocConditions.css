@@ -1,0 +1,13 @@
+.CoCConditionPicker,.CoCConditionList,.CoCConditionForm {display:grid;gap:8px;min-width:0}
+.CoCConditionPicker {width:min(540px,75vw);max-height:72dvh;overflow:auto;display:flex;flex-direction:column}
+.CoCConditionPicker > * {flex-shrink:0}
+.CoCConditionList > button {font:inherit;cursor:pointer;text-align:left;overflow-wrap:anywhere;border:1px solid var(--border);border-left-width:4px;background:var(--panel-soft);color:var(--text);border-radius:9px;padding:10px 12px}
+.CoCConditionList > button:hover {background:var(--accent-soft)}
+.CoCConditionList small {display:block;margin-top:4px;color:var(--muted);line-height:1.45}
+.CoCConditionForm {padding:8px;border:1px solid var(--border);border-radius:10px}
+.CoCConditionForm textarea {height:auto;resize:vertical}
+.CoCConditionForm > div {display:flex;flex-wrap:wrap;gap:5px}
+.CoCConditionForm button[aria-pressed] {width:28px;height:28px;cursor:pointer;border:1px solid var(--border);background:var(--panel);border-radius:7px;padding:0}
+.CoCConditionForm button[aria-pressed=true] {outline:2px solid var(--accent);outline-offset:1px}
+.CoCConditionForm [role=alert] {color:var(--danger)}
+.EncounterMonsterRow__condition.CocBadge {background:color-mix(in srgb,var(--marker) 14%,transparent);border-color:color-mix(in srgb,var(--marker) 60%,transparent);overflow-wrap:anywhere}

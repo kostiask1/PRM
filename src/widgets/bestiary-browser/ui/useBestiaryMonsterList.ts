@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import { useEffect, useMemo, useState } from "react";
 import {
 	matchesMonsterSearch,
@@ -33,7 +34,9 @@ export function useBestiaryMonsterList({
 	const [onlyFavorites, setOnlyFavorites] = useState(false);
 	const [sortOrder, setSortOrder] = useState<BestiarySortOrder>("none");
 	const displayedMonsters = useMemo(
-		() => sortBestiaryMonsters(monsters, sortOrder),
+		() => coc && sortOrder !== "none"
+			? [...monsters].sort((a,b) => (Number(a.dex || 0) - Number(b.dex || 0)) * (sortOrder === "desc" ? -1 : 1))
+			: sortBestiaryMonsters(monsters, sortOrder),
 		[monsters, sortOrder],
 	);
 

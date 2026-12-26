@@ -13,6 +13,7 @@ export interface EncounterViewParticipant extends EncounterParticipant {
 	hit_points?: unknown;
 	encounterConditions?: string[];
 	initiative?: number | null;
+	cocFirearmReady?: boolean;
 }
 
 export interface EncounterViewState extends Record<string, unknown> {
@@ -80,7 +81,7 @@ export interface EncounterViewModel {
 	advanceTurn: () => string | undefined;
 	previousTurn: () => string | undefined;
 	resetTurns: () => void;
-	updateMonsterInitiative: (instanceId: string, value: number | null) => void;
+	updateMonsterInitiative: (instanceId: string, value: number | null, firearmReady?: boolean) => void;
 	rollMonsterInitiative: (instanceId: string) => void;
 	rollAllInitiatives: () => void;
 	sortByInitiative: () => void;

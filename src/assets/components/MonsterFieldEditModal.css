@@ -914,3 +914,39 @@
 		align-items: flex-start;
 	}
 }
+
+.CocFields {display:grid;gap:12px}
+.CocFields__grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.CocFields section {
+	display:grid; gap:10px; padding:14px;
+	border:1px solid var(--border); border-radius:var(--radius-sm);
+	background:var(--panel); min-width:0;
+}
+.CocFields section > strong,.CocFields__identity strong {color:var(--accent)}
+.CocFields section > button {justify-self:start}
+.CocFields__identity {grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center}
+.CocFields__identity > div {display:grid;gap:8px;min-width:0}
+.CocFields__identity > div:last-child {grid-column:3}
+.CocFields__portrait img {width:96px;height:96px;object-fit:contain;justify-self:center}
+.CocFields__action,.CocFields__skill {display:grid;grid-template-columns:2fr 1fr 1.5fr auto auto;align-items:end;gap:8px}
+.CocFields__action > label:nth-child(4) {
+	display:inline-flex; align-items:center; justify-content:center;
+	align-self:end; height:40px; min-width:72px; gap:6px;
+	white-space:nowrap; cursor:pointer;
+}
+.CocFields__action > label:nth-child(4) > input[type="checkbox"] {
+	width:16px; height:16px; min-width:16px; margin:0; padding:0; accent-color:var(--accent);
+}
+.CocFields__skill {grid-template-columns:2fr 1fr auto}
+.CocFields__traits {grid-template-columns:1fr 1fr}
+.CocFields .Input {width:100%;min-width:0}
+.CocFields textarea.Input {height:auto}
+@media(max-width:680px){
+	.CocFields__identity,.CocFields__traits {grid-template-columns:1fr}
+	.CocFields__identity > div:last-child {grid-column:auto}
+	.CocFields__action {grid-template-columns:1fr 1fr auto}
+	.CocFields__action > label:first-child {grid-column:span 2}
+}
+.CocFields label,.CocFields input {min-width:0;width:100%}
+.CocFields textarea {height:auto;resize:vertical}
+@media(max-width:560px){.CocFields__action {grid-template-columns:1fr 1fr}}

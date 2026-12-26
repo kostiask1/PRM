@@ -1,3 +1,6 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
+import { isPercentile, percentile } from "../percentile.ts";
+import { CheckDisplay, CheckInputs, CheckHistory } from "./Percentile.tsx";
 import {
 	Fragment,
 	useCallback,
@@ -61,7 +64,11 @@ export default function DiceCalculator({
 	const [isRolling, setIsRolling] = useState(false);
 	const [history, setHistory] = useState<DiceResultEntry[]>([]);
 	const [lastResult, setLastResult] = useState<DiceResultEntry | null>(null);
-	const [manualInput, setManualInput] = useState("");
+	const [manualInput, setManualInput] = useState(coc ? "1d100" : "");
+	const [skill,setSkill] = useState("50");
+	const [modifier,setModifier] = useState(0);
+	const checking = coc && isPercentile(manualInput);
+	const target = Number(skill || 50);
 	const [formulaError, setFormulaError] = useState(false);
 	const [probabilityFormula, setProbabilityFormula] = useState("");
 	const { requestRoll } = useDiceRequestRuntime();
@@ -235,6 +242,21 @@ export default function DiceCalculator({
 			const resultEntry: DiceResultEntry = context
 				? { ...entry, context }
 				: entry;
+			if (coc) {
+				setManualInput(entry.formula);
+				if (isPercentile(entry.formula)) {
+					const options = context as {kind?:string; skill:number; modifier:number} | null;
+					const settings = options?.kind==="cocCheck" ? options : {skill:50,modifier:0};
+					const check = percentile(entry.total, settings.skill, settings.modifier);
+					setSkill(String(check.skill));
+					setModifier(check.modifier);
+					resultEntry.check = check;
+					resultEntry.total = check.total;
+					resultEntry.isCritical = check.level==="critical" || check.level==="fumble";
+					resultEntry.breakdown = [{val:check.total,max:100}];
+					resultEntry.expressionBreakdown = check.candidates.join(" / ");
+				}
+			}
 			setLastResult(resultEntry);
 			setHistory((prev) => prependDiceHistory(prev, resultEntry));
 			setIsOpen(true);
@@ -244,7 +266,7 @@ export default function DiceCalculator({
 				clearTimeout(autoCloseTimeoutRef.current);
 				autoCloseTimeoutRef.current = null;
 			}
-			if (isPlayerQuestionsRollContext(context) || (context as { kind?: string } | null)?.kind === "encounter_recharge") {
+			if ((context as {type?:string}|null)?.type==="cocTable" || isPlayerQuestionsRollContext(context) || (context as { kind?: string } | null)?.kind === "encounter_recharge") {
 				autoCloseTimeoutRef.current = setTimeout(() => {
 					setIsOpen(false);
 					autoCloseTimeoutRef.current = null;
@@ -274,7 +296,8 @@ export default function DiceCalculator({
 				setLastResult(null);
 				setManualInput("");
 			}
-			setManualInput((prev) => addDieToFormula(prev, value));
+			setManualInput((prev) => coc && (value===100 || isPercentile(prev))
+				? "1d"+value : addDieToFormula(prev, value));
 		}
 	};
 
@@ -287,7 +310,7 @@ export default function DiceCalculator({
 	const executeRoll = () => {
 		const trimmedInput = manualInput.trim();
 		if (trimmedInput) {
-			requestRoll(trimmedInput);
+			requestRoll(checking ? {formula:trimmedInput,context:{kind:"cocCheck",skill:target,modifier}} : trimmedInput);
 		}
 	};
 
@@ -411,7 +434,7 @@ export default function DiceCalculator({
 							is_rolling: isRolling,
 						})}
 					>
-						{lastResult ? (
+						{checking ? <CheckDisplay skill={target} check={lastResult?.check}/> : lastResult ? (
 							<div className="DiceCalculator__lastResult">
 								<Tooltip
 									delay={500}
@@ -465,6 +488,8 @@ export default function DiceCalculator({
 						)}
 					</div>
 
+					{checking && <CheckInputs value={skill} modifier={modifier} roll={executeRoll}
+						change={(value,n)=>{setSkill(value);setModifier(n);setLastResult(null);}}/>}
 					<div className="DiceCalculator__manual">
 						<TextInput
 							ref={formulaRef}
@@ -473,12 +498,13 @@ export default function DiceCalculator({
 							value={manualInput}
 							aria-invalid={formulaError}
 							onChange={(event: ChangeEvent<HTMLInputElement>) => {
+								if (coc) setLastResult(null);
 								setManualInput(event.target.value);
 								setFormulaError(false);
 							}}
 							onKeyDown={(event: ReactKeyboardEvent<HTMLInputElement>) => {
 								if (event.key === "Enter" && manualInput.trim()) {
-									requestRoll(manualInput);
+									executeRoll();
 								}
 							}}
 						/>
@@ -495,8 +521,8 @@ export default function DiceCalculator({
 					{formulaError && <div className="DiceCalculator__formulaError" role="alert">{lang.t("Invalid dice formula. Check the syntax and try again.")}</div>}
 
 					<div>
-						<div className="DiceCalculator__group">
-							{DICE_TYPES.map((sides) => (
+						<div className={classNames("DiceCalculator__group",{CocDice:coc})}>
+							{(coc ? [3,...DICE_TYPES] : DICE_TYPES).map((sides) => (
 								<Button
 									key={sides}
 									variant="ghost"
@@ -569,7 +595,7 @@ export default function DiceCalculator({
 										delay={750}
 										content={`${roll.formula} = ${roll.total} (${getDiceBreakdownLabel(roll)})`}
 									>
-										<div className="DiceCalculator__historyInfo">
+										{roll.check ? <CheckHistory check={roll.check}/> : <div className="DiceCalculator__historyInfo">
 											<span>
 												<strong>
 													{roll.formula} =
@@ -589,7 +615,7 @@ export default function DiceCalculator({
 												</strong>
 											</span>
 											{renderHistoryBreakdown(roll)}
-										</div>
+										</div>}
 									</Tooltip>
 								</button>
 							))}
@@ -629,7 +655,7 @@ export default function DiceCalculator({
 					onCancel={() => setProbabilityFormula("")}
 					onConfirm={() => setProbabilityFormula("")}
 				>
-					<DiceProbabilityModalContent formula={probabilityFormula} />
+					<DiceProbabilityModalContent formula={probabilityFormula} modifier={checking ? modifier : 0} />
 				</Modal>
 			)}
 		</div>

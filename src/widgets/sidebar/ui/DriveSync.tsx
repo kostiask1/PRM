@@ -72,6 +72,19 @@ function label(s: Status) {
 								? "Synced"
 								: "Not synced";
 }
+export function DriveAccount() {
+	const [account, setAccount] = useState<string | null>();
+	useEffect(() => {
+		let active = true;
+		void request("account").then(
+			({ email }) => { if (active) setAccount(email || lang.t("Not connected")); },
+			() => { if (active) setAccount(lang.t("Could not read Google Drive account.")); },
+		);
+		return () => { active = false; };
+	}, []);
+	return <p>{account ?? lang.t("Loading...")}</p>;
+}
+
 function useDriveStatus() {
 	const [status, setStatus] = useState<Status>({});
 	useEffect(() => {

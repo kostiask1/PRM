@@ -1,3 +1,6 @@
+import { KeeperImage } from "./KeeperImage.tsx";
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { CocPicker, CocTile } from "./CocPanels.tsx";
 import { EditableField } from "../../../../features/editor/ui/index.js";
 import {
 	createNoteCardComponent,
@@ -34,7 +37,7 @@ import {
 import type { ReferenceTabId } from "../../../../widgets/rules-reference-modal/index.js";
 import { MonsterStatBlock } from "../../../../widgets/monster-stat-block/index.js";
 import type { BestiaryMonster } from "../../../../entities/bestiary/index.js";
-import { EncounterRulesReferenceContent } from "./EncounterBestiary.tsx";
+import { EncounterMonsterEditorModal, EncounterRulesReferenceContent } from "./EncounterBestiary.tsx";
 import {
 	getConditionByName,
 	getCreatureByName,
@@ -131,6 +134,8 @@ export default function BoardView({
 		sessionNotes: NotePickerItem[];
 		campaignNotes: NotePickerItem[];
 	} | null>(null);
+	const [editingTileId, editTile] = useState<string>();
+	const editingTile = editingTileId ? b.tiles.find(t=>t.id===editingTileId) : undefined;
 	const [tab, setTab] = useState<ReferenceTabId>();
 
 	const [preview, setPreview] = useState<ReturnType<typeof planTileChange> | null>(null);
@@ -430,7 +435,7 @@ export default function BoardView({
 			onPhaseFocusVisibleChange={phaseLinks.setFocusedPhaseId}
 		/>
 	);
-	const initiative = <InitiativeControl b={b} patch={patch} average={average} />;
+	const initiative = coc ? null : <InitiativeControl b={b} patch={patch} average={average} />;
 	const tracker = (m: Monster) => <Trackers skip={skip} b={b} m={m} patch={patch} />;
 	const list = () => participants(b, patch, tracker);
 	function remove(t: Tile) {
@@ -442,19 +447,19 @@ export default function BoardView({
 		});
 	}
 	function content(t: Tile) {
+		if (coc && t.data?.cocTab) return <CocTile name={t.name} data={t.data}/>;
 		if (t.kind === "live")
 			return detail("grid", gridMonsters.filter((m) => species(m) === t.name).slice(0, 1), 1);
 		if (t.kind === "tracker") return <div className="EncounterBoard__embedded">{list()}</div>;
 		if (t.kind === "bestiary")
-			return <MonsterStatBlock monster={t.data as BestiaryMonster} layoutMode="grid" />;
+			return <MonsterStatBlock monster={t.data as BestiaryMonster} layoutMode="grid"
+				onFieldEdit={coc && t.data?.coc7 ? ()=>editTile(t.id) : undefined}/>;
 		if (t.kind === "spells")
 			return t.data ? (
 				<SpellCard spell={t.data as import("../../../../entities/spell/index.js").SpellData} />
 			) : null;
 		if (t.kind === "image")
-			return (
-				<img className="EncounterBoard__image" alt={t.name} src={String(t.data?.url || "")} />
-			);
+			return <KeeperImage name={t.name} src={String(t.data?.url || "")}/>;
 		if (t.kind === "npc" || t.kind === "characters")
 			return (
 				<CharacterCard
@@ -686,6 +691,16 @@ export default function BoardView({
 					{notice}
 				</div>
 			)}
+			{editingTile && <EncounterMonsterEditorModal
+				editingMonster={editingTile.data as BestiaryMonster}
+				title={lang.t("Edit encounter creature")}
+				saveNotice={lang.getLanguage()==="uk" ? "Зміни стосуються лише цієї панелі." : "Changes apply only to this panel."}
+				onCancel={()=>editTile(undefined)}
+				onSave={monster=>{
+					change({...editingTile,name:String(monster.name),data:{...monster}});
+					editTile(undefined);
+				}}
+			/>}
 			{gallery && (
 				<ImageGallery
 					isOpen
@@ -797,15 +812,16 @@ export default function BoardView({
 						/>
 					) : (
 						<div className="EncounterBoard__form">
+							{coc && <CocPicker add={add}/>}
 							<PanelSearch slug={controller.renderContext!.campaign.slug} add={add} />
 							<button
 								className="EncounterBoard__active"
 								onClick={() => add("tracker", "Participants")}
 							>
-								{lang.t("Participants / Initiative Tracker")}
+								{lang.t(coc?"Participants":"Participants / Initiative Tracker")}
 							</button>
 							<div className="EncounterBoard__line">
-								{Object.entries(tabs).map(([name, value]) => (
+								{Object.entries(coc?{Bestiary:tabs.Monsters}:tabs).map(([name, value]) => (
 									<button key={name} onClick={() => setTab(value)}>
 										{lang.t(name)}
 									</button>

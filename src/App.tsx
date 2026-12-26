@@ -1,3 +1,5 @@
+import { useGameSystemAccent } from "./features/settings/index.js";
+import { coc } from "./shared/lib/gameSystem.ts";
 import { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { campaignApi } from "./entities/campaign/index.js";
@@ -91,6 +93,15 @@ const APP_EDITABLE_FIELD_ENTITY_LINK_RUNTIME = Object.freeze({
 }) satisfies EditableFieldEntityLinkRuntime;
 
 export default function App() {
+	const accent = useGameSystemAccent();
+	useEffect(() => {
+		document.body.classList.toggle("CthulhuWorkspace", coc);
+		document.body.toggleAttribute("data-coc-accent", coc && accent);
+		return () => {
+			document.body.classList.remove("CthulhuWorkspace");
+			document.body.removeAttribute("data-coc-accent");
+		};
+	}, [accent, coc]);
 	const { request: dicePanelRequest } = useDicePanelRequest();
 	const location = useLocation();
 	const routerNavigate = useNavigate();
@@ -159,7 +170,7 @@ export default function App() {
 		closeModal,
 		createCampaign: campaignApi.createCampaign,
 		importCampaign: (file) => backupApi.importArchive(file, "campaign"),
-		createDemoCampaign: async () => {
+		createDemoCampaign: coc ? undefined : async () => {
 			const bundle = buildDemoCampaignBundle({ language: lang.getLanguage() });
 			await backupApi.importAll(bundle, "append");
 			const campaigns = await campaignApi.listCampaigns();
@@ -250,6 +261,20 @@ export default function App() {
 						/>
 						<CampaignCreationContext.Provider value={openCreateCampaignModal}>
 							<MainContent />
+							{coc && <button
+								type="button"
+								disabled
+								className="AiAssistantEdgeExpandV2"
+								title={lang.t("AI Assistant is not yet available for Call of Cthulhu.")}
+								aria-label={lang.t("AI Assistant is not yet available for Call of Cthulhu.")}
+							>
+								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+									<polyline points="15 18 9 12 15 6" />
+								</svg>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+									<path d="M12 2.5 14.4 9.6 21.5 12 14.4 14.4 12 21.5 9.6 14.4 2.5 12 9.6 9.6 12 2.5Z" />
+								</svg>
+							</button>}
 						</CampaignCreationContext.Provider>
 						{isGalleryOpen && <ImageGallery isOpen onClose={() => setGalleryOpen(false)} />}
 						{isDmScreenOpen && <DmScreenCatalogModal onClose={() => setDmScreenOpen(false)} />}

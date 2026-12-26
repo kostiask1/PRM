@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import {
 	useCallback,
 	useEffect,
@@ -144,7 +145,7 @@ export default function PlayerQuestionsModalContent({
 	const idPrefix = useId();
 	const defaultTables = useMemo(
 		() =>
-			buildDefaultRandomTables(
+			coc ? [] : buildDefaultRandomTables(
 				questionsCatalog,
 				randomEncountersCatalog,
 				currentLanguage,

@@ -21,6 +21,7 @@ function SettingsModalContent({
 	const viewProps = useSettingsModalController(onCancel, runtime);
 	return (
 		<SettingsModalView
+			previewSystem={runtime.previewSystem}
 			initialAi={initialAi}
 			initialDrive={initialDrive}
 			driveControls={driveControls}

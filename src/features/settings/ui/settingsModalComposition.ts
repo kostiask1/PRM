@@ -18,6 +18,7 @@ export interface SettingsModalUiPatch extends Record<string, unknown> {
 }
 
 export interface SettingsModalRuntime {
+	previewSystem?: boolean;
 	currentLanguage: string;
 	availableLanguages: string[];
 	currentTheme: Theme;

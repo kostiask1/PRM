@@ -1,3 +1,5 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
+import CocReference from "./CocReference.tsx";
 import { useEffect, useRef } from "react";
 
 import { lang } from "../../../shared/lib/index.js";
@@ -26,12 +28,13 @@ function openRulesReferenceModalContent({
 	SpellsBrowser,
 	openModal,
 }: OpenRulesReferenceModalOptions) {
+	const Content = coc ? CocReference : RulesReferenceModalContent;
 	openModal({
 		title: lang.t("Rules Reference"),
 		type: "custom",
 		showFooter: false,
 		children: (
-			<RulesReferenceModalContent
+			<Content
 				initialTab={initialTab}
 				initialName={initialName}
 				forceTab={forceTab}

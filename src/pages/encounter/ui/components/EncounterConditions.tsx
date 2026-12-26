@@ -1,3 +1,7 @@
+import { coc } from "../../../../shared/lib/gameSystem.ts";
+import { Tooltip } from "../../../../shared/ui/index.js";
+import { readCondition } from "../../../../widgets/rules-reference-modal/model/cocConditions.ts";
+import type { CSSProperties } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 import { RollDice } from "../../../../features/dice/index.js";
 import { createRulesLinkComponent } from "../../../../features/rules-reference/index.js";
@@ -36,6 +40,18 @@ export default function EncounterConditions({ monster, instanceId, view, onAdd }
 	return (
 		<div className="EncounterMonsterRow__conditions" onClick={(event) => event.stopPropagation()} onPointerDown={(event) => event.stopPropagation()}>
 			{conditions.map((condition, index) => {
+				if (coc) {
+					const c = readCondition(condition);
+					const uk = lang.getLanguage()==="uk";
+					const label = uk && c.title ? c.title : c.name;
+					return <Tooltip key={condition} content={(uk?c.uk:c.en)||label}>
+						<span className="EncounterMonsterRow__condition CocBadge" style={{"--marker":c.color} as CSSProperties}>
+							<span>{c.icon} {label}</span>
+							<button type="button" aria-label={lang.t("Remove condition: {condition}",{condition:label})}
+								onClick={()=>view.updateMonsterConditions(instanceId,conditions.filter((_,i)=>i!==index))}>×</button>
+						</span>
+					</Tooltip>;
+				}
 				const parsed = parseConditionEntry(condition);
 				const label = formatConditionLabel(parsed.value);
 				const shortLabel = formatConditionShortLabel(parsed.value) || label;

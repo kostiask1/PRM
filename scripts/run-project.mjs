@@ -182,12 +182,12 @@ function openBrowser(url) {
 
 async function waitForServer(url, timeoutMs = 15000) {
 	const deadline = Date.now() + timeoutMs;
-	const healthUrl = new URL("/api/health", url);
+	const healthUrl = new URL("/api/game-system", url);
 
 	while (Date.now() < deadline) {
 		try {
 			const response = await fetch(healthUrl);
-			if (response.ok) {
+			if (response.ok && (await response.json()).id === "dnd55") {
 				return true;
 			}
 		} catch {
@@ -202,7 +202,10 @@ async function waitForServer(url, timeoutMs = 15000) {
 
 function scheduleBrowserOpen() {
 	setTimeout(async () => {
-		await waitForServer(appUrl);
+		if (!await waitForServer(appUrl)) {
+			console.error("PRM did not start. Close any older RunProject window and retry.");
+			return;
+		}
 		console.log(`Opening browser at ${appUrl}`);
 		openBrowser(appUrl).catch((error) => {
 			console.warn(
@@ -258,6 +261,11 @@ async function main() {
 		console.log("Using existing build from dist\\");
 	}
 
+	if (await waitForServer(appUrl, 1000)) {
+		console.log("PRM is already running.");
+		await openBrowser(appUrl);
+		return;
+	}
 	console.log(`Starting production server at ${appUrl}`);
 	startProductionServer();
 	scheduleBrowserOpen();

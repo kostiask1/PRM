@@ -16,7 +16,7 @@ export function getSpellRecords(data: unknown): ReferenceRecord[] {
 export function createReferenceRepository(
 	storage: SqliteStorage,
 ): Readonly<ReferenceRepository> {
-	const databaseDir = path.join(import.meta.dirname, "..", "..", "..", "..", "database");
+	const databaseDir = path.dirname(storage.SPELLS_DIR);
 	return createReferenceRepositoryPort({
 		readSpellAggregate: async () => {
 			const filePath = path.join(storage.SPELLS_DIR, "all.json");
