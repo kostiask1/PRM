@@ -16,7 +16,13 @@ export async function initializeSystem() {
 	} catch { /* Private browsing. */ }
 	const open = preferred === "coc7";
 	const response = await fetch("/api/game-system" + (open ? "?open=coc7" : ""), {cache:"no-store"});
-	if (!response.ok) throw new Error("Game system unavailable");
+	// A running legacy PRM can serve a newer dist before its next restart.
+	if (response.status === 404 && !open) {
+		const health = await fetch("/api/health", { cache: "no-store" });
+		if (health.ok && (await health.json()).ok === true) return true;
+	}
+	if (response.status === 404) throw new Error("Restart RunProject to enable game system selection.");
+	if (!response.ok) throw new Error("Could not start the selected game system. Check the RunProject window.");
 	const info = await response.json();
 	coc = info.id === "coc7";
 	if (coc) {

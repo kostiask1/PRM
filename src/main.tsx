@@ -29,8 +29,13 @@ void initializeSystem().then(ready => {
 	console.error(error);
 	const link = document.createElement("a");
 	link.href = "/?system=dnd55";
-	link.textContent = "Retry · D&D 5.5";
-	root.replaceChildren("Game system unavailable. ", link);
+	link.textContent = "D&D 5.5";
+	const retry = document.createElement("button");
+	retry.textContent = "Retry";
+	retry.onclick = () => location.reload();
+	const message = document.createElement("p");
+	message.textContent = error instanceof Error ? error.message : "Check that RunProject is running.";
+	root.replaceChildren(message, retry, " ", link);
 });
 
 const SERVICE_WORKER_PATH = "/service-worker.js";
