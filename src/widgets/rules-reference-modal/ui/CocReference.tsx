@@ -1,3 +1,5 @@
+import { conditions } from "../model/cocConditions.ts";
+import { ConditionForm } from "./CocConditions.tsx";
 import CocFlowcharts from "./CocFlowcharts";
 import { useEffect, useRef, useState } from "react";
 import { RollDice } from "../../../features/dice/index.js";
@@ -7,8 +9,8 @@ import type { RulesReferenceModalContentInternalProps } from "./RulesReferenceMo
 import { useRulesReferenceModalRuntime } from "./RulesReferenceModalRuntime.tsx";
 import "./CocReference.css";
 
-const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Wounds","Sanity","Skills","Weapons","Magic","Bestiary"];
-const ids = ["quick","flowcharts","rolls","combat","wounds","sanity","skills","weapons","magic","bestiary"];
+const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Conditions","Wounds","Sanity","Skills","Weapons","Magic","Bestiary"];
+const ids = ["quick","flowcharts","rolls","combat","conditions","wounds","sanity","skills","weapons","magic","bestiary"];
 const quickLinks:Record<string,[string,string]> = {
 	Rolls:["rolls","Difficulty & SL"], "Round order":["combat","Initiative"],
 	"Attack & Defense":["combat","Melee · Fight Back"], Firearms:["combat","Firearms · Range"],
@@ -24,7 +26,7 @@ const aliases: Record<string,string> = {conditions:"quick", spells:"magic", vari
 const resolve = (id:string) => aliases[id] || (ids.includes(id) ? id : "quick");
 const groups = ["Very common","Often useful","Scenario-dependent"];
 const prefix = "RulesReferenceModalContent__";
-type Rule = {tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
+type Rule = {icon?:string; color?:string; tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
 type Skill = {title?:string; name:string; base:string; group:string; entries:string[]; uk:string};
 type Prefs = {pins:string[]; notes:Record<string,string>; order:string[]};
 const key = "prm.coc7.references.v1";
@@ -71,10 +73,12 @@ function QuickNote({value,save}:{value:string;save:(text:string)=>void}) {
 export default function CocReference({initialTab="conditions",initialName="",BestiaryBrowser}:RulesReferenceModalContentInternalProps) {
 	const {navigationRequest, setModalOpen} = useRulesReferenceModalRuntime();
 	const uk = lang.getLanguage() === "uk";
-	const label = (r:Rule) => uk && r.title ? r.title : r.tab==="quick" ? r.name :
+	const label = (r:Rule) => r.icon ? r.icon+" "+(uk && r.title ? r.title : r.name) : uk && r.title ? r.title : r.tab==="quick" ? r.name :
 		r.name.replace("Difficulty & SL","Difficulty and levels of success").replace("Unconscious · Dying","Unconsciousness and dying")
 			.replace("SAN Roll · Глузд","Sanity roll").replace(" · MW","").replace(" · Quick start","");
-	const [rows,setRows] = useState<Rule[]>([]);
+	const [catalog,setRows] = useState<Rule[]>([]);
+	const [markers,setMarkers] = useState(conditions);
+	const rows:Rule[] = [...catalog,...markers.map(c=>({...c,tab:"conditions",short:""}))];
 	const [folded,fold] = useState<string[]>([]);
 	const [error,setError] = useState(false);
 	const [prefs,setPrefs] = useState(readPrefs);
@@ -188,7 +192,8 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 			:tab==="quick" ? <div className="CoCRef__quick">{visible.length?visible.map(content):empty}</div>
 			:<div className={prefix+"main"}>
 				<div className={prefix+"sidebar"}><div className={prefix+"list"}>
-					{visible.length?visible.map(r=><button key={r.name} className="CoCRef__item" aria-pressed={r===selected} onClick={()=>navigate(tab,r.name)}>
+					{tab==="conditions" && <ConditionForm saved={c=>{setMarkers(conditions());search("");navigate("conditions",c.name);}}/>}
+					{visible.length?visible.map(r=><button key={r.name} className="CoCRef__item" style={r.color?{borderLeft:"4px solid "+r.color}:undefined} aria-pressed={r===selected} onClick={()=>navigate(tab,r.name)}>
 						{pinned(r)?"★ ":""}{label(r)}</button>):empty}
 				</div></div>
 				<div className={prefix+"content"} key={selected?.name}>{selected && content(selected)}</div>

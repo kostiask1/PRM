@@ -1,9 +1,10 @@
+import { conditions } from "../../../../widgets/rules-reference-modal/model/cocConditions.ts";
 import { useEffect, useState } from "react";
 import { lang } from "../../../../shared/lib/index.js";
 import CocFlowcharts from "../../../../widgets/rules-reference-modal/ui/CocFlowcharts.tsx";
 
 const sections:Record<string,string> = {
-	quick:"Quick Rules", flowcharts:"Flowcharts", rolls:"Rolls", combat:"Combat",
+	quick:"Quick Rules", flowcharts:"Flowcharts", rolls:"Rolls", combat:"Combat", conditions:"Conditions",
 	wounds:"Wounds", sanity:"Sanity", skills:"Skills", weapons:"Weapons", magic:"Magic",
 };
 type Row = {tab:string;name:string;title?:string;short?:string;en:string;uk:string};
@@ -15,7 +16,7 @@ export async function cocPanels(signal:AbortSignal):Promise<Item[]> {
 	if (!response.ok) throw Error("CoC reference unavailable");
 	const {rules,skills}:{rules:Row[];skills:{skill:Skill[]}} = await response.json();
 	const uk = lang.getLanguage()==="uk";
-	const rows:Row[] = [...rules,...skills.skill.map(s=>({...s,tab:"skills",en:s.entries[0],short:(uk?"База ":"Base ")+s.base}))];
+	const rows:Row[] = [...rules,...conditions().map(c=>({...c,tab:"conditions"})),...skills.skill.map(s=>({...s,tab:"skills",en:s.entries[0],short:(uk?"База ":"Base ")+s.base}))];
 	for(const [name,title] of [["Combat Flow","Бій"],["Damage & Healing","Шкода й лікування"]]) {
 		rows.push({tab:"flowcharts",name,title,uk:"",en:""});
 	}
