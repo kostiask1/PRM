@@ -41,7 +41,7 @@ export function createSystemDatabases(dnd: SqliteStorage) {
 	// Never derive a directory from a request or fall back to the D&D database.
 	const stores = new Map<string, SqliteStorage>([
 		["dnd55", dnd],
-		["coc7", createSqliteStorage({ dataDir, dbPath: path.join(dataDir, "coc7.sqlite") })],
+		["coc7", createSqliteStorage({ dataDir, rootDir: dataDir, dbPath: path.join(dataDir, "coc7.sqlite") })],
 	]);
 	const opened = new Map<string, Promise<SystemDatabase>>();
 

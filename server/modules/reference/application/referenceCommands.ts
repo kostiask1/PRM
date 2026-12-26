@@ -370,6 +370,7 @@ async function getSpellSource(
 	{ source }: { source: string },
 ): Promise<SpellRecord[]> {
 	const aggregate = await repository.readSpellAggregate();
+	if (!aggregate.exists && source.toLowerCase() === "all" && !(await repository.readSpellIndex())) return [];
 	return aggregate.exists
 		? getAggregateSpellSource(aggregate.spells, source)
 		: readIndexedSpellSource(repository, source);

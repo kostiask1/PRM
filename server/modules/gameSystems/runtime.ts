@@ -31,6 +31,9 @@ export function mountSystems(app: Express, port: number) {
 		} catch (err) { next(err); }
 	});
 	if (!coc) return;
+	// An empty reference library is valid. Never run the D&D installer here.
+	app.post("/api/settings/database/initialize", (_req, res) => { res.json({ sources: [] }); });
+	app.use("/api/settings/database/update", (_req, res) => { res.sendStatus(403); });
 	app.use(["/api/ai", "/api/drive"], (_req, res) => { res.sendStatus(403); });
 	app.all("/api/settings", async (req, res, next) => {
 		if (req.method !== "GET" && req.method !== "PATCH") return next();

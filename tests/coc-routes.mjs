@@ -39,6 +39,14 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		})]);
 		assert.equal((await api(main, "game-system?open=coc7")).port, second);
 		assert.equal((await api(coc, "game-system")).id, "coc7");
+		assert.deepEqual(await api(coc, "settings/database/initialize", {}), {sources:[]});
+		assert.deepEqual(await api(coc, "bestiary/sources"), ["CUSTOM"]);
+		for (const url of ["bestiary/all", "spells/all", "spells/sources", "spells/skills", "spells/senses",
+			"spells/conditions", "spells/diseases", "spells/variantrules", "spells/parser-actions"]) {
+			assert.deepEqual(await api(coc, url), [], url);
+		}
+		assert.deepEqual(await api(coc, "random-tables"), {tables:[]});
+		assert.equal((await fetch(coc + "/api/settings/database/update", {method:"POST"})).status, 403);
 		await api(main, "settings", {campaignAiBasePrompts:{arkham:"private"}}, "PATCH");
 		assert.deepEqual((await api(coc, "settings")).campaignAiBasePrompts, {});
 		await api(coc, "settings", {syncSoundEnabled:false}, "PATCH");

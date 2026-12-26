@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import { setGameSystemAccent, useGameSystemAccent } from "../model/gameSystemAccent.ts";
 import { type ReactElement, useCallback, useId, useState } from "react";
 import { createPortal } from "react-dom";
@@ -1418,7 +1419,7 @@ export default function SettingsModalView({
 				<div className="SettingsModal__content">
 			<div hidden={activeSection !== "general"}>
 				<SettingsGeneralGroup {...general} />
-				{!previewSystem && <SettingsDatabaseUpdateGroup {...databaseUpdate} />}
+				{!coc && !previewSystem && <SettingsDatabaseUpdateGroup {...databaseUpdate} />}
 			</div>
 			<div hidden={activeSection !== "sound"}>
 				<SettingsSoundGroup {...sound} />

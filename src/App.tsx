@@ -170,7 +170,7 @@ export default function App() {
 		closeModal,
 		createCampaign: campaignApi.createCampaign,
 		importCampaign: (file) => backupApi.importArchive(file, "campaign"),
-		createDemoCampaign: async () => {
+		createDemoCampaign: coc ? undefined : async () => {
 			const bundle = buildDemoCampaignBundle({ language: lang.getLanguage() });
 			await backupApi.importAll(bundle, "append");
 			const campaigns = await campaignApi.listCampaigns();

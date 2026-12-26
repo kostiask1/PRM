@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { campaignApi } from "../../../entities/campaign/index.js";
 import { bestiaryApi } from "../../../entities/bestiary/index.js";
@@ -393,7 +394,7 @@ export function useSettingsModalController(
 	}, [handleDatabaseUpdateState, stopDatabaseUpdateStream]);
 
 	useEffect(() => {
-		if (previewSystem) return;
+		if (previewSystem || coc) return;
 		let active = true;
 		void (async () => {
 			try {

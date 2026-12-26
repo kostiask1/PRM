@@ -516,7 +516,7 @@ const defaultDataDir = process.env.PRM_DATA_DIR || path.join(ROOT_DIR, "data");
 export const storage: SqliteStorage = createSqliteStorage({
 	dataDir: defaultDataDir,
 	dbPath: workerData?.system === "coc7" ? path.join(defaultDataDir, "coc7.sqlite") : undefined,
-	rootDir: ROOT_DIR,
+	rootDir: workerData?.system === "coc7" ? defaultDataDir : ROOT_DIR,
 });
 
 export default storage;

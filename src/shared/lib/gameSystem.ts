@@ -27,6 +27,15 @@ export async function initializeSystem() {
 	coc = info.id === "coc7";
 	if (coc) {
 		mainPort = String(info.mainPort);
+		// Older CoC builds cached D&D responses for a week on this origin.
+		const migrated = "prm.coc7.separateReferences";
+		try {
+			if ("caches" in window && !localStorage.getItem(migrated)) {
+				const keys = await caches.keys();
+				await Promise.all(keys.filter(key => key.startsWith("prm-api-cache-")).map(key => caches.delete(key)));
+				localStorage.setItem(migrated, "1");
+			}
+		} catch { /* Storage may be disabled. */ }
 		return true;
 	}
 	if (info.id !== "dnd55") throw new Error("Unknown game system");
