@@ -9,8 +9,10 @@ import SidebarResources from "./SidebarResources.tsx";
 const key = "prm.sidebar.resources.coc7";
 const empty: Resource[] = [];
 
-export default function CthulhuSidebar({ children, onRandomTables }: {
+export default function CthulhuSidebar({ children, onRandomTables, campaigns, onCreateCampaign }: {
 	children: ReactNode;
+	campaigns: ReactNode;
+	onCreateCampaign: () => void;
 	onRandomTables: () => void;
 }) {
 	const [campaignsCollapsed, setCampaignsCollapsed] = useState(false);
@@ -73,8 +75,9 @@ export default function CthulhuSidebar({ children, onRandomTables }: {
 						</div>
 					</div>
 					<div className="Sidebar__campaignActions">
-						<Button disabled variant="create" icon="plus"><span>{lang.t("New campaign")}</span></Button>
+						<Button onClick={() => {setMobile(false); onCreateCampaign();}} variant="create" icon="plus"><span>{lang.t("New campaign")}</span></Button>
 					</div>
+					<div className="CoC__campaignList" onClick={() => setMobile(false)}>{campaigns}</div>
 				</div>
 				<div className="CthulhuSidebar__library" onClick={() => setMobile(false)}>{children}</div>
 				<SidebarResources resources={versions[position]} onManage={() => setDialog("Manage links")} onOpenPlayerQuestions={() => { setMobile(false); onRandomTables(); }} />
