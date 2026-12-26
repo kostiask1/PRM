@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { formatSourceLabel } from "../../../entities/reference/index.js";
 import { Input } from "../../../features/editor/ui/index.js";
@@ -104,9 +105,9 @@ export function BestiaryToolbar({
 				})}
 				variant="ghost"
 				onClick={toggleSort}
-				title={lang.t("Sort by CR (Challenge Rating)")}
+				title={coc ? "DEX" : lang.t("Sort by CR (Challenge Rating)")}
 			>
-				<span className="Bestiary__sort_label">CR</span>
+				<span className="Bestiary__sort_label">{coc ? "DEX" : "CR"}</span>
 				<Icon
 					name={`sort-${sortOrder}`}
 					className={classNames(

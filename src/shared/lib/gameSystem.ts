@@ -28,7 +28,7 @@ export async function initializeSystem() {
 	if (coc) {
 		mainPort = String(info.mainPort);
 		// Older CoC builds cached D&D responses for a week on this origin.
-		const migrated = "prm.coc7.separateReferences";
+		const migrated = "prm.coc7.references.catalog1";
 		try {
 			if ("caches" in window && !localStorage.getItem(migrated)) {
 				const keys = await caches.keys();

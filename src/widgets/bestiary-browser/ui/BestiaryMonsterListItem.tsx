@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import {
 	useCallback,
@@ -301,10 +302,10 @@ function MonsterListItemContent({
 					)}
 				</div>
 			</div>
-			<Tooltip content={lang.t("Challenge Rating")}>
+			<Tooltip content={coc ? "DEX" : lang.t("Challenge Rating")}>
 				<div className="Bestiary__item_cr">
-					<div className="Bestiary__cr_label">CR</div>
-					<div className="Bestiary__cr_value">{presentation.crDisplay}</div>
+					<div className="Bestiary__cr_label">{coc ? "DEX" : "CR"}</div>
+					<div className="Bestiary__cr_value">{coc ? String(monster.dex ?? "—") : presentation.crDisplay}</div>
 				</div>
 			</Tooltip>
 		</div>
