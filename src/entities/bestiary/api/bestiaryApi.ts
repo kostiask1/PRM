@@ -1,3 +1,4 @@
+import { coc } from "../../../shared/lib/gameSystem.ts";
 import { request } from "../../../shared/api/index.ts";
 import type { MonsterData } from "../model/MonsterStatBlockModel.ts";
 import type { BestiaryRef } from "../../../../shared/encounterBestiary.mjs";
@@ -35,11 +36,11 @@ export const bestiaryApi = {
 			signal,
 		}),
 	getBestiarySources: (options: RequestInit = {}) =>
-		request<BestiarySource[]>("/bestiary/sources", options),
+		request<BestiarySource[]>("/bestiary/sources", coc ? withNoCache(options) : options),
 	getBestiaryData: (source: string, options: RequestInit = {}) =>
 		request<BestiaryMonster[]>(
 			`/bestiary/${encodeURIComponent(source.toLowerCase())}`,
-			options,
+			coc ? withNoCache(options) : options,
 		),
 	getCustomBestiaryData: (options: RequestInit = {}) =>
 		request<BestiaryMonster[]>(

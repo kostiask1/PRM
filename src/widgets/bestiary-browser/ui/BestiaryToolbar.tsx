@@ -1,3 +1,4 @@
+import { sectionLabel } from "../model/cocSources.ts";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { formatSourceLabel } from "../../../entities/reference/index.js";
@@ -69,7 +70,7 @@ export function BestiaryToolbar({
 					{ value: "CUSTOM", label: lang.t("Custom creatures") },
 					...sourceOptions.map((source) => ({
 						value: source,
-						label: formatSourceLabel(source.replace(/^bestiary-/i, "")),
+						label: sectionLabel(source) ?? formatSourceLabel(source.replace(/^bestiary-/i, "")),
 					})),
 				]}
 			/>

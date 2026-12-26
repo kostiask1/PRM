@@ -59,7 +59,7 @@ export function getCreateBasedMonsterPlan(
 		monster: {
 			...draftMonster,
 			source: "CUSTOM",
-			imageUrl:
+			imageUrl: draftMonster.coc7 && draftMonster.imageUrl === "" ? "" :
 				getMonsterImageUrl(draftMonster) ||
 				getMonsterImageUrl(originalMonster) ||
 				fallbackImageUrl,

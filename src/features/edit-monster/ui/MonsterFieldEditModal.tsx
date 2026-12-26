@@ -1,4 +1,5 @@
-import CocFields from "./CocFields.tsx";
+import CocFields, { initCocDraft } from "./CocFields.tsx";
+import { creatureStats } from "../../../entities/bestiary/cocStats.ts";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import {
 	type ChangeEvent,
@@ -138,7 +139,8 @@ export default function MonsterFieldEditModal({
 	const parsingHelpId = useId();
 
 	useEffect(() => {
-		const nextDraft = editingMonster ? cloneMonster(editingMonster) : null;
+		const copy = editingMonster ? cloneMonster(editingMonster) : null;
+		const nextDraft = coc && copy ? initCocDraft(copy) : copy;
 		setDraft(nextDraft);
 		setJsonText(nextDraft ? JSON.stringify(nextDraft, null, 2) : "");
 		setEditMode("fields");
@@ -340,6 +342,13 @@ export default function MonsterFieldEditModal({
 				setError(result.message || lang.t("Invalid JSON."));
 			}
 			return;
+		}
+		if (coc && editMode === "fields") {
+			const stats = creatureStats(result.monster.coc7);
+			if (stats && (stats.actions.some(a=>!a.name.trim()) || Object.keys(stats.skills ?? {}).some(k=>!k.trim()))) {
+				setError(lang.getLanguage()==="uk" ? "Вкажи назви дій і навичок." : "Enter a name for each action and skill.");
+				return;
+			}
 		}
 		try {
 			const savedMonster = cloneMonster(result.monster);

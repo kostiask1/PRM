@@ -12,13 +12,13 @@ function MonsterCheck({skill,percent=false}:{skill:number;percent?:boolean}) {
 
 export function CocStats({data}:{data:unknown}) {
 	const m = creatureStats(data);
-	if (!m) return null;
+	if (!m || !Object.keys(m.stats).length) return null;
 	const uk = lang.getLanguage()==="uk";
 	const [success,fail] = m.san.split("/");
 	const db = String(m.db);
 	return <div className="MonsterStatBlock__stats__wrap CocStats">
 		<div className="MonsterStatBlock__stats">
-			<div className="MonsterStatBlock__statItem"><strong><Icon name="heart" size={16}/>HP:</strong> {m.hp}</div>
+			<div className="MonsterStatBlock__statItem"><strong><Icon name="heart" size={16}/>HP:</strong> {m.hp || "—"}</div>
 			<div className="MonsterStatBlock__statItem"><strong><Icon name="shield" size={16}/>{uk?"Броня":"Armor"}:</strong> {m.armor}</div>
 			<div className="MonsterStatBlock__statItem"><strong><Icon name="boot" size={16}/>{lang.t("Speed")}:</strong> {m.mov}{m.swim>0 && " / "+m.swim+(uk?" у воді":" swim")}</div>
 			<div className="MonsterStatBlock__statItem"><strong><Icon name="swords" size={16}/>{uk?"Атак за раунд":"Attacks / round"}:</strong> {m.atk}</div>
@@ -45,7 +45,7 @@ export function CocStats({data}:{data:unknown}) {
 
 export function CocAbilities({data}:{data:unknown}) {
 	const m = creatureStats(data);
-	return m && <div className="MonsterStatBlock__abilities CocAbilities" style={{gridTemplateColumns:"repeat("+Object.keys(m.stats).length+",minmax(0,1fr))"}}>
+	return m && Object.keys(m.stats).length > 0 && <div className="MonsterStatBlock__abilities CocAbilities" style={{gridTemplateColumns:"repeat("+Object.keys(m.stats).length+",minmax(0,1fr))"}}>
 		{Object.entries(m.stats).map(([k,v])=><div key={k} className="MonsterStatBlock__ability_box">
 			<span className="MonsterStatBlock__abilityLabel">{k}</span>
 			<span className="MonsterStatBlock__abilityModifier"><MonsterCheck skill={v}/></span>

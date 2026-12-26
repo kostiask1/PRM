@@ -42,9 +42,12 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		assert.deepEqual(await api(coc, "settings/database/initialize", {}), {sources:[{source:"COC7",name:"Call of Cthulhu 7e"}]});
 		assert.deepEqual(await api(coc, "bestiary/sources"), ["COC7","CUSTOM"]);
 		const monsters = await api(coc,"bestiary/all");
-		assert.deepEqual(monsters.map(m => m.name).sort(), ["Black Bear","Deep One","Dog","Horse","Wolf"]);
+		assert.equal(new Set(monsters.map(m => m.name)).size,29);
+		assert.deepEqual(monsters.map(m => m.type), [
+			...Array(8).fill("Beast"), ...Array(6).fill("Traditional Horror"), ...Array(15).fill("Mythos"),
+		]);
 		assert.equal(monsters.find(m=>m.name==="Dog").coc7.actions[0].addDb,false);
-		for (const m of monsters.filter(m=>m.type==="Beast")) {
+		for (const m of monsters.filter(m=>m.type==="Beast" && m.imageUrl)) {
 			assert.match(m.imageUrl,/^\/coc7\/beasts\/.*\.jpg$/);
 			assert.equal(m.dex,m.coc7.stats.DEX);
 		}
@@ -53,6 +56,17 @@ test("shared routes keep campaigns, sessions and uploaded images isolated", asyn
 		for (const path of [deepOne.imageUrl, deepOne.coc7.portrait]) {
 			assert.equal((await fetch(coc + path)).headers.get("content-type"), "image/png");
 		}
+		const custom = await api(coc, "bestiary/custom", {monster:{
+			name:"Test creature", source:"CUSTOM", type:"Mythos", imageUrl:deepOne.imageUrl, coc7:deepOne.coc7,
+		}});
+		const imageUrl = monsters.find(m=>m.name==="Wolf").imageUrl;
+		await api(coc, "bestiary/custom/"+encodeURIComponent(custom.id || custom.name), {
+			monster:{...custom,imageUrl,coc7:{...custom.coc7,portrait:imageUrl,skills:{Listen:65}}},
+		}, "PATCH");
+		const saved = (await api(coc,"bestiary/custom")).find(m=>m.name===custom.name);
+		assert.equal(saved.imageUrl,imageUrl);
+		assert.equal(saved.coc7.portrait,imageUrl);
+		assert.equal(saved.coc7.skills.Listen,65);
 		const {rules, skills} = await api(coc, "coc7/reference");
 		assert.equal(new Set(rules.map(r => r.tab)).size,7);
 		assert.equal(rules.filter(r=>r.tab==="quick").length,9);

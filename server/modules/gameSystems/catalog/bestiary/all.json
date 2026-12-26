@@ -1,56 +1,53 @@
 {
 	"monster": [
 		{
-			"name": "Deep One",
+			"name": "Bat, Large",
+			"type": "Beast",
 			"source": "COC7",
-			"type": "Mythos",
-			"imageUrl": "/api/bestiary/tokens/COC7/Deep%20One.png",
-			"hp": {
-				"average": 13
-			},
-			"dex": 50,
-			"str": 70,
-			"con": 50,
-			"int": 65,
 			"coc7": {
-				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#deep-one",
-				"portrait": "/api/coc7/deep-one.png",
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#bat-large",
 				"stats": {
-					"STR": 70,
-					"CON": 50,
-					"SIZ": 80,
-					"DEX": 50,
-					"INT": 65,
-					"POW": 50
+					"STR": 25,
+					"CON": 35,
+					"SIZ": 15,
+					"DEX": 105,
+					"POW": 35
 				},
-				"hp": 13,
-				"armor": 1,
-				"build": 1,
-				"db": "1D4",
-				"mp": 10,
-				"mov": 8,
-				"swim": 10,
-				"san": "0/1D6",
+				"hp": 5,
+				"armor": 0,
+				"build": -2,
+				"db": "-2",
+				"mp": 7,
+				"mov": 1,
+				"swim": 0,
+				"san": "",
 				"atk": 1,
 				"actions": [
 					{
 						"name": "Fighting",
-						"skill": 45,
-						"damage": "1D6"
-					},
-					{
-						"name": "Spear",
-						"skill": 45,
-						"damage": "1D8"
+						"skill": 40,
+						"damage": "1D2",
+						"addDb": false
 					},
 					{
 						"name": "Dodge",
-						"skill": 25
+						"skill": 52
 					}
 				],
-				"power": "Breathe underwater — breathes freely both underwater and on land. 40% chance of knowing 1D4 spells.",
-				"uk": "Дихання під водою — вільно дихає у воді й на суші. З імовірністю 40% знає 1D4 заклять."
-			}
+				"power": "Echolocation — flies at MOV 12. Larger groups increase the damage die.",
+				"uk": "",
+				"portrait": "/coc7/beasts/vampire-bat-347x233.jpg",
+				"skills": {
+					"Spot Hidden (echo-locate)": 75
+				}
+			},
+			"hp": {
+				"average": 5
+			},
+			"dex": 105,
+			"str": 25,
+			"con": 35,
+			"imageUrl": "/coc7/beasts/vampire-bat-347x233.jpg"
 		},
 		{
 			"name": "Black Bear",
@@ -101,6 +98,62 @@
 				"power": "Claws and bite — can strike twice in a round. Thick fur and tough tissue absorb 3 damage per hit.\nHabitat — North America, from southern Canada to southern Mexico.",
 				"uk": "Кігті й укус — може атакувати двічі за раунд. Густе хутро та міцні тканини поглинають 3 очки шкоди від кожного удару.\nАреал — від півдня Канади до півдня Мексики."
 			}
+		},
+		{
+			"name": "Crocodile",
+			"type": "Beast",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#crocodile",
+				"stats": {
+					"STR": 130,
+					"CON": 90,
+					"SIZ": 130,
+					"DEX": 35,
+					"POW": 50
+				},
+				"hp": 22,
+				"armor": 5,
+				"build": 3,
+				"db": "2D6",
+				"mp": 10,
+				"mov": 6,
+				"swim": 8,
+				"san": "",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 50,
+						"damage": "2D6",
+						"addDb": false
+					},
+					{
+						"name": "Hold",
+						"skill": 50,
+						"damage": "1D10",
+						"addDb": true
+					},
+					{
+						"name": "Dodge",
+						"skill": 17
+					}
+				],
+				"power": "Death roll — a held victim takes DB each round and may be dragged underwater.",
+				"uk": "",
+				"portrait": "/coc7/beasts/nile-crocodile-410x288.jpg",
+				"skills": {
+					"Stealth": 60,
+					"Stealth (water)": 80
+				}
+			},
+			"hp": {
+				"average": 22
+			},
+			"dex": 35,
+			"str": 130,
+			"con": 90,
+			"imageUrl": "/coc7/beasts/nile-crocodile-410x288.jpg"
 		},
 		{
 			"name": "Dog",
@@ -199,6 +252,79 @@
 			}
 		},
 		{
+			"name": "Rat",
+			"type": "Beast",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#rat",
+				"stats": {
+					"STR": 35,
+					"CON": 55,
+					"SIZ": 35,
+					"DEX": 70,
+					"POW": 50
+				},
+				"hp": 9,
+				"armor": 0,
+				"build": -1,
+				"db": "-1",
+				"mp": 10,
+				"mov": 9,
+				"swim": 0,
+				"san": "",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 40,
+						"damage": "1D3",
+						"addDb": false
+					},
+					{
+						"name": "Overwhelm",
+						"skill": 40,
+						"damage": "2D6",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 42
+					}
+				],
+				"power": "Pack — use a bonus die for the swarm maneuver.",
+				"uk": "",
+				"portrait": ""
+			},
+			"hp": {
+				"average": 9
+			},
+			"dex": 70,
+			"str": 35,
+			"con": 55
+		},
+		{
+			"name": "Wasp and Bee Swarms",
+			"type": "Beast",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/beasts.html#wasp-and-bee-swarms",
+				"stats": {},
+				"hp": 0,
+				"armor": 0,
+				"build": 0,
+				"db": "0",
+				"mp": 0,
+				"mov": 0,
+				"swim": 0,
+				"san": "",
+				"atk": 0,
+				"actions": [],
+				"power": "Pursuit — lasts 2D6 rounds. Full enclosure protects against stings. Severe exposure calls for CON. Africanized bees may pursue for 3D6 minutes and inflict up to 1D6 per minute.",
+				"uk": "",
+				"portrait": ""
+			}
+		},
+		{
 			"name": "Wolf",
 			"source": "COC7",
 			"type": "Beast",
@@ -246,6 +372,1079 @@
 				"power": "Hunter — follows scent trails alone, in pairs or in a pack. Usually avoids people.\nFur — absorbs 1 damage per hit.",
 				"uk": "Мисливець — іде за запахом поодинці, парою або у зграї. Зазвичай уникає людей.\nХутро — поглинає 1 очко шкоди від кожного удару."
 			}
+		},
+		{
+			"name": "Ghost",
+			"type": "Traditional Horror",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/traditional-horrors.html#ghost",
+				"stats": {},
+				"hp": 0,
+				"armor": 0,
+				"build": 0,
+				"db": "0",
+				"mp": 0,
+				"mov": 0,
+				"swim": 0,
+				"san": "",
+				"atk": 0,
+				"actions": [],
+				"power": "Haunting — the Keeper sets INT and POW. Resolve attacks with opposed POW. The loser permanently loses 2D10 POW. A manifestation can cost up to 1D8 SAN.",
+				"uk": "",
+				"portrait": "/coc7/traditional-horrors/ghost-163x300.jpg"
+			},
+			"imageUrl": "/coc7/traditional-horrors/ghost-163x300.jpg"
+		},
+		{
+			"name": "Mummy",
+			"type": "Traditional Horror",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/traditional-horrors.html#mummy",
+				"stats": {
+					"STR": 105,
+					"CON": 80,
+					"SIZ": 65,
+					"DEX": 35,
+					"INT": 55,
+					"POW": 75
+				},
+				"hp": 14,
+				"armor": 2,
+				"build": 2,
+				"db": "1D6",
+				"mp": 15,
+				"mov": 6,
+				"swim": 0,
+				"san": "1/1D8",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 70,
+						"damage": "1D6",
+						"addDb": true
+					},
+					{
+						"name": "Dodge",
+						"skill": 17
+					}
+				],
+				"power": "Undead — tough skin absorbs two points. Can strike twice.",
+				"uk": "",
+				"portrait": "/coc7/traditional-horrors/mummy-180x300.jpg",
+				"skills": {
+					"Stealth": 50
+				}
+			},
+			"hp": {
+				"average": 14
+			},
+			"dex": 35,
+			"str": 105,
+			"con": 80,
+			"int": 55,
+			"imageUrl": "/coc7/traditional-horrors/mummy-180x300.jpg"
+		},
+		{
+			"name": "Skeleton, human",
+			"type": "Traditional Horror",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/traditional-horrors.html#skeleton-human",
+				"stats": {
+					"STR": 50,
+					"SIZ": 65,
+					"DEX": 50,
+					"INT": 50,
+					"POW": 5
+				},
+				"hp": 0,
+				"armor": 0,
+				"build": 0,
+				"db": "0",
+				"mp": 1,
+				"mov": 7,
+				"swim": 0,
+				"san": "0/1D6",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 45,
+						"damage": "1D3",
+						"addDb": true
+					},
+					{
+						"name": "Dodge",
+						"skill": 30
+					}
+				],
+				"power": "Animated bones — a hit shatters the skeleton on D100 <= damage x 5. Otherwise it stays intact. Impaling attacks take a penalty die. Can wield weapons.",
+				"uk": "",
+				"portrait": "/coc7/traditional-horrors/skeleton-141x300.jpg"
+			},
+			"dex": 50,
+			"str": 50,
+			"int": 50,
+			"imageUrl": "/coc7/traditional-horrors/skeleton-141x300.jpg"
+		},
+		{
+			"name": "Vampire",
+			"type": "Traditional Horror",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/traditional-horrors.html#vampire",
+				"stats": {
+					"STR": 105,
+					"CON": 65,
+					"SIZ": 50,
+					"DEX": 50,
+					"INT": 65,
+					"POW": 65
+				},
+				"hp": 11,
+				"armor": 0,
+				"build": 1,
+				"db": "1D4",
+				"mp": 13,
+				"mov": 10,
+				"swim": 0,
+				"san": "0/1D4",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 50,
+						"damage": "1D4",
+						"addDb": true
+					},
+					{
+						"name": "Bite",
+						"skill": 50,
+						"damage": "1D4",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 25
+					}
+				],
+				"power": "Hypnosis — can enthrall with a gaze and re-form after defeat. Seeing the transformation costs 1/1D3 SAN.",
+				"uk": "",
+				"portrait": "/coc7/traditional-horrors/vampire-207x300.jpg",
+				"skills": {
+					"Charm": 60,
+					"Human Psychology": 60,
+					"Track (Scent Blood)": 75,
+					"Stealth": 70
+				}
+			},
+			"hp": {
+				"average": 11
+			},
+			"dex": 50,
+			"str": 105,
+			"con": 65,
+			"int": 65,
+			"imageUrl": "/coc7/traditional-horrors/vampire-207x300.jpg"
+		},
+		{
+			"name": "Werewolf",
+			"type": "Traditional Horror",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/traditional-horrors.html#werewolf",
+				"stats": {
+					"STR": 105,
+					"CON": 65,
+					"SIZ": 55,
+					"DEX": 65,
+					"INT": 20,
+					"POW": 65
+				},
+				"hp": 12,
+				"armor": 1,
+				"build": 1,
+				"db": "1D4",
+				"mp": 13,
+				"mov": 12,
+				"swim": 0,
+				"san": "0/1D8",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 50,
+						"damage": "1D8",
+						"addDb": true
+					},
+					{
+						"name": "Dodge",
+						"skill": 32
+					}
+				],
+				"power": "Wolf form — regenerates 1 HP each round. A bite can spread the curse. Transformation costs 0/1D3 SAN.",
+				"uk": "",
+				"portrait": "/coc7/traditional-horrors/werewolf-300x324.jpg",
+				"skills": {
+					"Track (by smell)": 90,
+					"Stealth": 60
+				}
+			},
+			"hp": {
+				"average": 12
+			},
+			"dex": 65,
+			"str": 105,
+			"con": 65,
+			"int": 20,
+			"imageUrl": "/coc7/traditional-horrors/werewolf-300x324.jpg"
+		},
+		{
+			"name": "Zombie",
+			"type": "Traditional Horror",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/traditional-horrors.html#zombie",
+				"stats": {
+					"STR": 80,
+					"CON": 80,
+					"SIZ": 65,
+					"DEX": 35,
+					"POW": 5
+				},
+				"hp": 14,
+				"armor": 0,
+				"build": 1,
+				"db": "1D4",
+				"mp": 1,
+				"mov": 6,
+				"swim": 0,
+				"san": "0/1D8",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 30,
+						"damage": "1D3",
+						"addDb": false
+					}
+				],
+				"power": "Undead — aim for the head with a penalty die. Major body wounds sever limbs. Faster specimens have MOV 8.",
+				"uk": "",
+				"portrait": "/coc7/traditional-horrors/zombie-129x300.jpg"
+			},
+			"hp": {
+				"average": 14
+			},
+			"dex": 35,
+			"str": 80,
+			"con": 80,
+			"imageUrl": "/coc7/traditional-horrors/zombie-129x300.jpg"
+		},
+		{
+			"name": "Byakhee",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#byakhee",
+				"stats": {
+					"STR": 90,
+					"CON": 50,
+					"SIZ": 90,
+					"DEX": 70,
+					"INT": 50,
+					"POW": 50
+				},
+				"hp": 14,
+				"armor": 2,
+				"build": 2,
+				"db": "1D6",
+				"mp": 10,
+				"mov": 5,
+				"swim": 0,
+				"san": "1/1D6",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 55,
+						"damage": "1D6",
+						"addDb": true
+					},
+					{
+						"name": "Bite",
+						"skill": 55,
+						"damage": "1D6",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 35
+					}
+				],
+				"power": "Blood drain — bite drains 3D10 STR. Flight MOV 16.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/byakhee-344x340.jpg",
+				"skills": {
+					"Listen": 50,
+					"Spot Hidden": 50
+				}
+			},
+			"hp": {
+				"average": 14
+			},
+			"dex": 70,
+			"str": 90,
+			"con": 50,
+			"int": 50,
+			"imageUrl": "/coc7/mythos-monsters/byakhee-344x340.jpg"
+		},
+		{
+			"name": "Cthulhu, Star-Spawn of",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#cthulhu-star-spawn-of",
+				"stats": {
+					"STR": 350,
+					"CON": 260,
+					"SIZ": 525,
+					"DEX": 50,
+					"INT": 105,
+					"POW": 105
+				},
+				"hp": 78,
+				"armor": 10,
+				"build": 11,
+				"db": "10D6",
+				"mp": 21,
+				"mov": 15,
+				"swim": 15,
+				"san": "1D6/1D20",
+				"atk": 4,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 80,
+						"damage": "10D6",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 26
+					}
+				],
+				"power": "Regeneration — restores 3 HP each round. Claws and tentacles can seize prey.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/star-spawn-300x276.jpg"
+			},
+			"hp": {
+				"average": 78
+			},
+			"dex": 50,
+			"str": 350,
+			"con": 260,
+			"int": 105,
+			"imageUrl": "/coc7/mythos-monsters/star-spawn-300x276.jpg"
+		},
+		{
+			"name": "Dark Young",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#dark-young",
+				"stats": {
+					"STR": 220,
+					"CON": 80,
+					"SIZ": 220,
+					"DEX": 80,
+					"INT": 70,
+					"POW": 90
+				},
+				"hp": 30,
+				"armor": 0,
+				"build": 5,
+				"db": "4D6",
+				"mp": 18,
+				"mov": 8,
+				"swim": 0,
+				"san": "1D3/1D10",
+				"atk": 5,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 80,
+						"damage": "4D6",
+						"addDb": false
+					},
+					{
+						"name": "Grab",
+						"skill": 80
+					},
+					{
+						"name": "Trample",
+						"skill": 40,
+						"damage": "2D6",
+						"addDb": true
+					},
+					{
+						"name": "Dodge",
+						"skill": 40
+					}
+				],
+				"power": "Alien tissue — ordinary bullets deal 1 point each. Tentacles can restrain victims. Gain a bonus die on forest stealth.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/dark-young-300x388.jpg",
+				"skills": {
+					"Stealth (bonus die in woods)": 30
+				}
+			},
+			"hp": {
+				"average": 30
+			},
+			"dex": 80,
+			"str": 220,
+			"con": 80,
+			"int": 70,
+			"imageUrl": "/coc7/mythos-monsters/dark-young-300x388.jpg"
+		},
+		{
+			"name": "Deep One",
+			"source": "COC7",
+			"type": "Mythos",
+			"imageUrl": "/api/bestiary/tokens/COC7/Deep%20One.png",
+			"hp": {
+				"average": 13
+			},
+			"dex": 50,
+			"str": 70,
+			"con": 50,
+			"int": 65,
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#deep-one",
+				"portrait": "/api/coc7/deep-one.png",
+				"stats": {
+					"STR": 70,
+					"CON": 50,
+					"SIZ": 80,
+					"DEX": 50,
+					"INT": 65,
+					"POW": 50
+				},
+				"hp": 13,
+				"armor": 1,
+				"build": 1,
+				"db": "1D4",
+				"mp": 10,
+				"mov": 8,
+				"swim": 10,
+				"san": "0/1D6",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 45,
+						"damage": "1D6"
+					},
+					{
+						"name": "Spear",
+						"skill": 45,
+						"damage": "1D8"
+					},
+					{
+						"name": "Dodge",
+						"skill": 25
+					}
+				],
+				"power": "Breathe underwater — breathes freely both underwater and on land. 40% chance of knowing 1D4 spells.",
+				"uk": "Дихання під водою — вільно дихає у воді й на суші. З імовірністю 40% знає 1D4 заклять."
+			}
+		},
+		{
+			"name": "Deep One Hybrid",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#deep-one-hybrid",
+				"stats": {
+					"STR": 65,
+					"CON": 65,
+					"SIZ": 50,
+					"DEX": 65,
+					"INT": 65,
+					"POW": 50,
+					"APP": 35
+				},
+				"hp": 11,
+				"armor": 0,
+				"build": 0,
+				"db": "0",
+				"mp": 10,
+				"mov": 8,
+				"swim": 8,
+				"san": "0/1D4",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 45
+					},
+					{
+						"name": "Dodge",
+						"skill": 30
+					}
+				],
+				"power": "Hybrid — use the equipped weapon for damage. Equally mobile on land and in water.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/deep-one-hybrid-300x366.jpg",
+				"skills": {
+					"Jump": 45,
+					"Listen": 50,
+					"Stealth": 46,
+					"Swim": 60
+				}
+			},
+			"hp": {
+				"average": 11
+			},
+			"dex": 65,
+			"str": 65,
+			"con": 65,
+			"int": 65,
+			"imageUrl": "/coc7/mythos-monsters/deep-one-hybrid-300x366.jpg"
+		},
+		{
+			"name": "Flying Polyps",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#flying-polyps",
+				"stats": {
+					"STR": 250,
+					"CON": 125,
+					"SIZ": 250,
+					"DEX": 65,
+					"INT": 70,
+					"POW": 80
+				},
+				"hp": 37,
+				"armor": 4,
+				"build": 6,
+				"db": "5D6",
+				"mp": 16,
+				"mov": 8,
+				"swim": 0,
+				"san": "1D3/1D20",
+				"atk": "2D6",
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 85,
+						"damage": "1D10",
+						"addDb": false
+					},
+					{
+						"name": "Wind",
+						"skill": 70,
+						"damage": "5D6",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 30
+					}
+				],
+				"power": "Wind blast — DB applies only to wind and falls with distance. Flight MOV 12. Roll 2D6 for attack count.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/flying-polyps-300x315.jpg"
+			},
+			"hp": {
+				"average": 37
+			},
+			"dex": 65,
+			"str": 250,
+			"con": 125,
+			"int": 70,
+			"imageUrl": "/coc7/mythos-monsters/flying-polyps-300x315.jpg"
+		},
+		{
+			"name": "Formless Spawn",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#formless-spawn",
+				"stats": {
+					"STR": 90,
+					"CON": 50,
+					"SIZ": 120,
+					"DEX": 95,
+					"INT": 65,
+					"POW": 50
+				},
+				"hp": 17,
+				"armor": 0,
+				"build": 3,
+				"db": "2D6",
+				"mp": 10,
+				"mov": 12,
+				"swim": 0,
+				"san": "1/1D10",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 60,
+						"damage": "2D6",
+						"addDb": true
+					},
+					{
+						"name": "Bite",
+						"skill": 30
+					},
+					{
+						"name": "Dodge",
+						"skill": 47
+					}
+				],
+				"power": "Amorphous — physical weapons cannot harm it. A bite can engulf prey.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/formless-spawn-632x293.jpg"
+			},
+			"hp": {
+				"average": 17
+			},
+			"dex": 95,
+			"str": 90,
+			"con": 50,
+			"int": 65,
+			"imageUrl": "/coc7/mythos-monsters/formless-spawn-632x293.jpg"
+		},
+		{
+			"name": "Ghast",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#ghast",
+				"stats": {
+					"STR": 110,
+					"CON": 70,
+					"SIZ": 130,
+					"DEX": 65,
+					"INT": 15,
+					"POW": 50
+				},
+				"hp": 20,
+				"armor": 0,
+				"build": 3,
+				"db": "2D6",
+				"mp": 10,
+				"mov": 10,
+				"swim": 0,
+				"san": "0/1D8",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 45,
+						"damage": "1D6",
+						"addDb": true
+					},
+					{
+						"name": "Dodge",
+						"skill": 35
+					}
+				],
+				"power": "Predator — two attacks each round. Relies on stealth.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/ghast-300x386.jpg",
+				"skills": {
+					"Stealth": 70
+				}
+			},
+			"hp": {
+				"average": 20
+			},
+			"dex": 65,
+			"str": 110,
+			"con": 70,
+			"int": 15,
+			"imageUrl": "/coc7/mythos-monsters/ghast-300x386.jpg"
+		},
+		{
+			"name": "Ghoul",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#ghoul",
+				"stats": {
+					"STR": 80,
+					"CON": 65,
+					"SIZ": 65,
+					"DEX": 65,
+					"INT": 65,
+					"POW": 65
+				},
+				"hp": 13,
+				"armor": 0,
+				"build": 1,
+				"db": "1D4",
+				"mp": 13,
+				"mov": 9,
+				"swim": 0,
+				"san": "0/1D6",
+				"atk": 3,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 40,
+						"damage": "1D6",
+						"addDb": true
+					},
+					{
+						"name": "Bite",
+						"skill": 40,
+						"damage": "1D4",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 40
+					}
+				],
+				"power": "Clinging bite — causes continuing damage each round. Piercing hits deal half damage.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/ghoul-300x300.jpg",
+				"skills": {
+					"Climb": 85,
+					"Stealth": 70,
+					"Jump": 75,
+					"Listen": 70,
+					"Spot Hidden": 50
+				}
+			},
+			"hp": {
+				"average": 13
+			},
+			"dex": 65,
+			"str": 80,
+			"con": 65,
+			"int": 65,
+			"imageUrl": "/coc7/mythos-monsters/ghoul-300x300.jpg"
+		},
+		{
+			"name": "Hunting Horror",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#hunting-horror",
+				"stats": {
+					"STR": 145,
+					"CON": 50,
+					"SIZ": 205,
+					"DEX": 65,
+					"INT": 75,
+					"POW": 105
+				},
+				"hp": 25,
+				"armor": 9,
+				"build": 4,
+				"db": "3D6",
+				"mp": 21,
+				"mov": 7,
+				"swim": 0,
+				"san": "0/1D10",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 65,
+						"damage": "1D6",
+						"addDb": true
+					},
+					{
+						"name": "Grasp",
+						"skill": 65
+					},
+					{
+						"name": "Dodge",
+						"skill": 35
+					}
+				],
+				"power": "Constriction — opposed STR frees a captive. Gain a bonus die to bite held prey. Flight MOV 11.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/hunting-horror-300x300.jpg"
+			},
+			"hp": {
+				"average": 25
+			},
+			"dex": 65,
+			"str": 145,
+			"con": 50,
+			"int": 75,
+			"imageUrl": "/coc7/mythos-monsters/hunting-horror-300x300.jpg"
+		},
+		{
+			"name": "Mi-Go, the Fungi from Yuggoth",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#mi-go-the-fungi-from-yuggoth",
+				"stats": {
+					"STR": 50,
+					"CON": 50,
+					"SIZ": 50,
+					"DEX": 70,
+					"INT": 65,
+					"POW": 65
+				},
+				"hp": 10,
+				"armor": 0,
+				"build": 0,
+				"db": "0",
+				"mp": 13,
+				"mov": 7,
+				"swim": 0,
+				"san": "0/1D6",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 45,
+						"damage": "1D6",
+						"addDb": true
+					},
+					{
+						"name": "Seize",
+						"skill": 45
+					},
+					{
+						"name": "Dodge",
+						"skill": 35
+					}
+				],
+				"power": "Flight — MOV 13. Can lift prey of equal or lower Build. Piercing hits inflict minimum damage.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/mi-go-448x277.jpg"
+			},
+			"hp": {
+				"average": 10
+			},
+			"dex": 70,
+			"str": 50,
+			"con": 50,
+			"int": 65,
+			"imageUrl": "/coc7/mythos-monsters/mi-go-448x277.jpg"
+		},
+		{
+			"name": "Rat-Thing",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#rat-thing",
+				"stats": {
+					"STR": 10,
+					"CON": 35,
+					"SIZ": 5,
+					"DEX": 90,
+					"INT": 50,
+					"POW": 35
+				},
+				"hp": 4,
+				"armor": 0,
+				"build": -2,
+				"db": "-2",
+				"mp": 7,
+				"mov": 9,
+				"swim": 0,
+				"san": "0/1D6",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 35,
+						"damage": "1D4",
+						"addDb": true
+					},
+					{
+						"name": "Dodge",
+						"skill": 45
+					}
+				],
+				"power": "Tiny target — hard to hit and adept at hiding.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/rat-thing-413x300.jpg",
+				"skills": {
+					"Stealth": 75,
+					"Listen": 50
+				}
+			},
+			"hp": {
+				"average": 4
+			},
+			"dex": 90,
+			"str": 10,
+			"con": 35,
+			"int": 50,
+			"imageUrl": "/coc7/mythos-monsters/rat-thing-413x300.jpg"
+		},
+		{
+			"name": "Serpent People",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#serpent-people",
+				"stats": {
+					"STR": 50,
+					"CON": 50,
+					"SIZ": 50,
+					"DEX": 65,
+					"INT": 80,
+					"POW": 65
+				},
+				"hp": 10,
+				"armor": 1,
+				"build": 0,
+				"db": "0",
+				"mp": 13,
+				"mov": 8,
+				"swim": 0,
+				"san": "0/1D6",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 50,
+						"damage": "1D3",
+						"addDb": true
+					},
+					{
+						"name": "Bite",
+						"skill": 35,
+						"damage": "1D8",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 32
+					}
+				],
+				"power": "Venom — resolve poisoning after the bite.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/serpent-people-300x360.jpg",
+				"skills": {
+					"Intimidate": 60,
+					"(Biology)": 40,
+					"(Chemistry)": 40,
+					"Spot Hidden": 35
+				}
+			},
+			"hp": {
+				"average": 10
+			},
+			"dex": 65,
+			"str": 50,
+			"con": 50,
+			"int": 80,
+			"imageUrl": "/coc7/mythos-monsters/serpent-people-300x360.jpg"
+		},
+		{
+			"name": "Shoggoth",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#shoggoth",
+				"stats": {
+					"STR": 315,
+					"CON": 210,
+					"SIZ": 420,
+					"DEX": 15,
+					"INT": 35,
+					"POW": 50
+				},
+				"hp": 63,
+				"armor": 0,
+				"build": 9,
+				"db": "8D6",
+				"mp": 10,
+				"mov": 10,
+				"swim": 0,
+				"san": "1D6/1D20",
+				"atk": 2,
+				"actions": [
+					{
+						"name": "Fighting",
+						"skill": 70,
+						"damage": "8D6",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 8
+					}
+				],
+				"power": "Protoplasm — physical hits deal 1 point. Halve fire and electrical damage. Regenerate 2 HP per round.",
+				"uk": "",
+				"portrait": "/coc7/mythos-monsters/shoggoth-488-300.jpg"
+			},
+			"hp": {
+				"average": 63
+			},
+			"dex": 15,
+			"str": 315,
+			"con": 210,
+			"int": 35,
+			"imageUrl": "/coc7/mythos-monsters/shoggoth-488-300.jpg"
+		},
+		{
+			"name": "Yig, Children of",
+			"type": "Mythos",
+			"source": "COC7",
+			"coc7": {
+				"url": "https://cthulhuwiki.chaosium.com/bestiary/mythos-monsters.html#yig-children-of",
+				"stats": {
+					"STR": 30,
+					"CON": 40,
+					"SIZ": 20,
+					"DEX": 90,
+					"POW": 60
+				},
+				"hp": 6,
+				"armor": 0,
+				"build": -2,
+				"db": "0",
+				"mp": 12,
+				"mov": 9,
+				"swim": 0,
+				"san": "0/1",
+				"atk": 1,
+				"actions": [
+					{
+						"name": "Bite",
+						"skill": 50,
+						"damage": "1D2",
+						"addDb": false
+					},
+					{
+						"name": "Dodge",
+						"skill": 45
+					}
+				],
+				"power": "Venom — resolve the lethal poison separately after the bite.",
+				"uk": "",
+				"portrait": "",
+				"skills": {
+					"Stealth": 70
+				}
+			},
+			"hp": {
+				"average": 6
+			},
+			"dex": 90,
+			"str": 30,
+			"con": 40
 		}
 	]
 }

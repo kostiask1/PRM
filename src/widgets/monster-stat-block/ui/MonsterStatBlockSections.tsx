@@ -1,3 +1,4 @@
+import { sectionFor, sectionLabel } from "../../bestiary-browser/model/cocSources.ts";
 import { CocStats, CocAbilities } from "./CocMonster.tsx";
 import { coc } from "../../../shared/lib/gameSystem.ts";
 import React, {
@@ -349,7 +350,7 @@ export function MonsterHeaderDetails(props: HeaderDetailsProps) {
 		<div className="MonsterStatBlock__identity">
 			<MonsterNameRow {...props} onAiAction={undefined} />
 			{!props.isGridLayout && !monster.instanceId && <div className="MonsterStatBlock__metaLine">
-				<strong>{lang.t("Source")}:</strong> {monster.source==="COC7" ? "Call of Cthulhu 7e (COC7)" : props.sourceLabel}
+				<strong>{lang.t("Source")}:</strong> {monster.source==="COC7" ? sectionLabel(sectionFor(monster.type)) : props.sourceLabel}
 			</div>}
 		</div>
 		<CocStats data={monster.coc7}/>

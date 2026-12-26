@@ -1,6 +1,6 @@
 export type Stats = {
 	stats: Record<string,number>; hp:number; armor:number; build:number; db:string;
-	mov:number; swim:number; mp:number; san:string; atk:number; power:string; uk:string;
+	mov:number; swim:number; mp:number; san:string; atk:number|string; power:string; uk:string;
 	url:string; portrait:string; skills?:Record<string,number>; actions:{name:string;skill:number;damage?:string;addDb?:boolean}[];
 };
 
