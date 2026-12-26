@@ -9,13 +9,20 @@ export function dexterity(p:Participant) {
 	return dex == null || dex === "" || !Number.isFinite(Number(dex)) ? null : Number(dex);
 }
 
+// Keep the editable base DEX intact across saves and repeated sorts.
+export function turnDex(p:Participant) {
+	const base = dexterity(p) ?? p.initiative;
+	if (base == null) return null;
+	return Number(base) + (p.participantType==="character" && p.cocFirearmReady ? 50 : 0);
+}
+
 export function dexOrder<T extends {monsters?:Participant[]}>(state:T):T {
 	if (!state.monsters) return state;
 	const monsters = state.monsters.map(p=>{
 		const initiative = dexterity(p) ?? p.initiative;
 		return initiative === p.initiative ? p : {...p,initiative};
 	});
-	monsters.sort((a,b)=>(b.initiative ?? -1)-(a.initiative ?? -1));
+	monsters.sort((a,b)=>(turnDex(b) ?? -1)-(turnDex(a) ?? -1));
 	return {...state,monsters};
 }
 

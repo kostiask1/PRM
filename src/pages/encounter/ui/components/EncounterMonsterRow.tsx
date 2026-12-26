@@ -1,5 +1,5 @@
 import { coc } from "../../../../shared/lib/gameSystem.ts";
-import { armor, dexterity } from "../../model/cocEncounter.ts";
+import { armor, dexterity, turnDex } from "../../model/cocEncounter.ts";
 import { useHpWheel } from "../../model/useHpWheel.ts";
 import { classNames, lang, makeDomId } from "../../../../shared/lib/index.js";
 import "../../../../assets/components/EncounterMonsterRow.css";
@@ -422,7 +422,7 @@ export default function EncounterMonsterRow({
 						view={view}
 					/>
 				</div>
-				<div className="EncounterMonsterRow__stats">
+				<div className="EncounterMonsterRow__stats" data-coc-stats={coc ? (isCharacter ? "player" : "monster") : undefined}>
 					{isCharacter ? (
 						<div className="EncounterMonsterRow__playerBadge">{lang.t("Player")}</div>
 					) : (
@@ -443,6 +443,18 @@ export default function EncounterMonsterRow({
 						isCharacter={isCharacter}
 						view={view}
 					/>
+					{coc && isCharacter && <button type="button" role="switch"
+						className="CocFirearm"
+						aria-checked={!!monster.cocFirearmReady}
+						aria-label={lang.getLanguage()==="uk"?"Готова вогнепальна зброя":"Readied firearm"}
+						title={lang.getLanguage()==="uk"?"Готова зброя • +50 DEX до черговості пострілу":"Readied firearm • +50 DEX for firing order"}
+						onPointerDown={e=>e.stopPropagation()}
+						onClick={e=>{
+							e.stopPropagation();
+							view.updateMonsterInitiative(instanceId,monster.initiative ?? null,!monster.cocFirearmReady);
+						}}>
+						{lang.getLanguage()==="uk"?"Зброя":"Firearm"} {monster.cocFirearmReady && turnDex(monster)!=null ? "→ "+turnDex(monster) : "+50"}
+					</button>}
 				</div>
 				<EncounterConditions
 					monster={monster}

@@ -772,11 +772,11 @@ export default function useEncounterView(): EncounterViewModel {
 	}, [applyEncounterUpdate]);
 
 	const updateMonsterInitiative = useCallback(
-		(instanceId: string, value: number | null) => {
+		(instanceId: string, value: number | null, firearmReady?: boolean) => {
 			if (!encounter) return;
 			const updatedMonsters = encounter.monsters.map((m) =>
 				m.instanceId === instanceId
-					? { ...m, initiative: value }
+					? { ...m, initiative: value, ...(coc && firearmReady !== undefined && m.participantType === "character" ? {cocFirearmReady:firearmReady} : {}) }
 					: m,
 			);
 			applyEncounterUpdate({ ...encounter, monsters: updatedMonsters });
