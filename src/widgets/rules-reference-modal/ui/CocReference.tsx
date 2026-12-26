@@ -1,3 +1,4 @@
+import CocFlowcharts from "./CocFlowcharts";
 import { useEffect, useRef, useState } from "react";
 import { RollDice } from "../../../features/dice/index.js";
 import { lang } from "../../../shared/lib/index.js";
@@ -6,8 +7,8 @@ import type { RulesReferenceModalContentInternalProps } from "./RulesReferenceMo
 import { useRulesReferenceModalRuntime } from "./RulesReferenceModalRuntime.tsx";
 import "./CocReference.css";
 
-const tabs = ["Quick Rules","Rolls","Combat","Wounds","Sanity","Skills","Weapons","Magic","Bestiary"];
-const ids = ["quick","rolls","combat","wounds","sanity","skills","weapons","magic","bestiary"];
+const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Wounds","Sanity","Skills","Weapons","Magic","Bestiary"];
+const ids = ["quick","flowcharts","rolls","combat","wounds","sanity","skills","weapons","magic","bestiary"];
 const quickLinks:Record<string,[string,string]> = {
 	Rolls:["rolls","Difficulty & SL"], "Round order":["combat","Initiative"],
 	"Attack & Defense":["combat","Melee · Fight Back"], Firearms:["combat","Firearms · Range"],
@@ -169,17 +170,21 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 		<div ref={tabsRef} className={prefix+"tabs"} role="tablist" aria-label="CoC 7e">
 			{ids.map((id,i)=><button key={id} role="tab" aria-selected={tab===id}
 				className={prefix+"tab"+(tab===id?" "+prefix+"tab__active":"")+(q&&matches.some(r=>r.tab===id)?" "+prefix+"tab__hasMatches":"")}
-				onClick={()=>navigate(id)}>{lang.t(tabs[i])}</button>)}
+				onClick={()=>navigate(id)}>{id==="flowcharts" ? (uk?"Схеми":"Flowcharts") : lang.t(tabs[i])}</button>)}
 		</div>
 		<div className={prefix+"search"}>
 			{([-1,1] as const).map(d=><Button key={d} variant="ghost" icon={d<0?"back":"forward"} aria-label={lang.t(d<0?"Back":"Forward")} disabled={!history[pos+d]} onClick={()=>{search("");filter("");seek(pos+d);}}/>)}
-			<input type="search" className="Input" aria-label={lang.t("Search")} placeholder={lang.t("Search")} value={query} onChange={e=>search(e.target.value)}/>
+			{tab==="flowcharts" ? <>
+				<button className="CoCRef__item" style={{width:"auto",margin:0}} aria-pressed={name!=="damage"} onClick={()=>navigate(tab,"combat")}>{uk?"Бій":"Combat Flow"}</button>
+				<button className="CoCRef__item" style={{width:"auto",margin:0}} aria-pressed={name==="damage"} onClick={()=>navigate(tab,"damage")}>{uk?"Шкода й лікування":"Damage & Healing"}</button>
+			</> : <input type="search" className="Input" aria-label={lang.t("Search")} placeholder={lang.t("Search")} value={query} onChange={e=>search(e.target.value)}/>}
 			{tab==="skills" && <select className="Input" aria-label={lang.t("Category")} value={group} onChange={e=>filter(e.target.value)}>
 				<option value="">{lang.t("All")}</option>{[...groups,"★"].map(g=><option key={g}>{g}</option>)}</select>}
 		</div>
 		{localOnly && <p role="alert">{uk?"Зміни лише до закриття":"Changes are temporary"}</p>}
 		<div className={prefix+"panel"} role="tabpanel" data-reference-tab={tab}>
-			{tab==="bestiary" ? <div className={prefix+"bestiaryBrowser"}><BestiaryBrowser hideSearchInput initialSearch={query} initialDetailedSearch initialSelectedName={name}/></div>
+			{tab==="flowcharts" ? <CocFlowcharts key={name} uk={uk} healing={name==="damage"}/>
+			:tab==="bestiary" ? <div className={prefix+"bestiaryBrowser"}><BestiaryBrowser hideSearchInput initialSearch={query} initialDetailedSearch initialSelectedName={name}/></div>
 			:tab==="quick" ? <div className="CoCRef__quick">{visible.length?visible.map(content):empty}</div>
 			:<div className={prefix+"main"}>
 				<div className={prefix+"sidebar"}><div className={prefix+"list"}>
