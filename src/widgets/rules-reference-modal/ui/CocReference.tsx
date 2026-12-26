@@ -1,3 +1,4 @@
+import WeaponTable, { combatRules } from "./WeaponTable.tsx";
 import CocRollTable from "./CocRollTable.tsx";
 import { referenceTable } from "../model/referenceTable.ts";
 import { conditions } from "../model/cocConditions.ts";
@@ -11,8 +12,8 @@ import type { RulesReferenceModalContentInternalProps } from "./RulesReferenceMo
 import { useRulesReferenceModalRuntime } from "./RulesReferenceModalRuntime.tsx";
 import "./CocReference.css";
 
-const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Conditions","Wounds","Sanity","Skills","Weapons","Magic","Bestiary"];
-const ids = ["quick","flowcharts","rolls","combat","conditions","wounds","sanity","skills","weapons","magic","bestiary"];
+const tabs = ["Quick Rules","Flowcharts","Rolls","Combat","Conditions","Wounds","Sanity","Skills","Magic","Bestiary"];
+const ids = ["quick","flowcharts","rolls","combat","conditions","wounds","sanity","skills","magic","bestiary"];
 const quickLinks:Record<string,[string,string]> = {
 	Rolls:["rolls","Difficulty & SL"], "Round order":["combat","Initiative"],
 	"Attack & Defense":["combat","Melee · Fight Back"], Firearms:["combat","Firearms · Range"],
@@ -24,11 +25,11 @@ const chapters: Record<string,string> = {
 	wounds:"rules/hit-points-wounds-and-healing.html", sanity:"rules/sanity.html",
 	skills:"investigators/step-three-occupation-and-skills.html", magic:"rules/magic.html",
 };
-const aliases: Record<string,string> = {conditions:"quick", spells:"magic", variantrules:"rolls", diseases:"wounds", senses:"skills"};
+const aliases: Record<string,string> = {weapons:"combat",conditions:"quick", spells:"magic", variantrules:"rolls", diseases:"wounds", senses:"skills"};
 const resolve = (id:string) => aliases[id] || (ids.includes(id) ? id : "quick");
 const groups = ["Very common","Often useful","Scenario-dependent"];
 const prefix = "RulesReferenceModalContent__";
-type Rule = {icon?:string; color?:string; tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
+type Rule = {profiles?:Rule[];icon?:string; color?:string; tab:string; name:string; title?:string; short:string; en:string; uk:string; group?:string};
 type Skill = {title?:string; name:string; base:string; group:string; entries:string[]; uk:string};
 type Prefs = {pins:string[]; notes:Record<string,string>; order:string[]};
 const key = "prm.coc7.references.v1";
@@ -113,7 +114,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 		fetch("/api/coc7/reference",{signal:ctrl.signal,cache:"no-store"})
 			.then(res=>{if(!res.ok) throw Error(); return res.json();})
 			.then(({rules,skills}:{rules:Rule[];skills:{skill:Skill[]}})=>{
-				setRows([...rules,...skills.skill.map(s=>({
+				setRows([...combatRules(rules),...skills.skill.map(s=>({
 					tab:"skills",name:s.name,title:s.title,short:"Base " + s.base + (/^\d+$/.test(s.base)?"%":""),
 					group:s.group,en:s.entries[0],uk:s.uk,
 				}))]);
@@ -147,6 +148,7 @@ export default function CocReference({initialTab="conditions",initialName="",Bes
 	}
 	function content(r:Rule) {
 		const id=identity(r), i=ordered.indexOf(r);
+		if (r.profiles) return <WeaponTable profiles={r.profiles}/>;
 		const table = tab==="sanity" && referenceTable(r.name,uk?r.uk:r.en,uk);
 		if (table) return <CocRollTable key={id} table={table}/>;
 		const collapsed = tab==="quick" && folded.includes(id) && !q;

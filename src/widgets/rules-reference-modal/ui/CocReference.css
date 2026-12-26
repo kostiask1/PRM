@@ -24,3 +24,8 @@
 .CoCRef__row input.Input {width:76px;display:inline-block}
 .CoCRef__article .CoCRef__row {column-gap:8px}
 .CoCRef__article .CoCRef__row+.muted {margin:10px 0}
+
+.CocWeapons.ParserTable__wrapper {margin:0}
+.CocWeapons .ParserTable td:first-child {width:35%}
+.CocWeapons .RollDice {white-space:nowrap}
+.CocWeapons small {color:var(--muted)}
