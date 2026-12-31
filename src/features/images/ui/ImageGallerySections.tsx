@@ -379,23 +379,37 @@ function ImageGallerySelectionActions({
 	presentation: GalleryStatsAndActionsPresentation;
 }) {
 	if (!presentation.showSelectionActions) return null;
+	const moveLabel = `${lang.t("Move")} (${presentation.selectionCount})`;
+	const deleteLabel = `${lang.t("Delete")} (${presentation.selectionCount})`;
 	return (
 		<>
 			<Button
+				className="ImageGallery__selectionBtn ImageGallery__selectionBtn--move"
 				variant="ghost"
 				size={Button.SIZES.SMALL}
 				icon="export"
+				iconSize={16}
+				aria-label={moveLabel}
+				title={moveLabel}
 				onClick={onOpenMove}
 			>
-				({presentation.selectionCount})
+				<span className="ImageGallery__selectionBadge" aria-hidden="true">
+					{presentation.selectionCount}
+				</span>
 			</Button>
 			<Button
+				className="ImageGallery__selectionBtn ImageGallery__selectionBtn--danger"
 				variant="danger"
 				size={Button.SIZES.SMALL}
 				icon="trash"
+				iconSize={16}
+				aria-label={deleteLabel}
+				title={deleteLabel}
 				onClick={onDelete}
 			>
-				({presentation.selectionCount})
+				<span className="ImageGallery__selectionBadge" aria-hidden="true">
+					{presentation.selectionCount}
+				</span>
 			</Button>
 		</>
 	);
@@ -434,13 +448,9 @@ function ImageGalleryUploadControl({
 export function ImageGalleryStatsAndActions({
 	controller,
 	onOpenMove,
-	onSelect,
-	isSelectionMode = false,
 }: {
 	controller: ImageGalleryController;
 	onOpenMove: () => void;
-	onSelect?: () => void;
-	isSelectionMode?: boolean;
 }) {
 	const {
 		handleBulkDelete,
@@ -462,8 +472,7 @@ export function ImageGalleryStatsAndActions({
 	return (
 		<>
 			<ImageGalleryStorageStats presentation={presentation} />
-			<div className={classNames("ImageGallery__upload_actions", { is_selection_mode: isSelectionMode })}>
-				{isSelectionMode && <Button variant="primary" size={Button.SIZES.SMALL} icon="check" disabled={!onSelect} onClick={onSelect}>{lang.t("Choose")}</Button>}
+			<div className="ImageGallery__upload_actions">
 				<ImageGallerySelectionActions
 					onDelete={handleBulkDelete}
 					onOpenMove={onOpenMove}

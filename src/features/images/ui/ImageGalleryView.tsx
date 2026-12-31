@@ -9,7 +9,6 @@ import {
 	GALLERY_ITEM_SIZE_DEFAULT,
 	type GalleryPresentationItem,
 } from "../model/imageGalleryPresentation.ts";
-import { getGalleryImageSelectionKey } from "../model/imageGalleryInteraction.ts";
 import { useImageGalleryRuntime } from "../model/ImageGalleryRuntime.tsx";
 import { ALL_GALLERY_CATEGORY } from "../imageGalleryConfig.js";
 import ImageGalleryItem from "./ImageGalleryItem.tsx";
@@ -125,7 +124,6 @@ function ImageGallerySidebar({
 					});
 				}}
 			>
-				<Icon name="database" size={16} />
 				<span>{lang.t("General")}</span>
 				<span className="ImageGallery__sourceButton__size">
 					{dragOverTarget?.type === "source" && dragOverTarget.id === "general" ? dropHint : formatBytes(sourceSizes.general ?? 0)}
@@ -163,7 +161,6 @@ function ImageGallerySidebar({
 						});
 					}}
 				>
-					<Icon name="map" size={16} />
 					<span>{campaign.name}</span>
 					<span className="ImageGallery__sourceButton__size">
 						{dragOverTarget?.type === "source" && dragOverTarget.id === campaign.slug ? dropHint : formatBytes(sourceSizes[campaign.slug] ?? 0)}
@@ -241,15 +238,10 @@ function ImageGalleryTabs({ controller }: { controller: ImageGalleryUiController
 
 function ImageGalleryToolbar({
 	controller,
-	onSelect,
 }: {
 	controller: ImageGalleryUiController;
-	onSelect?: (image: ImageAsset | null | undefined) => void;
 }) {
 	const { galleryController } = controller;
-	const selectedImage = galleryController.selectedFilenames.size === 1 && galleryController.selectedSubs.size === 0
-		? controller.galleryItems.find((item) => item.type === "image" && galleryController.selectedFilenames.has(getGalleryImageSelectionKey(item.image)))
-		: undefined;
 	const destination = galleryController.moveFeedback;
 	const destinationSource = destination?.slug === "general"
 		? lang.t("General")
@@ -275,8 +267,6 @@ function ImageGalleryToolbar({
 			<ImageGalleryStatsAndActions
 				controller={controller.galleryController}
 				onOpenMove={controller.openMoveModal}
-				onSelect={onSelect && selectedImage?.type === "image" ? () => onSelect(selectedImage.image) : undefined}
-				isSelectionMode={Boolean(onSelect)}
 			/>
 			{destination && <div className="ImageGallery__moveFeedback" role="status">{lang.t("Items moved to {destination}.", { destination: destinationLabel })}</div>}
 		</div>
@@ -395,7 +385,7 @@ function ImageGalleryLayout({
 			<ImageGallerySidebar controller={controller} />
 			<main className="ImageGallery__main">
 				<ImageGalleryTabs controller={controller} />
-				<ImageGalleryToolbar controller={controller} onSelect={onSelect} />
+				<ImageGalleryToolbar controller={controller} />
 				<ImageGalleryItems controller={controller} onSelect={onSelect} />
 				<ImageGalleryFooter
 					itemSize={controller.galleryItemSize}
