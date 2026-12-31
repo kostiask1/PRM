@@ -178,30 +178,34 @@ function GroupBackgrounds({
 	positions: CampaignGraphPositions;
 	groupingMode?: CampaignGraphGroupingMode;
 }) {
-	if (groupingMode === "planetary") return null;
 	const isEntityGroup = ["locations", "npc", "characters"].includes(groupingMode);
-	const nodeColorById = new Map<string, string>();
-	for (const node of nodes) {
-		if (node.data?.color) nodeColorById.set(node.id, node.data.color);
-	}
-	const groups = new Map<
-		string,
-		{ left: number; top: number; right: number; bottom: number; color?: string }
-	>();
-	for (const node of nodes) {
-		const group = (node.position as { group?: string }).group ?? positions[node.id]?.group;
-		if (!group || node.hidden) continue;
-		const { width, height } = getCampaignGraphMiniMapNodeSize(node);
-		const { x, y } = node.position;
-		const previous = groups.get(group);
-		groups.set(group, {
-			left: Math.min(previous?.left ?? Infinity, x - width / 2 - 22),
-			top: Math.min(previous?.top ?? Infinity, y - height / 2 - 22),
-			right: Math.max(previous?.right ?? -Infinity, x + width / 2 + 22),
-			bottom: Math.max(previous?.bottom ?? -Infinity, y + height / 2 + 22),
-			color: previous?.color ?? nodeColorById.get(group),
-		});
-	}
+	const groups = useMemo(() => {
+		const nextGroups = new Map<
+			string,
+			{ left: number; top: number; right: number; bottom: number; color?: string }
+		>();
+		if (groupingMode === "planetary") return nextGroups;
+		const nodeColorById = new Map<string, string>();
+		for (const node of nodes) {
+			if (node.data?.color) nodeColorById.set(node.id, node.data.color);
+		}
+		for (const node of nodes) {
+			const group = (node.position as { group?: string }).group ?? positions[node.id]?.group;
+			if (!group || node.hidden) continue;
+			const { width, height } = getCampaignGraphMiniMapNodeSize(node);
+			const { x, y } = node.position;
+			const previous = nextGroups.get(group);
+			nextGroups.set(group, {
+				left: Math.min(previous?.left ?? Infinity, x - width / 2 - 22),
+				top: Math.min(previous?.top ?? Infinity, y - height / 2 - 22),
+				right: Math.max(previous?.right ?? -Infinity, x + width / 2 + 22),
+				bottom: Math.max(previous?.bottom ?? -Infinity, y + height / 2 + 22),
+				color: previous?.color ?? nodeColorById.get(group),
+			});
+		}
+		return nextGroups;
+	}, [groupingMode, nodes, positions]);
+	if (groupingMode === "planetary") return null;
 	return (
 		<ViewportPortal>
 			{[...groups].map(([id, bounds]) => (

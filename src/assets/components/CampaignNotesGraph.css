@@ -81,9 +81,8 @@
 	padding: var(--space-1);
 	border: 1px solid color-mix(in srgb, var(--border), transparent 22%);
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--panel), transparent 12%);
+	background: color-mix(in srgb, var(--panel), transparent 4%);
 	box-shadow: 0 10px 26px color-mix(in srgb, var(--shadow-ink), transparent 84%);
-	backdrop-filter: blur(12px);
 }
 
 .CampaignNotesGraph__hudIsland.is_search {
@@ -194,9 +193,8 @@
 	padding: var(--space-3);
 	border: 1px solid color-mix(in srgb, var(--border), transparent 16%);
 	border-radius: calc(var(--radius-md) + 2px);
-	background: color-mix(in srgb, var(--panel), transparent 3%);
+	background: var(--panel);
 	box-shadow: 0 18px 40px color-mix(in srgb, var(--shadow-ink), transparent 76%);
-	backdrop-filter: blur(14px);
 }
 
 .CampaignNotesGraph__popoverSection {
@@ -283,11 +281,10 @@
 	padding: 2px var(--space-1) 2px var(--space-2-5);
 	border: 1px solid color-mix(in srgb, var(--accent), transparent 46%);
 	border-radius: 999px;
-	background: color-mix(in srgb, var(--panel), transparent 10%);
+	background: color-mix(in srgb, var(--panel), transparent 4%);
 	color: var(--text);
 	font-size: 0.72rem;
 	box-shadow: 0 6px 18px color-mix(in srgb, var(--shadow-ink), transparent 84%);
-	backdrop-filter: blur(10px);
 	max-width: 100%;
 	min-width: 0;
 }
@@ -388,6 +385,8 @@
 	flex: 1;
 	min-height: 0;
 	overflow: hidden;
+	isolation: isolate;
+	contain: layout paint;
 	background: var(--panel);
 	overscroll-behavior: contain;
 }
@@ -435,7 +434,6 @@
 	background: color-mix(in srgb, var(--panel), var(--bg) 22%);
 	color: var(--text);
 	box-shadow: var(--shadow-sm);
-	backdrop-filter: blur(12px);
 	pointer-events: none;
 }
 
@@ -475,12 +473,7 @@
 	color: var(--text);
 	box-shadow: var(--shadow-sm);
 	overflow: hidden;
-	transition:
-		border-color 140ms ease,
-		box-shadow 140ms ease,
-		opacity 140ms ease,
-		filter 140ms ease,
-		transform 140ms ease;
+	transition: border-color 120ms ease;
 }
 
 .CampaignNotesGraph__nodeCard::before {
@@ -491,16 +484,14 @@
 	width: 3px;
 	border-radius: 0 4px 4px 0;
 	background: var(--graph-node-color);
-	box-shadow: 0 0 14px color-mix(in srgb, var(--graph-node-color), transparent 30%);
 	content: "";
 }
 
 .CampaignNotesGraph__nodeCard:hover {
 	border-color: color-mix(in srgb, var(--graph-node-color), var(--highlight-ink) 16%);
 	box-shadow:
-		0 16px 34px color-mix(in srgb, var(--shadow-ink), transparent 74%),
-		0 0 0 1px color-mix(in srgb, var(--graph-node-color), transparent 68%);
-	transform: translateY(-2px);
+		0 0 0 1px color-mix(in srgb, var(--graph-node-color), transparent 55%),
+		var(--shadow-sm);
 }
 
 .react-flow__node.dragging .CampaignNotesGraph__nodeCard {
@@ -532,8 +523,7 @@
 }
 
 .CampaignNotesGraph__nodeCard.is_muted {
-	opacity: 0.4;
-	filter: saturate(0.45);
+	opacity: 0.36;
 }
 
 .CampaignNotesGraph__canvasWrap .react-flow__node-campaignGraphNode:focus-visible .CampaignNotesGraph__nodeCard {
@@ -722,23 +712,19 @@
 
 .CampaignNotesGraph__flowEdge .react-flow__edge-path {
 	stroke-linecap: round;
-	transition:
-		opacity 140ms ease,
-		stroke-width 140ms ease;
 }
 
-.CampaignNotesGraph__canvasWrap .react-flow__viewport {
-	will-change: transform;
+.CampaignNotesGraph__flowEdge.animated .react-flow__edge-path {
+	animation: none;
 }
 
 .CampaignNotesGraph__canvasWrap .react-flow__controls,
 .CampaignNotesGraph__canvasWrap .react-flow__minimap {
 	border: 1px solid color-mix(in srgb, var(--border), transparent 24%);
 	border-radius: 12px;
-	background: color-mix(in srgb, var(--bg), transparent 18%);
+	background: color-mix(in srgb, var(--bg), transparent 6%);
 	box-shadow: 0 10px 25px color-mix(in srgb, var(--shadow-ink), transparent 80%);
 	overflow: hidden;
-	backdrop-filter: blur(10px);
 }
 
 .CampaignNotesGraph__canvasWrap .react-flow__controls-button {

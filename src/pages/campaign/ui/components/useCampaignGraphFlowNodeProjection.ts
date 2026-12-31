@@ -37,6 +37,41 @@ interface UseCampaignGraphFlowNodeProjectionOptions {
 	hasManualPositionsRef: MutableRefObject<boolean>;
 }
 
+function isSameProjectedFlowNode(
+	currentNode: CampaignGraphFlowNode,
+	nextNode: CampaignGraphFlowNode,
+): boolean {
+	const currentData = currentNode.data;
+	const nextData = nextNode.data;
+	return (
+		currentNode.id === nextNode.id &&
+		currentNode.position.x === nextNode.position.x &&
+		currentNode.position.y === nextNode.position.y &&
+		currentNode.zIndex === nextNode.zIndex &&
+		currentNode.initialWidth === nextNode.initialWidth &&
+		currentNode.initialHeight === nextNode.initialHeight &&
+		currentNode.measured?.width === nextNode.measured?.width &&
+		currentNode.measured?.height === nextNode.measured?.height &&
+		currentNode.hidden === nextNode.hidden &&
+		currentNode.selected === nextNode.selected &&
+		currentNode.className === nextNode.className &&
+		currentNode.ariaLabel === nextNode.ariaLabel &&
+		currentData.graphNode === nextData.graphNode &&
+		currentData.color === nextData.color &&
+		currentData.typeLabel === nextData.typeLabel &&
+		currentData.connectionsLabel === nextData.connectionsLabel &&
+		currentData.isSelected === nextData.isSelected &&
+		currentData.isMuted === nextData.isMuted &&
+		currentData.isCenter === nextData.isCenter &&
+		currentData.isGroupAnchor === nextData.isGroupAnchor &&
+		currentData.canOpen === nextData.canOpen &&
+		currentData.onOpen === nextData.onOpen &&
+		currentData.onCenter === nextData.onCenter &&
+		currentData.openLabel === nextData.openLabel &&
+		currentData.centerLabel === nextData.centerLabel
+	);
+}
+
 export function useCampaignGraphFlowNodeProjection({
 	campaignSlug,
 	graphNodes,
@@ -99,7 +134,7 @@ export function useCampaignGraphFlowNodeProjection({
 					colors,
 					typeLabels,
 				});
-				return {
+				const nextNode: CampaignGraphFlowNode = {
 					...currentNode,
 					id: graphNode.id,
 					type: "campaignGraphNode",
@@ -140,6 +175,9 @@ export function useCampaignGraphFlowNodeProjection({
 					ariaRole: "button",
 					className: presentation.className,
 				};
+				return currentNode && isSameProjectedFlowNode(currentNode, nextNode)
+					? currentNode
+					: nextNode;
 			});
 			return resolveNewCampaignGraphNodeCollisions(
 				projectedNodes,
