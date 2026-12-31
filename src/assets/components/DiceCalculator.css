@@ -1,7 +1,7 @@
 .DiceCalculator {
 	position: fixed;
-	bottom: var(--space-4);
-	right: calc(var(--space-4) + var(--ai-chat-sidebar-offset, 0px));
+	bottom: var(--space-6);
+	right: var(--ai-chat-sidebar-offset, 0px);
 	z-index: 9999;
 	display: flex;
 	flex-direction: column;
@@ -11,9 +11,10 @@
 }
 
 .DiceCalculator__toggle {
-	width: var(--size-10);
-	height: var(--size-10);
-	border-radius: 50%;
+	width: 44px;
+	height: 40px;
+	padding: 0 6px 0 10px;
+	border-radius: 999px 0 0 999px;
 	background: var(--accent);
 	border: none;
 	color: var(--text-on-accent);
@@ -22,12 +23,14 @@
 	align-items: center;
 	justify-content: center;
 	box-shadow: 0 4px 20px color-mix(in srgb, var(--accent), transparent 60%);
+	transform: translateX(calc(100% - var(--content-padding, 16px)));
+	opacity: 0.65;
 	transition:
-		/* transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), */
 		transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+		opacity 0.2s ease,
 		box-shadow 0.2s ease,
 		background 0.2s ease;
-	transform-origin: center;
+	transform-origin: right center;
 	position: relative;
 	isolation: isolate;
 	overflow: visible;
@@ -38,7 +41,7 @@
 	content: "";
 	position: absolute;
 	inset: 0;
-	border-radius: 50%;
+	border-radius: 999px 0 0 999px;
 	pointer-events: none;
 	opacity: 0;
 }
@@ -60,18 +63,29 @@
 	z-index: -2;
 }
 
-.DiceCalculator__toggle:hover {
-	transform: scale(1.1);
+.DiceCalculator__toggle:hover,
+.DiceCalculator__toggle:focus-visible {
+	transform: translateX(0);
+	opacity: 1;
 }
 
 .DiceCalculator.is_open .DiceCalculator__toggle {
-	transform: rotate(45deg);
+	transform: translateX(0);
+	opacity: 1;
 	background: var(--panel-2);
 	color: var(--text);
+	border: 1px solid var(--border);
+	border-right: 0;
 	box-shadow: var(--shadow-sm);
 }
 
+.DiceCalculator.is_open .DiceCalculator__toggleIcon {
+	transform: rotate(45deg);
+}
+
 .DiceCalculator__toggle.is_rolling {
+	transform: translateX(0);
+	opacity: 1;
 	animation: DiceCalculatorToggleRoll 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 	box-shadow:
 		0 8px 24px color-mix(in srgb, var(--accent), transparent 48%),
@@ -165,6 +179,7 @@
 .DiceCalculator__panel {
 	width: min(380px, calc(100vw - var(--space-6)));
 	max-height: calc(100dvh - var(--size-10) - var(--space-7));
+	margin-right: var(--space-3);
 	overflow-y: auto;
 	background: var(--panel);
 	backdrop-filter: blur(12px);
@@ -691,8 +706,8 @@
 
 @media (max-width: 767px) {
 	.DiceCalculator {
-		bottom: var(--space-3);
-		right: var(--space-3);
+		bottom: clamp(64px, 10vh, 104px);
+		right: 0;
 	}
 
 	.DiceCalculator__panel {
