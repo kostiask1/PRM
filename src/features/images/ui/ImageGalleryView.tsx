@@ -266,7 +266,6 @@ function ImageGalleryToolbar({
 			/>
 			<ImageGalleryStatsAndActions
 				controller={controller.galleryController}
-				onOpenMove={controller.openMoveModal}
 			/>
 			{destination && <div className="ImageGallery__moveFeedback" role="status">{lang.t("Items moved to {destination}.", { destination: destinationLabel })}</div>}
 		</div>
@@ -388,8 +387,10 @@ function ImageGalleryLayout({
 				<ImageGalleryToolbar controller={controller} />
 				<ImageGalleryItems controller={controller} onSelect={onSelect} />
 				<ImageGalleryFooter
+					controller={controller.galleryController}
 					itemSize={controller.galleryItemSize}
 					onChange={controller.setGalleryItemSize}
+					onOpenMove={controller.openMoveModal}
 					onReset={controller.resetGalleryItemSize}
 					onStep={controller.stepGalleryItemSize}
 					progressPercent={controller.galleryItemSizeProgress}

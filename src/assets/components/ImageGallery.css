@@ -111,12 +111,12 @@
 
 .ImageGallery__selectionBtn {
 	position: relative;
-	width: var(--control-h);
+	width: auto;
 	height: var(--control-h);
-	min-width: var(--control-h);
+	min-width: unset;
 	min-height: var(--control-h);
-	padding: 0;
-	gap: 0;
+	padding: 0 var(--space-3);
+	gap: var(--space-1-5);
 	border-radius: var(--radius-sm);
 	flex: 0 0 auto;
 	overflow: visible;
@@ -930,7 +930,9 @@
 	flex: 0 0 auto;
 	display: flex;
 	align-items: center;
-	justify-content: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--space-3);
 	min-height: 44px;
 	padding: var(--space-2) var(--space-4);
 	background: var(--bg-2);
@@ -1089,9 +1091,8 @@
 	}
 
 	.ImageGallery__upload_actions {
-		margin-left: 0;
+		margin-left: auto;
 		flex-wrap: nowrap;
-		overflow-x: auto;
 		gap: var(--space-2);
 	}
 
@@ -1185,7 +1186,9 @@
 	}
 
 	.ImageGallery__footer {
-		justify-content: flex-start;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 		padding: var(--space-2) calc(var(--size-10) + var(--space-6)) var(--space-2) var(--space-3);
 	}
 

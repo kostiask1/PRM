@@ -393,6 +393,7 @@ function ImageGallerySelectionActions({
 				title={moveLabel}
 				onClick={onOpenMove}
 			>
+				{lang.t("Move")}
 				<span className="ImageGallery__selectionBadge" aria-hidden="true">
 					{presentation.selectionCount}
 				</span>
@@ -407,6 +408,7 @@ function ImageGallerySelectionActions({
 				title={deleteLabel}
 				onClick={onDelete}
 			>
+				{lang.t("Delete")}
 				<span className="ImageGallery__selectionBadge" aria-hidden="true">
 					{presentation.selectionCount}
 				</span>
@@ -447,14 +449,10 @@ function ImageGalleryUploadControl({
 
 export function ImageGalleryStatsAndActions({
 	controller,
-	onOpenMove,
 }: {
 	controller: ImageGalleryController;
-	onOpenMove: () => void;
 }) {
 	const {
-		handleBulkDelete,
-		handleFileUpload,
 		hasSelection,
 		isReadonlyCurrentFolder,
 		isAllCategory,
@@ -469,22 +467,7 @@ export function ImageGalleryStatsAndActions({
 		selectedSubfolderCount: selectedSubs.size,
 		storageStats: isAllCategory && storageStats ? { ...storageStats, categoryBytes: storageStats.sourceBytes } : storageStats,
 	});
-	return (
-		<>
-			<ImageGalleryStorageStats presentation={presentation} />
-			<div className="ImageGallery__upload_actions">
-				<ImageGallerySelectionActions
-					onDelete={handleBulkDelete}
-					onOpenMove={onOpenMove}
-					presentation={presentation}
-				/>
-				<ImageGalleryUploadControl
-					onUpload={(files) => void handleFileUpload(files)}
-					presentation={presentation}
-				/>
-			</div>
-		</>
-	);
+	return <ImageGalleryStorageStats presentation={presentation} />;
 }
 
 export function ImageGalleryGrid({
@@ -553,21 +536,42 @@ export function ImageGalleryGrid({
 }
 
 export function ImageGalleryFooter({
+	controller,
 	itemSize,
 	onChange,
+	onOpenMove,
 	onReset,
 	onStep,
 	progressPercent,
 	scalePercent,
 }: {
+	controller: ImageGalleryController;
 	itemSize: number;
 	onChange: (size: number) => void;
+	onOpenMove: () => void;
 	onReset: () => void;
 	onStep: (direction: -1 | 1) => void;
 	progressPercent: number;
 	scalePercent: number;
 }) {
 	const sliderId = useId();
+	const {
+		handleBulkDelete,
+		handleFileUpload,
+		hasSelection,
+		isReadonlyCurrentFolder,
+		isAllCategory,
+		selectedFilenames,
+		selectedSubs,
+		storageStats,
+	} = controller;
+	const presentation = getGalleryStatsAndActionsPresentation({
+		hasSelection,
+		isReadonlyCurrentFolder,
+		selectedFilenameCount: selectedFilenames.size,
+		selectedSubfolderCount: selectedSubs.size,
+		storageStats: isAllCategory && storageStats ? { ...storageStats, categoryBytes: storageStats.sourceBytes } : storageStats,
+	});
 	return (
 		<footer className="ImageGallery__footer">
 			<div className="ImageGallery__sizeControl">
@@ -624,6 +628,17 @@ export function ImageGalleryFooter({
 				>
 					{lang.t("Reset")}
 				</Button>
+			</div>
+			<div className="ImageGallery__upload_actions">
+				<ImageGallerySelectionActions
+					onDelete={handleBulkDelete}
+					onOpenMove={onOpenMove}
+					presentation={presentation}
+				/>
+				<ImageGalleryUploadControl
+					onUpload={(files) => void handleFileUpload(files)}
+					presentation={presentation}
+				/>
 			</div>
 		</footer>
 	);
