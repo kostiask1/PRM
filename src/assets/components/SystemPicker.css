@@ -48,6 +48,7 @@
 	--mouse-x: 14px;
 	--mouse-y: 4px;
 	--scroll-y: 18px;
+	opacity: 0.25;
 }
 
 .CampaignHero__layer--l3 {
