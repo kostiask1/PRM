@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from "react";
-import { Icon, Tooltip } from "../../../shared/ui/index.js";
+import { Button, Icon, Tooltip } from "../../../shared/ui/index.js";
 import { classNames, lang } from "../../../shared/lib/index.js";
 import type { ImageAsset } from "../api/imageApi.ts";
 import type { GalleryDragOverTarget, GalleryImage } from "../model/contracts.ts";
@@ -289,11 +289,18 @@ function ImageGalleryImageItem({
 		isSearchResults,
 		isAllCategory,
 		selectedFilenames,
+		selectedSubs,
 		toggleSelect,
 	} = controller;
 	const { image } = item;
 	const imageReadonly = isReadonlyImage(image);
 	const selectionKey = getGalleryImageSelectionKey(image);
+	const isSelected = selectedFilenames.has(selectionKey);
+	const showChooseOverlay =
+		Boolean(onSelect) &&
+		isSelected &&
+		selectedFilenames.size === 1 &&
+		selectedSubs.size === 0;
 
 	return (
 		<Tooltip content={lang.t("Right-click: open fullscreen")}>
@@ -303,7 +310,7 @@ function ImageGalleryImageItem({
 				aria-label={lang.t("Image: {name}. Press Enter to open.", { name: image.displayName || image.name })}
 				data-gallery-image-id={encodeURIComponent(image.name)}
 				className={classNames("ImageGallery__item", {
-					is_selected: selectedFilenames.has(selectionKey),
+					is_selected: isSelected,
 					is_navigated: highlightedImageName === image.name,
 					is_protected: imageReadonly,
 				})}
@@ -334,16 +341,32 @@ function ImageGalleryImageItem({
 			>
 				<div className="ImageGallery__image_wrap">
 					<img src={image.url} alt="" loading="lazy" decoding="async" draggable={false} />
+					{showChooseOverlay && (
+						<div className="ImageGallery__chooseOverlay">
+							<Button
+								variant="primary"
+								size={Button.SIZES.SMALL}
+								icon="check"
+								className="ImageGallery__chooseBtn"
+								onClick={(event) => {
+									event.stopPropagation();
+									onSelect?.(image);
+								}}
+							>
+								{lang.t("Choose")}
+							</Button>
+						</div>
+					)}
 					{!imageReadonly && (
 						<button
 							type="button"
 							className="ImageGallery__checkbox"
 							aria-label={lang.t("Select image: {name}", { name: image.displayName || image.name })}
-							aria-pressed={selectedFilenames.has(selectionKey)}
+							aria-pressed={isSelected}
 							onClick={(event) => toggleSelect(selectionKey, "image", event)}
 						>
 							<Icon
-								name={selectedFilenames.has(selectionKey) ? "check" : "plus"}
+								name={isSelected ? "check" : "plus"}
 								size={12}
 							/>
 						</button>
