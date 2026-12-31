@@ -61,6 +61,16 @@
 	transition: background 0.15s, color 0.15s, border-color 0.15s, padding-right 0.15s, box-shadow 0.15s;
 }
 
+.AiAssistantEdgeExpandV2 > .Tooltip__trigger,
+.Sidebar__expand > .Tooltip__trigger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	height: 100%;
+	line-height: 0;
+}
+
 .AiAssistantEdgeExpandV2:hover,
 .Sidebar__expand:hover {
 	background: color-mix(in srgb, var(--accent) 28%, var(--panel));
@@ -71,6 +81,8 @@
 }
 
 .AiAssistantEdgeExpandV2__status {
+	display: inline-flex;
+	align-items: center;
 	font-size: 11px;
 	line-height: 1;
 	white-space: nowrap;
