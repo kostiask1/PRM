@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from "react";
 import "../../../../assets/components/SessionScenesSection.css";
 import type { SessionScene } from "../../../../entities/session/index.js";
 import { lang } from "../../../../shared/lib/index.js";
-import { Button, DraggableList } from "../../../../shared/ui/index.js";
+import { Button, DraggableList, smoothScrollCardIntoView, useListArrowNavigation } from "../../../../shared/ui/index.js";
 import { makeHistoryTargetId } from "../../../../entities/history/index.js";
 import { ScenePlanItem } from "../../../../features/session-editor/ui/index.js";
 import { renderMentionText } from "../../../../features/entity-link/index.js";
@@ -18,12 +18,28 @@ interface SessionScenesSectionProps {
 
 export default function SessionScenesSection({ scenes, selectedScene, onAddScene, onReorder, onOpenScene, renderScene }: SessionScenesSectionProps) {
  const editorRef = useRef<HTMLDivElement>(null);
+ const outlineRef = useRef<HTMLElement>(null);
+ const manualSelectUntilRef = useRef(0);
+ const selectedIndex = selectedScene ? scenes.indexOf(selectedScene) : -1;
+ useListArrowNavigation({
+  items: scenes,
+  selectedIndex,
+  containerRef: editorRef,
+  onSelectIndex: (_index, scene) => {
+   manualSelectUntilRef.current = Date.now() + 1000;
+   onOpenScene(scene);
+  },
+  scrollItemIntoView: (nextIndex, editor) => {
+   smoothScrollCardIntoView(editor, editor.querySelectorAll<HTMLElement>(":scope > [data-scene-index]")[nextIndex]);
+   outlineRef.current?.querySelectorAll<HTMLElement>(".SessionWorkspace__scene")[nextIndex]?.scrollIntoView({ block: "nearest" });
+  },
+ });
  return (
   <div className="SessionWorkspace" data-history-focus-id={makeHistoryTargetId("session", "scenes")}>
-   <aside className="SessionWorkspace__outline" aria-label={lang.t("Scenes")}>
+   <aside ref={outlineRef} className="SessionWorkspace__outline" aria-label={lang.t("Scenes")}>
     <header><h3>{lang.t("Session plan")}</h3><Button className="SessionWorkspace__compactAdd" variant="ghost" size="sm" icon="plus" aria-label={lang.t("Add scene")} title={lang.t("Add scene")} onClick={onAddScene} /></header>
     <DraggableList items={scenes} onReorder={onReorder} keyExtractor={(scene) => scene.id} keyboardReorder getKeyboardReorderLabel={(_scene, index) => lang.t("Reorder scene {number} (arrow keys)", { number: index + 1 })} renderItem={(scene, _dragging, index) => (
-     <button className="SessionWorkspace__scene" type="button" aria-pressed={selectedScene?.id === scene.id} onClick={() => { onOpenScene(scene); editorRef.current?.querySelectorAll<HTMLElement>(":scope > [data-scene-index]")[index]?.scrollIntoView({ block: "start", behavior: "smooth" }); }}>
+     <button className="SessionWorkspace__scene" type="button" aria-pressed={selectedScene?.id === scene.id} onClick={() => { manualSelectUntilRef.current = Date.now() + 1000; onOpenScene(scene); editorRef.current?.querySelectorAll<HTMLElement>(":scope > [data-scene-index]")[index]?.scrollIntoView({ block: "start", behavior: "smooth" }); }}>
       <ScenePlanItem scene={scene} index={index} renderMentionText={renderMentionText} />
      </button>
     )} />
@@ -31,6 +47,7 @@ export default function SessionScenesSection({ scenes, selectedScene, onAddScene
    </aside>
    <div>
     <div ref={editorRef} className="SessionWorkspace__editor SessionWorkspace__editor_stream" onScroll={(event) => {
+     if (Date.now() < manualSelectUntilRef.current) return;
      const container = event.currentTarget;
      const top = container.getBoundingClientRect().top;
      const cards = Array.from(container.querySelectorAll<HTMLElement>(":scope > [data-scene-index]"));

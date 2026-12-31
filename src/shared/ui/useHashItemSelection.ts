@@ -68,6 +68,230 @@ export function getActiveScrollItemIndex(
 	return activeIndex;
 }
 
+export interface SmoothScrollOptions {
+	durationMs?: number;
+	onComplete?: () => void;
+}
+
+interface ActiveScrollAnimation {
+	rafId: number;
+	startTop: number;
+	targetTop: number;
+	startTime: number;
+	durationMs: number;
+	cleanup: () => void;
+	onComplete?: () => void;
+}
+
+const activeScrollAnimations = new WeakMap<HTMLElement, ActiveScrollAnimation>();
+
+export function computeEaseOutCubicScrollTop(
+	startTop: number,
+	targetTop: number,
+	progress: number,
+): number {
+	const t = Math.max(0, Math.min(1, progress));
+	const eased = 1 - (1 - t) ** 3;
+	return startTop + (targetTop - startTop) * eased;
+}
+
+function resolveScrollContainer(detailContainer: HTMLElement): HTMLElement | null {
+	if (
+		detailContainer.scrollHeight > detailContainer.clientHeight &&
+		/(auto|scroll)/.test(getComputedStyle(detailContainer).overflowY)
+	) {
+		return detailContainer;
+	}
+	return (
+		detailContainer.closest<HTMLElement>(".Panel__body") ??
+		(document.scrollingElement as HTMLElement | null)
+	);
+}
+
+export function smoothScrollCardIntoView(
+	detailContainer: HTMLElement,
+	targetCard: HTMLElement | null | undefined,
+	options?: SmoothScrollOptions,
+): void {
+	if (!targetCard) return;
+	const scrollContainer = resolveScrollContainer(detailContainer);
+	if (!scrollContainer) return;
+	const isDocumentScroller =
+		scrollContainer === document.scrollingElement ||
+		scrollContainer === document.documentElement ||
+		scrollContainer === document.body;
+	const rawTarget = isDocumentScroller
+		? window.scrollY + targetCard.getBoundingClientRect().top
+		: scrollContainer.scrollTop +
+			(targetCard.getBoundingClientRect().top - scrollContainer.getBoundingClientRect().top);
+	const maxScrollTop = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+	const targetTop = Math.max(0, Math.min(maxScrollTop, rawTarget));
+	const durationMs = options?.durationMs ?? 240;
+	const prefersReducedMotion =
+		typeof window !== "undefined" &&
+		Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+	const existing = activeScrollAnimations.get(scrollContainer);
+
+	if (prefersReducedMotion || durationMs <= 0 || Math.abs(targetTop - scrollContainer.scrollTop) < 1) {
+		if (existing) {
+			existing.cleanup();
+			activeScrollAnimations.delete(scrollContainer);
+		}
+		scrollContainer.scrollTop = targetTop;
+		options?.onComplete?.();
+		return;
+	}
+
+	if (existing) {
+		existing.startTop = scrollContainer.scrollTop;
+		existing.targetTop = targetTop;
+		existing.startTime = performance.now();
+		existing.durationMs = durationMs;
+		existing.onComplete = options?.onComplete;
+		return;
+	}
+
+	const cancel = () => {
+		const current = activeScrollAnimations.get(scrollContainer);
+		if (!current) return;
+		current.cleanup();
+		activeScrollAnimations.delete(scrollContainer);
+	};
+
+	const animation: ActiveScrollAnimation = {
+		rafId: 0,
+		startTop: scrollContainer.scrollTop,
+		targetTop,
+		startTime: performance.now(),
+		durationMs,
+		onComplete: options?.onComplete,
+		cleanup: () => {
+			cancelAnimationFrame(animation.rafId);
+			window.removeEventListener("wheel", cancel);
+			window.removeEventListener("touchstart", cancel);
+			window.removeEventListener("pointerdown", cancel);
+		},
+	};
+
+	window.addEventListener("wheel", cancel, { passive: true });
+	window.addEventListener("touchstart", cancel, { passive: true });
+	window.addEventListener("pointerdown", cancel, { passive: true });
+	activeScrollAnimations.set(scrollContainer, animation);
+
+	const step = (now: number) => {
+		const t = (now - animation.startTime) / animation.durationMs;
+		scrollContainer.scrollTop = computeEaseOutCubicScrollTop(
+			animation.startTop,
+			animation.targetTop,
+			t,
+		);
+		if (t < 1) {
+			animation.rafId = requestAnimationFrame(step);
+			return;
+		}
+		animation.cleanup();
+		activeScrollAnimations.delete(scrollContainer);
+		animation.onComplete?.();
+	};
+
+	animation.rafId = requestAnimationFrame(step);
+}
+
+export interface ListArrowNavigationInput {
+	key?: string;
+	ctrlKey?: boolean;
+	metaKey?: boolean;
+	altKey?: boolean;
+	shiftKey?: boolean;
+	defaultPrevented?: boolean;
+	isBlockedTarget?: boolean;
+	hasOpenModal?: boolean;
+	currentIndex: number;
+	itemCount: number;
+}
+
+export function isArrowListNavigationBlockedTarget(
+	target: EventTarget | null,
+): boolean {
+	if (!(target instanceof HTMLElement)) return false;
+	return (
+		["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+		target.isContentEditable ||
+		Boolean(
+			target.closest(
+				"[contenteditable='true'], [data-list-drag-handle='true'], [role='listbox'], [role='menu'], [role='combobox']",
+			),
+		)
+	);
+}
+
+export function getNextListItemIndexFromArrowKey(
+	input: ListArrowNavigationInput,
+): number | null {
+	if (
+		input.defaultPrevented ||
+		input.isBlockedTarget ||
+		input.hasOpenModal ||
+		input.ctrlKey ||
+		input.metaKey ||
+		input.altKey ||
+		input.shiftKey ||
+		input.itemCount <= 1
+	) {
+		return null;
+	}
+	const direction =
+		input.key === "ArrowDown" ? 1 : input.key === "ArrowUp" ? -1 : 0;
+	if (direction === 0) return null;
+	const safeIndex =
+		input.currentIndex >= 0 && input.currentIndex < input.itemCount
+			? input.currentIndex
+			: 0;
+	return (safeIndex + direction + input.itemCount) % input.itemCount;
+}
+
+export interface UseListArrowNavigationOptions<T> {
+	items: readonly T[];
+	selectedIndex: number;
+	containerRef?: { readonly current: HTMLElement | null } | null;
+	onSelectIndex: (index: number, item: T) => void;
+	scrollItemIntoView?: (index: number, container: HTMLElement) => void;
+}
+
+export function useListArrowNavigation<T>(
+	options: UseListArrowNavigationOptions<T>,
+): void {
+	const { containerRef } = options;
+	const optionsRef = useRef(options);
+	optionsRef.current = options;
+	useEffect(() => {
+		if (!containerRef) return undefined;
+		const handleKeyDown = (event: KeyboardEvent) => {
+			const container = containerRef.current;
+			const current = optionsRef.current;
+			if (!container || current.items.length <= 1 || container.getClientRects().length === 0) return;
+			const nextIndex = getNextListItemIndexFromArrowKey({
+				key: event.key,
+				ctrlKey: event.ctrlKey,
+				metaKey: event.metaKey,
+				altKey: event.altKey,
+				shiftKey: event.shiftKey,
+				defaultPrevented: event.defaultPrevented,
+				isBlockedTarget: isArrowListNavigationBlockedTarget(event.target),
+				hasOpenModal: Boolean(document.querySelector(".Modal__overlay")),
+				currentIndex: current.selectedIndex,
+				itemCount: current.items.length,
+			});
+			if (nextIndex === null) return;
+			event.preventDefault();
+			current.onSelectIndex(nextIndex, current.items[nextIndex]);
+			current.scrollItemIntoView?.(nextIndex, container);
+		};
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [containerRef]);
+}
+
 export function useHashItemSelection<T>(
 	items: readonly T[],
 	getKey: (item: T, index: number) => string,
@@ -109,6 +333,24 @@ export function useHashItemSelection<T>(
 	}, [items, getKey, hash, matchesHash, selectedKey, selectionRequest]);
 	const selectedIndex = items.findIndex((item, index) => selectedKey !== null && (getKey(item, index) === selectedKey || matchesPreviousKey?.(item, selectedKey)));
 	const selected = items[selectedIndex < 0 ? 0 : selectedIndex];
+	useListArrowNavigation({
+		items,
+		selectedIndex,
+		containerRef: detailRef,
+		onSelectIndex: (nextIndex, item) => {
+			selectKey(getKeyRef.current(item, nextIndex));
+		},
+		scrollItemIntoView: (nextIndex, container) => {
+			const cards = Array.from(container.children).filter(
+				(child): child is HTMLElement => child instanceof HTMLElement,
+			);
+			smoothScrollCardIntoView(container, cards[nextIndex]);
+			const listSibling = container.parentElement?.querySelector<HTMLElement>(
+				".CampaignEntitySection__list, .CampaignNotesSection__list",
+			);
+			scrollListItemIntoViewIfNeeded(listSibling, nextIndex);
+		},
+	});
 	useEffect(() => {
 		if (selectedIndex < 0 || selectedKey === null) return;
 		const currentKey = getKey(items[selectedIndex], selectedIndex);

@@ -36,7 +36,9 @@ import {
 } from "@lexical/markdown";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
 import {
+	computeEaseOutCubicScrollTop,
 	getActiveScrollItemIndex,
+	getNextListItemIndexFromArrowKey,
 	getScrollTopForVisibleListItem,
 } from "../src/shared/ui/useHashItemSelection.ts";
 import { getTopModal } from "../src/shared/ui/useModalController.ts";
@@ -741,6 +743,7 @@ import {
 	getGalleryNavigationEntry,
 	getGalleryPathEntry,
 	getGallerySearchPresentation,
+	getGallerySearchScopeCycle,
 	getGalleryStatsAndActionsPresentation,
 	normalizeGalleryItemSize,
 	recordGalleryNavigation,
@@ -5583,6 +5586,84 @@ await run(
 			}),
 			400,
 		);
+	},
+);
+
+await run(
+	"useHashItemSelection arrow navigation wraps and respects guards",
+	() => {
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3 }),
+			1,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 2, itemCount: 3 }),
+			0,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowUp", currentIndex: 2, itemCount: 3 }),
+			1,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowUp", currentIndex: 0, itemCount: 3 }),
+			2,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: -1, itemCount: 3 }),
+			1,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 1 }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 0 }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowRight", currentIndex: 0, itemCount: 3 }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3, defaultPrevented: true }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3, isBlockedTarget: true }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3, hasOpenModal: true }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3, ctrlKey: true }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3, metaKey: true }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3, altKey: true }),
+			null,
+		);
+		assert.equal(
+			getNextListItemIndexFromArrowKey({ key: "ArrowDown", currentIndex: 0, itemCount: 3, shiftKey: true }),
+			null,
+		);
+	},
+);
+
+await run(
+	"useHashItemSelection ease-out cubic scroll interpolation clamps and reverses",
+	() => {
+		assert.equal(computeEaseOutCubicScrollTop(100, 500, 0), 100);
+		assert.equal(computeEaseOutCubicScrollTop(100, 500, 0.5), 450);
+		assert.equal(computeEaseOutCubicScrollTop(100, 500, 1), 500);
+		assert.equal(computeEaseOutCubicScrollTop(100, 500, -0.5), 100);
+		assert.equal(computeEaseOutCubicScrollTop(100, 500, 1.5), 500);
+		assert.equal(computeEaseOutCubicScrollTop(500, 100, 0.5), 150);
 	},
 );
 
@@ -71103,6 +71184,103 @@ await run("image gallery search presentation preserves scope and reset policies"
 		isAiResponseVisibleForRoute({ path: { encounter: 0 } }, {}),
 		true,
 	);
+});
+
+await run("image gallery search scope cycle orders and wraps scopes accurately", () => {
+	const fullLocal = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: true,
+		contentScope: "local",
+		isAllCategory: false,
+	});
+	assert.deepEqual(
+		fullLocal.items.map((item) => [item.scope, item.icon, item.labelKey]),
+		[
+			["local", "scope-folder", "This folder"],
+			["source", "scope-library", "Current library"],
+			["databaseTokens", "scope-tokens", "Database tokens"],
+			["all", "scope-gallery", "Entire gallery"],
+		],
+	);
+	assert.equal(fullLocal.current.scope, "local");
+	assert.equal(fullLocal.next.scope, "source");
+	assert.equal(fullLocal.isExpandedScope, false);
+	assert.equal(
+		fullLocal.current.descriptionKey,
+		"Search by name in this folder and its subfolders.",
+	);
+
+	const fullSource = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: true,
+		contentScope: "source",
+		isAllCategory: false,
+	});
+	assert.equal(fullSource.current.scope, "source");
+	assert.equal(fullSource.next.scope, "databaseTokens");
+	assert.equal(fullSource.isExpandedScope, true);
+
+	const fullTokens = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: true,
+		contentScope: "databaseTokens",
+		isAllCategory: false,
+	});
+	assert.equal(fullTokens.current.scope, "databaseTokens");
+	assert.equal(fullTokens.next.scope, "all");
+	assert.equal(fullTokens.isExpandedScope, true);
+
+	const fullAll = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: true,
+		contentScope: "all",
+		isAllCategory: false,
+	});
+	assert.equal(fullAll.current.scope, "all");
+	assert.equal(fullAll.next.scope, "local");
+	assert.equal(fullAll.isExpandedScope, true);
+
+	const noTokensAll = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: false,
+		contentScope: "source",
+		isAllCategory: false,
+	});
+	assert.deepEqual(
+		noTokensAll.items.map((item) => item.scope),
+		["local", "source", "all"],
+	);
+	assert.equal(noTokensAll.next.scope, "all");
+
+	const allCategorySource = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: true,
+		contentScope: "source",
+		isAllCategory: true,
+	});
+	assert.deepEqual(
+		allCategorySource.items.map((item) => item.scope),
+		["source", "databaseTokens", "all"],
+	);
+	assert.equal(allCategorySource.current.scope, "source");
+	assert.equal(allCategorySource.next.scope, "databaseTokens");
+	assert.equal(allCategorySource.isExpandedScope, false);
+
+	const allCategoryEnd = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: false,
+		contentScope: "all",
+		isAllCategory: true,
+	});
+	assert.deepEqual(
+		allCategoryEnd.items.map((item) => item.scope),
+		["source", "all"],
+	);
+	assert.equal(allCategoryEnd.current.scope, "all");
+	assert.equal(allCategoryEnd.next.scope, "source");
+	assert.equal(allCategoryEnd.isExpandedScope, true);
+
+	const unexpected = getGallerySearchScopeCycle({
+		canShowDatabaseTokens: true,
+		contentScope: "unexpected",
+		isAllCategory: false,
+	});
+	assert.equal(unexpected.current.scope, "local");
+	assert.equal(unexpected.next.scope, "source");
+	assert.equal(unexpected.isExpandedScope, false);
 });
 
 await run("image gallery stats and actions preserve nullable and visibility policies", () => {
