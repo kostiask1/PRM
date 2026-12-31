@@ -78,11 +78,102 @@ function resolveCanonicalName(
 	return null;
 }
 
+const NOMINATIVE_ENDINGS = ["", "ий", "ій", "а", "я", "о", "е", "ь", "й", "и", "і"];
+const INFLECTED_ENDINGS = new Set([
+	"", "а", "я", "у", "ю", "ом", "ем", "єм", "ою", "ею", "єю",
+	"і", "ї", "ові", "еві", "єві", "е", "є", "и", "ів", "їв", "ей",
+	"ам", "ям", "ами", "ями", "ах", "ях", "ого", "ому", "им", "ім",
+	"ої", "ій", "их", "іх", "ими", "іми",
+]);
+const WORD_LETTERS_PATTERN = /^[\p{L}-]+$/u;
+
+function isInflectedWordMatch(rawWord: string, canonicalWord: string): boolean {
+	if (rawWord === canonicalWord) return true;
+	if (rawWord.length < 3 || canonicalWord.length < 3) return false;
+	if (!WORD_LETTERS_PATTERN.test(rawWord) || !WORD_LETTERS_PATTERN.test(canonicalWord)) {
+		return false;
+	}
+	for (const nomEnd of NOMINATIVE_ENDINGS) {
+		if (!canonicalWord.endsWith(nomEnd)) continue;
+		const stem = canonicalWord.slice(0, canonicalWord.length - nomEnd.length);
+		if (stem.length < 3) continue;
+		if (rawWord.startsWith(stem) && INFLECTED_ENDINGS.has(rawWord.slice(stem.length))) {
+			return true;
+		}
+	}
+	return false;
+}
+
+function resolveInflectedCanonicalName(
+	rawName: unknown,
+	canonicalNames: string[],
+): string | null {
+	const normalized = normalizeNameForMatch(rawName);
+	if (!normalized || normalized.length < 3 || !canonicalNames.length) return null;
+	const rawWords = normalized.split(" ").filter(Boolean);
+	if (!rawWords.length) return null;
+
+	const tier1 = canonicalNames.filter((name) => {
+		const canonWords = normalizeNameForMatch(name).split(" ").filter(Boolean);
+		if (canonWords.length !== rawWords.length) return false;
+		return rawWords.every((word, index) => isInflectedWordMatch(word, canonWords[index]));
+	});
+	if (tier1.length === 1) return tier1[0];
+	if (tier1.length > 1) return null;
+
+	if (rawWords.length === 1) {
+		const tier2 = canonicalNames.filter((name) => {
+			const canonWords = normalizeNameForMatch(name).split(" ").filter(Boolean);
+			return canonWords.length > 1 && isInflectedWordMatch(rawWords[0], canonWords[0]);
+		});
+		if (tier2.length === 1) return tier2[0];
+	}
+
+	return null;
+}
+
+function repairBracesInsideBrackets(text: string): string {
+	if (!text) return text;
+	return String(text).replace(
+		/\[([^[\]{}\r\n]+)\{([^{}[\]\r\n]+)\}\]/g,
+		(_full, name: string, label: string) => `[${name.trim()}]{${label.trim()}}`,
+	);
+}
+
+function repairPipeMentions(text: string, names: string[]): string {
+	if (!text || !names.length) return text;
+	return String(text).replace(
+		/\[([^[\]|\r\n]+)\|([^[\]|\r\n]+)\]/g,
+		(full, rawName: string, rawLabel: string) => {
+			const canonical =
+				resolveCanonicalName(rawName, names) ??
+				resolveInflectedCanonicalName(rawName, names);
+			if (!canonical) return full;
+			const visible = rawLabel.trim();
+			return visible === canonical ? `[${canonical}]` : `[${canonical}]{${visible}}`;
+		},
+	);
+}
+
+function canonicalizeAliasedMention(part: string, names: string[]): string {
+	const match = /^\[([^\]\n]+)\]\{((?:\\.|[^}\\\n])+)\}$/.exec(part);
+	if (!match || !names.length) return part;
+	const [, rawName, visibleLabel] = match;
+	const canonical =
+		resolveCanonicalName(rawName, names) ??
+		resolveInflectedCanonicalName(rawName, names);
+	if (!canonical) return part;
+	return `[${canonical}]{${visibleLabel}}`;
+}
+
 function canonicalizeBracketedMentions(text: string, names: string[]): string {
 	if (!text || !names.length) return text;
 	return String(text).replace(/\[([^[\]]+)\]/g, (full, rawName: string) => {
 		const canonical = resolveCanonicalName(rawName, names);
-		return canonical ? `[${canonical}]` : full;
+		if (canonical) return `[${canonical}]`;
+		const inflectedCanonical = resolveInflectedCanonicalName(rawName, names);
+		if (inflectedCanonical) return `[${inflectedCanonical}]{${rawName.trim()}}`;
+		return full;
 	});
 }
 
@@ -106,10 +197,13 @@ export function processGeneratedTextMentions(
 	names: string[],
 ): unknown {
 	if (typeof text !== "string") return text;
-	return text
+	const repaired = repairPipeMentions(repairBracesInsideBrackets(text), names);
+	return repaired
 		.split(/(\[[^\]\n]+\]\{(?:\\.|[^}\\\n])+\})/g)
 		.map((part) => {
-			if (/^\[[^\]\n]+\]\{(?:\\.|[^}\\\n])+\}$/.test(part)) return part;
+			if (/^\[[^\]\n]+\]\{(?:\\.|[^}\\\n])+\}$/.test(part)) {
+				return canonicalizeAliasedMention(part, names);
+			}
 			const wrapped = wrapMentionsInText(part, names);
 			const canonicalized = canonicalizeBracketedMentions(wrapped, names);
 			const inflected = moveMentionSuffixIntoVisibleText(canonicalized, names);
@@ -128,6 +222,7 @@ const AI_OPERATION_TEXT_KEYS = new Set([
 	"location",
 	"text",
 	"content",
+	"result_text",
 ]);
 
 const AI_OPERATION_IDENTIFIER_KEYS = new Set([

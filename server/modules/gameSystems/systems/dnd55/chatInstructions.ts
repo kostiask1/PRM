@@ -11,8 +11,10 @@ const TONE_GUIDANCE: Record<string, string> = Object.freeze({
 });
 
 const ENTITY_MENTION_INSTRUCTION = `Campaign and session entity links in replies and generated content, including note text in tool arguments:
-- Copy the exact display name from the workspace into square brackets. For people, use the full first and last name when both are present. Preserve spelling and capitalization. If the target is ambiguous, ask which entity the user means.
-- Use [Name] when the sentence uses the exact name. For an inflected or shortened form use [Name]{display label}. Put the entire visible phrase inside the braces immediately after ]. Inflect only the label. Keep prepositions and punctuation outside the link.
+- Copy the exact display name from the workspace into square brackets — ALWAYS keep the exact nominative/canonical name verbatim inside [...], NEVER inflect or shorten the target inside [...] even when {display label} is present. For people, use the full first and last name when both are present. Preserve spelling and capitalization. If the target is ambiguous, ask which entity the user means.
+- Use [Name] when the sentence uses the exact name. For an inflected or shortened form use [Name]{display label}. Put the entire visible phrase inside the braces immediately after ]. Inflect only the label inside {...}. Keep prepositions and punctuation outside the link.
+- Forbidden vs required: never write [Тібері]{Тібері}, [Каплиці]{каплиці}, or [Брікові] — write [Тібер]{Тібері}, [Каплиця]{каплиці}, and [Брік]{Брікові}.
+- Never place braces inside square brackets: never write [Северин{Северином}] — always write [Северин]{Северином}.
 - Examples for entities named Шакал, Кайдел Кіборг and Сонна Ковальня:
   На варті стояв [Шакал].
   Поговорили з [Кайдел Кіборг]{Кайделом} біля [Сонна Ковальня]{Сонної Ковальні}.

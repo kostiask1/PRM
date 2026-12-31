@@ -196,6 +196,7 @@ const entityMentionContract = `APP ENTITY MENTION RULE:
 Use [Exact Entity Name] only for actual existing entities from INPUT DATA or for new entities created in this same JSON response. Do not bracket ordinary nouns, species, terrain, concepts, JSON keys, or structured name fields.
 Existing character/NPC/location/faction names must keep their exact spelling and alphabet. Do not translate, transliterate, decline, or rename them unless USER INSTRUCTIONS explicitly ask for it.
 When the sentence needs a declined, inflected, shortened, or otherwise different visible form, use [Exact Entity Name]{Visible text}. The square brackets always contain the exact unchanged entity name; the braces contain the complete text that the user must see. Example: [Бастіон]{Бастіона} and [Джордж]{Джорджем}.
+Never inflect the name inside square brackets (never [Бастіона] or [Бастіона]{Бастіона}), never place braces inside square brackets (never [Бастіон{Бастіона}]), and never use pipe syntax (never [Бастіон|Бастіона]).
 Never append grammatical letters outside the link: output [Бастіон]{Бастіона}, never [Бастіон]а. Do not add an entity id or linkId to this syntax.
 When session content needs an existing campaign NPC/location/faction, mention it with one of these forms in scene texts or note text. Do not create a copied session entity just to use it in session content.`;
 

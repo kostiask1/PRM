@@ -41764,6 +41764,98 @@ await run("AI mention processing preserves existing entity links", () => {
 	assert.equal(mentionProcessing.applyMentionsToGeneratedContent(null, ["Old Gate"]), null);
 });
 
+await run("AI mention processing repairs inflected targets, braces, pipes, and result_text", async () => {
+	const { processGeneratedTextMentions, applyMentionsToGeneratedContent } = mentionProcessing;
+
+	assert.equal(
+		processGeneratedTextMentions("Вилучена [Северин{Северином}].", ["Северин"]),
+		"Вилучена [Северин]{Северином}.",
+	);
+	assert.equal(
+		processGeneratedTextMentions("У [Тібері]{Тібері} біля [Каплиці]{каплиці}.", ["Тібер", "Каплиця"]),
+		"У [Тібер]{Тібері} біля [Каплиця]{каплиці}.",
+	);
+	assert.equal(
+		processGeneratedTextMentions(
+			"Розповів [Брікові] про [Ремера], [Шелдону] та дорогу до [Каплиці].",
+			["Брік", "Ремер", "Шелдон", "Каплиця"],
+		),
+		"Розповів [Брік]{Брікові} про [Ремер]{Ремера}, [Шелдон]{Шелдону} та дорогу до [Каплиця]{Каплиці}.",
+	);
+	assert.equal(
+		processGeneratedTextMentions(
+			"Підтверджено [Агатою Ріде], звернутися до [Соні Золота ручка].",
+			["Агата Ріде", "Соня Золота ручка"],
+		),
+		"Підтверджено [Агата Ріде]{Агатою Ріде}, звернутися до [Соня Золота ручка]{Соні Золота ручка}.",
+	);
+	assert.equal(
+		processGeneratedTextMentions("Вказала на [Тіля].", ["Тіль Ліндерман"]),
+		"Вказала на [Тіль Ліндерман]{Тіля}.",
+	);
+	assert.equal(
+		processGeneratedTextMentions("Бачили [Івана].", ["Іван Петренко", "Іван Коваленко"]),
+		"Бачили [Івана].",
+	);
+	assert.equal(
+		processGeneratedTextMentions("Книга у [Северином].", ["Северин", "Северин Мальц"]),
+		"Книга у [Северин]{Северином}.",
+	);
+	assert.equal(
+		processGeneratedTextMentions(
+			"З [Кайдел Кіборг|Кайделом] та [Шакал|Шакал].",
+			["Кайдел Кіборг", "Шакал"],
+		),
+		"З [Кайдел Кіборг]{Кайделом} та [Шакал].",
+	);
+
+	const sessionGenerated = {
+		operations: [{
+			op: "update",
+			entity: "session",
+			id: "sess-1",
+			patch: {
+				result_text: "Герої зустріли Брік біля [Каплиці] та [Северин{Северином}].",
+			},
+		}],
+	};
+	applyMentionsToGeneratedContent(sessionGenerated, ["Брік", "Каплиця", "Северин"]);
+	assert.equal(
+		sessionGenerated.operations[0].patch.result_text,
+		"Герої зустріли [Брік] біля [Каплиця]{Каплиці} та [Северин]{Северином}.",
+	);
+
+	const dndPrompt = buildChatSystemInstruction({
+		useTools: true,
+		responseLanguage: "uk",
+		workspaceViewType: "campaign",
+	});
+	assert.match(dndPrompt, /\[Тібері\]\{Тібері\}/);
+	assert.match(dndPrompt, /\[Северин\{Северином\}\]/);
+	assert.match(dndPrompt, /\[Северин\]\{Северином\}/);
+
+	const genInstruction = buildSystemInstruction({
+		useKey: "session",
+		responseLanguage: { label: "Українська" },
+		usesStructuredJsonContract: true,
+		effectiveParseAIResponse: true,
+	});
+	assert.match(genInstruction, /never \[Бастіона\] or \[Бастіона\]\{Бастіона\}/i);
+	assert.match(genInstruction, /never \[Бастіон\{Бастіона\}\]/i);
+	assert.match(genInstruction, /never \[Бастіон\|Бастіона\]/i);
+
+	const { keeperChat } = await import("../server/modules/gameSystems/systems/coc7/chatInstructions.ts");
+	const cocPrompt = keeperChat({
+		useTools: true,
+		responseLanguage: "uk",
+		responseTone: "narrative",
+		workspaceViewType: "campaign",
+	});
+	assert.match(cocPrompt, /\[Exact Name\]\{Visible inflected form\}/);
+	assert.match(cocPrompt, /never \[Name\{Label\}\]/i);
+	assert.match(cocPrompt, /never \[Name\|Label\]/i);
+});
+
 await run("AI route fills ids for current selected targets", () => {
 	const { fillCurrentTargetIds } = aiRouter.__test;
 	const dateOperation = new Date(0);
