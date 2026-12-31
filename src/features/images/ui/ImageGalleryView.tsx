@@ -60,6 +60,7 @@ function ImageGallerySidebar({
 	const {
 		campaigns,
 		categories,
+		contentScope,
 		dragSource,
 		dragOverTarget,
 		handleDrop,
@@ -67,6 +68,7 @@ function ImageGallerySidebar({
 		setDragOverTarget,
 		setSelectedSource,
 	} = galleryController;
+	const isAllSourcesHighlighted = contentScope === "all";
 	const dropCategory = categories.find((category) => category.id === dragSource?.category);
 	const dropHint = dragSource ? lang.t("Drop in {category}", { category: dropCategory ? lang.t(dropCategory.label) : dragSource.category }) : "";
 	const sidebarRef = useRef<HTMLElement>(null);
@@ -98,7 +100,7 @@ function ImageGallerySidebar({
 				type="button"
 				aria-pressed={selectedSource === "general"}
 				className={classNames("ImageGallery__sourceButton", {
-					is_active: selectedSource === "general",
+					is_active: isAllSourcesHighlighted || selectedSource === "general",
 					is_drag_over: dragOverTarget?.type === "source" && dragOverTarget.id === "general",
 				})}
 				onClick={() => {
@@ -136,7 +138,7 @@ function ImageGallerySidebar({
 					type="button"
 					aria-pressed={selectedSource === campaign.slug}
 					className={classNames("ImageGallery__sourceButton", {
-						is_active: selectedSource === campaign.slug,
+						is_active: isAllSourcesHighlighted || selectedSource === campaign.slug,
 						is_drag_over: dragOverTarget?.type === "source" && dragOverTarget.id === campaign.slug,
 					})}
 					onClick={() => {
@@ -176,6 +178,7 @@ function ImageGalleryTabs({ controller }: { controller: ImageGalleryUiController
 	const { galleryController, resetContentScope } = controller;
 	const {
 		categories,
+		contentScope,
 		dragSource,
 		dragOverTarget,
 		handleDrop,
@@ -185,10 +188,12 @@ function ImageGalleryTabs({ controller }: { controller: ImageGalleryUiController
 		setSelectedCat,
 		setSelectedSub,
 	} = galleryController;
+	const isAllCategoriesHighlighted =
+		contentScope === "source" || contentScope === "all";
 	return (
 		<header className="ImageGallery__tabs">
 			<button type="button" aria-pressed={selectedCat.id === ALL_GALLERY_CATEGORY.id}
-				className={classNames("ImageGallery__tabButton", { is_active: selectedCat.id === ALL_GALLERY_CATEGORY.id })}
+				className={classNames("ImageGallery__tabButton", { is_active: isAllCategoriesHighlighted || selectedCat.id === ALL_GALLERY_CATEGORY.id })}
 				onClick={() => { resetContentScope(); setSelectedCat(ALL_GALLERY_CATEGORY); setSelectedSub(""); }}
 				onDragOver={(event) => event.stopPropagation()}
 				onDrop={(event) => { event.preventDefault(); event.stopPropagation(); }}>
@@ -200,7 +205,7 @@ function ImageGalleryTabs({ controller }: { controller: ImageGalleryUiController
 					type="button"
 					aria-pressed={selectedCat.id === category.id}
 					className={classNames("ImageGallery__tabButton", {
-						is_active: selectedCat.id === category.id,
+						is_active: isAllCategoriesHighlighted || selectedCat.id === category.id,
 						is_drag_over: dragOverTarget?.type === "cat" && dragOverTarget.id === category.id,
 					})}
 					onClick={() => {
