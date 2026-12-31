@@ -551,6 +551,10 @@
 	cursor: default;
 }
 
+.ImageGallery__item.is_protected .ImageGallery__image_wrap.is_clickable {
+	cursor: pointer;
+}
+
 .ImageGallery__image_wrap {
 	aspect-ratio: 1;
 	border-radius: var(--radius-md);

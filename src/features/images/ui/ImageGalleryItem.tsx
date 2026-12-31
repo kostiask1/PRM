@@ -79,6 +79,7 @@ function ImageGalleryFolderItem({
 		handleItemClick,
 		handleRenameSub,
 		isOfficialSub,
+		isProtectedSystemSub,
 		isReadonlyPath,
 		isReadonlySub,
 		selectedCat,
@@ -101,6 +102,11 @@ function ImageGalleryFolderItem({
 		sub,
 	});
 	const folderLabel = formatFolderLabel(sub, presentation.isBestiaryFolder);
+	const openFolder = () => {
+		resetContentScope();
+		setSelectedSub(presentation.subcategory);
+	};
+	const openOnImageWrapClick = isProtectedSystemSub(sub);
 	const dragOverPlan = getGalleryFolderDragOverPlan({
 		currentTargetId: dragOverTarget?.id,
 		isReadonly: presentation.isReadonly,
@@ -128,15 +134,11 @@ function ImageGalleryFolderItem({
 					handleItemClick(sub, "sub", itemIndex, clickEvent),
 				)
 			}
-			onDoubleClick={() => {
-				resetContentScope();
-				setSelectedSub(presentation.subcategory);
-			}}
+			onDoubleClick={openFolder}
 			onKeyDown={(event) => {
 				if (event.target !== event.currentTarget || event.key !== "Enter") return;
 				event.preventDefault();
-				resetContentScope();
-				setSelectedSub(presentation.subcategory);
+				openFolder();
 			}}
 			draggable={presentation.canInteract}
 			onDragStart={(event) => handleDragStart(event, sub, "sub")}
@@ -164,6 +166,7 @@ function ImageGalleryFolderItem({
 			<ImageGalleryFolderVisual
 				presentation={presentation}
 				folderLabel={folderLabel}
+				onOpenFolder={openOnImageWrapClick ? openFolder : undefined}
 				sub={sub}
 				toggleSelect={toggleSelect}
 			/>
@@ -181,11 +184,13 @@ function ImageGalleryFolderItem({
 function ImageGalleryFolderVisual({
 	presentation,
 	folderLabel,
+	onOpenFolder,
 	sub,
 	toggleSelect,
 }: {
 	presentation: GalleryFolderPresentation;
 	folderLabel: string;
+	onOpenFolder?: () => void;
 	sub: string;
 	toggleSelect: ImageGalleryController["toggleSelect"];
 }) {
@@ -194,7 +199,19 @@ function ImageGalleryFolderVisual({
 		presentation.isBestiaryFolder,
 	);
 	return (
-		<div className="ImageGallery__image_wrap">
+		<div
+			className={classNames("ImageGallery__image_wrap", {
+				is_clickable: Boolean(onOpenFolder),
+			})}
+			onClick={
+				onOpenFolder
+					? (event) => {
+							event.stopPropagation();
+							onOpenFolder();
+						}
+					: undefined
+			}
+		>
 			{sourceCodeBadge ? (
 				<span className="ImageGallery__folder_icon_wrap" aria-hidden="true">
 					<Icon name="folder" size={48} strokeWidth={1.35} />
