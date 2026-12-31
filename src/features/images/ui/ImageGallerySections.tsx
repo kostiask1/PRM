@@ -3,7 +3,6 @@ import {
 	Fragment,
 	useId,
 	useRef,
-	useState,
 	type CSSProperties,
 	type Dispatch,
 	type DragEvent,
@@ -11,7 +10,7 @@ import {
 	type RefObject,
 	type SetStateAction,
 } from "react";
-import { Button, Icon, Modal, Tooltip, usePointerDownOutsideDismissal } from "../../../shared/ui/index.js";
+import { Button, Icon, Modal, Tooltip } from "../../../shared/ui/index.js";
 import { classNames, formatBytes, lang } from "../../../shared/lib/index.js";
 import type { ImageLocation } from "../api/imageApi.ts";
 import { imageApi as api } from "../api/imageApi.ts";
@@ -22,9 +21,9 @@ import {
 	GALLERY_ITEM_SIZE_STEP,
 	getGalleryStatsAndActionsPresentation,
 	getGallerySearchPresentation,
+	getGallerySearchScopeCycle,
 	type GalleryHistoryDirection,
 	type GallerySearchPresentation,
-	type GallerySearchScopeControl,
 	type GalleryStatsAndActionsPresentation,
 } from "../model/imageGalleryPresentation.ts";
 import type { GalleryImage } from "../model/contracts.ts";
@@ -84,6 +83,7 @@ export function ImageGalleryNavigation({
 	resetContentScope: () => void;
 }) {
 	const {
+		contentScope,
 		dragSource,
 		dragOverTarget,
 		handleCreateSub,
@@ -102,6 +102,7 @@ export function ImageGalleryNavigation({
 		setSelectedSub,
 	} = controller;
 	const pathParts = selectedSub.split("/").filter(Boolean);
+	const isBreadcrumbsMuted = contentScope !== "local";
 	return (
 		<>
 			<div className="ImageGallery__nav">
@@ -126,9 +127,13 @@ export function ImageGalleryNavigation({
 					className="ImageGallery__nav_btn"
 				/>
 			</div>
-			{!isAllCategory && <div className="ImageGallery__breadcrumbs">
+			{!isAllCategory && <div
+				aria-disabled={isBreadcrumbsMuted || undefined}
+				className={classNames("ImageGallery__breadcrumbs", { is_muted: isBreadcrumbsMuted })}
+			>
 				<button
 					type="button"
+					disabled={isBreadcrumbsMuted}
 					aria-label={lang.t("Root folder")}
 					className={classNames("ImageGallery__breadcrumbItem", {
 						is_active: selectedSub === "",
@@ -169,6 +174,7 @@ export function ImageGalleryNavigation({
 							<Icon name="chevron" size={10} className="ImageGallery__breadcrumbSeparator" />
 							<Tooltip content={breadcrumbLabel} disabled={!isBestiaryBreadcrumb}>
 								<button
+									disabled={isBreadcrumbsMuted}
 									className={classNames("ImageGallery__breadcrumbItem", {
 										is_active: index === pathParts.length - 1,
 										is_drag_over:
@@ -231,6 +237,7 @@ export function ImageGalleryNavigation({
 								variant="ghost"
 								size={Button.SIZES.SMALL}
 								icon="plus"
+								disabled={isBreadcrumbsMuted}
 								aria-label={lang.t("Create subfolder")}
 								onClick={() => setIsCreatingSub(true)}
 								title={lang.t("Create subfolder")}
@@ -277,27 +284,6 @@ function ImageGallerySearchInput({
 	);
 }
 
-function ImageGalleryScopeButton({
-	control,
-	setContentScope,
-}: {
-	control: GallerySearchScopeControl;
-	setContentScope: (scope: GallerySearchScopeControl["nextScope"]) => void;
-}) {
-	return (
-		<Button
-			className="ImageGallery__scopeBtn"
-			variant={control.isActive ? "primary" : "ghost"}
-			size={Button.SIZES.SMALL}
-			onClick={() => setContentScope(control.scope)}
-			aria-pressed={control.isActive}
-			title={lang.t(control.titleKey)}
-		>
-			{lang.t(control.scope === "source" ? "Current library" : control.scope === "all" ? "Entire gallery" : "Database tokens")}
-		</Button>
-	);
-}
-
 export function ImageGallerySearch({
 	canShowDatabaseTokens,
 	controller,
@@ -305,10 +291,6 @@ export function ImageGallerySearch({
 	canShowDatabaseTokens: boolean;
 	controller: ImageGalleryController;
 }) {
-	const [isAdvancedOpen, setIsAdvancedOpen] = useState(false);
-	const searchAreaRef = useRef<HTMLDivElement>(null);
-	usePointerDownOutsideDismissal({ containerRef: searchAreaRef, isOpen: isAdvancedOpen, setIsOpen: setIsAdvancedOpen });
-	const searchScopesId = useId();
 	const {
 		contentScope,
 		isAllCategory,
@@ -323,20 +305,14 @@ export function ImageGallerySearch({
 		searchQuery,
 		selectedSource,
 	});
-	const scopeDescription = contentScope === "all"
-		? "Search by name across all libraries, groups, and subfolders."
-		: contentScope === "source"
-			? "Search by name across this library, its groups, and subfolders."
-			: contentScope === "databaseTokens"
-				? "Search official database tokens by name."
-				: "Search by name in this folder and its subfolders.";
+	const scopeCycle = getGallerySearchScopeCycle({
+		canShowDatabaseTokens,
+		contentScope,
+		isAllCategory,
+	});
+	const scopeLabel = `${lang.t("Search scope")}: ${lang.t(scopeCycle.current.labelKey)}`;
 	return (
-		<div ref={searchAreaRef} className="ImageGallery__searchArea" onKeyDown={(event) => {
-			if (event.key !== "Escape" || !isAdvancedOpen) return;
-			event.stopPropagation();
-			setIsAdvancedOpen(false);
-			searchAreaRef.current?.querySelector<HTMLButtonElement>("[aria-expanded]")?.focus();
-		}}>
+		<div className="ImageGallery__searchArea">
 			<div className="ImageGallery__searchRow">
 				<div className="ImageGallery__search">
 					<ImageGallerySearchInput
@@ -345,28 +321,33 @@ export function ImageGallerySearch({
 						setSearchQuery={setSearchQuery}
 					/>
 				</div>
-				<Button variant={isAdvancedOpen ? "primary" : "ghost"} size={Button.SIZES.SMALL} icon="search-detailed" onClick={() => setIsAdvancedOpen((open) => !open)} aria-expanded={isAdvancedOpen} aria-controls={isAdvancedOpen ? searchScopesId : undefined}>
-					{lang.t("Advanced search")}
-					{!isAdvancedOpen && contentScope !== "local" && !(isAllCategory && contentScope === "source") && ` · ${lang.t(contentScope === "source" ? "Current library" : contentScope === "all" ? "Entire gallery" : "Database tokens")}`}
-				</Button>
+				<Tooltip
+					delay={220}
+					content={
+						<div className="ImageGallery__scopeTooltip">
+							<div className="Tooltip__title">{scopeLabel}</div>
+							<div className="Tooltip__text">
+								{lang.t(scopeCycle.current.descriptionKey)}
+							</div>
+							<div className="ImageGallery__scopeTooltipHint">
+								{lang.t("Click to switch to: {scope}", {
+									scope: lang.t(scopeCycle.next.labelKey),
+								})}
+							</div>
+						</div>
+					}
+				>
+					<Button
+						className="ImageGallery__scopeCycleBtn"
+						variant={scopeCycle.isExpandedScope ? "primary" : "ghost"}
+						size={Button.SIZES.SMALL}
+						icon={scopeCycle.current.icon}
+						iconSize={16}
+						onClick={() => setContentScope(scopeCycle.next.scope)}
+						aria-label={scopeLabel}
+					/>
+				</Tooltip>
 			</div>
-			{isAdvancedOpen && (
-				<div id={searchScopesId} className="ImageGallery__searchScopes" role="group" aria-label={lang.t("Search scope")}>
-					<div className="ImageGallery__searchScopesHeader">
-						<span className="ImageGallery__searchScopesLabel">{lang.t("Search scope")}</span>
-						<Button variant="ghost" size={Button.SIZES.SMALL} onClick={() => { setSearchQuery(""); setContentScope("local"); }} disabled={!searchQuery && contentScope === (isAllCategory ? "source" : "local")}>{lang.t("Reset")}</Button>
-					</div>
-					<div className="ImageGallery__scopeButtons">
-						{!isAllCategory && <Button className="ImageGallery__scopeBtn" variant={contentScope === "local" ? "primary" : "ghost"} size={Button.SIZES.SMALL} onClick={() => setContentScope("local")} aria-pressed={contentScope === "local"}>
-							{lang.t("This folder")}
-						</Button>}
-						{presentation.scopeControls.map((control) => (
-							<ImageGalleryScopeButton key={control.scope} control={control} setContentScope={setContentScope} />
-						))}
-					</div>
-					<p className="ImageGallery__scopeDescription">{lang.t(scopeDescription)}</p>
-				</div>
-			)}
 		</div>
 	);
 }

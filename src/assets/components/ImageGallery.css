@@ -170,33 +170,35 @@
 	gap: var(--space-2);
 }
 
-.ImageGallery__searchScopes {
-	position: absolute;
-	top: calc(100% + var(--space-2));
-	right: 0;
-	z-index: 3;
-	width: min(440px, 100%);
-	display: grid;
-	gap: var(--space-2);
-	padding: var(--space-3);
-	border: 1px solid var(--border);
+.ImageGallery__scopeCycleBtn {
+	width: var(--control-h);
+	height: var(--control-h);
+	min-width: var(--control-h);
+	min-height: var(--control-h);
+	padding: 0;
+	flex: 0 0 auto;
 	border-radius: var(--radius-sm);
-	background: var(--panel);
-	box-shadow: var(--shadow);
 }
 
-.ImageGallery__searchScopesLabel {
-	font-size: 0.8rem;
-	font-weight: 600;
+.ImageGallery__scopeCycleBtn.Button__ghost {
+	border-color: var(--border);
+	background: var(--panel-2);
+	color: var(--muted);
 }
 
-.ImageGallery__searchScopesHeader { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-.ImageGallery__scopeDescription { margin: 0; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
+.ImageGallery__scopeCycleBtn.Button__ghost:hover {
+	border-color: var(--accent);
+	color: var(--text);
+}
 
-.ImageGallery__scopeButtons {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--space-2);
+.ImageGallery__scopeTooltip {
+	max-width: 260px;
+}
+
+.ImageGallery__scopeTooltipHint {
+	margin-top: var(--space-1-5);
+	font-size: 0.78rem;
+	color: var(--muted);
 }
 
 .ImageGallery__sourceButton.is_drag_over {
@@ -307,6 +309,13 @@
 	overflow-x: auto;
 	padding: var(--space-1) 0;
 	min-width: 0;
+	transition: opacity var(--anim-duration-fast) var(--anim-ease-standard);
+}
+
+.ImageGallery__breadcrumbs.is_muted {
+	opacity: 0.45;
+	pointer-events: none;
+	user-select: none;
 }
 
 .ImageGallery__storage_stats {
@@ -1070,15 +1079,7 @@
 	}
 
 	.ImageGallery__searchRow {
-		flex-wrap: wrap;
-	}
-
-	.ImageGallery__searchScopes {
-		position: static;
-		width: 100%;
-		max-height: min(50dvh, 320px);
-		overflow-y: auto;
-		box-shadow: none;
+		flex-wrap: nowrap;
 	}
 
 	.ImageGallery__search {

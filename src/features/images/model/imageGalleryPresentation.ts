@@ -72,7 +72,7 @@ export interface BestiaryFolderSourceCodeBadge {
 
 type GallerySearchScope = Exclude<ImageGalleryContentScope, "local">;
 
-export interface GallerySearchScopeControl {
+interface GallerySearchScopeControl {
 	icon: "book" | "layers" | "map";
 	isActive: boolean;
 	nextScope: ImageGalleryContentScope;
@@ -82,6 +82,28 @@ export interface GallerySearchScopeControl {
 		| "Show all database tokens"
 		| "Show all gallery content"
 		| "Show all general content";
+}
+
+export interface GallerySearchScopeCycleItem {
+	descriptionKey:
+		| "Search by name across all libraries, groups, and subfolders."
+		| "Search by name across this library, its groups, and subfolders."
+		| "Search by name in this folder and its subfolders."
+		| "Search official database tokens by name.";
+	icon: "scope-folder" | "scope-gallery" | "scope-library" | "scope-tokens";
+	labelKey:
+		| "Current library"
+		| "Database tokens"
+		| "Entire gallery"
+		| "This folder";
+	scope: ImageGalleryContentScope;
+}
+
+export interface GallerySearchScopeCycle {
+	current: GallerySearchScopeCycleItem;
+	isExpandedScope: boolean;
+	items: GallerySearchScopeCycleItem[];
+	next: GallerySearchScopeCycleItem;
 }
 
 export interface GallerySearchPresentation {
@@ -242,6 +264,60 @@ function getGallerySearchScopeControls({
 		}),
 	);
 	return controls;
+}
+
+export function getGallerySearchScopeCycle({
+	canShowDatabaseTokens,
+	contentScope,
+	isAllCategory,
+}: {
+	canShowDatabaseTokens: boolean;
+	contentScope: ImageGalleryContentScope;
+	isAllCategory: boolean;
+}): GallerySearchScopeCycle {
+	const items: GallerySearchScopeCycleItem[] = [];
+	if (!isAllCategory) {
+		items.push({
+			scope: "local",
+			icon: "scope-folder",
+			labelKey: "This folder",
+			descriptionKey: "Search by name in this folder and its subfolders.",
+		});
+	}
+	items.push({
+		scope: "source",
+		icon: "scope-library",
+		labelKey: "Current library",
+		descriptionKey:
+			"Search by name across this library, its groups, and subfolders.",
+	});
+	if (canShowDatabaseTokens) {
+		items.push({
+			scope: "databaseTokens",
+			icon: "scope-tokens",
+			labelKey: "Database tokens",
+			descriptionKey: "Search official database tokens by name.",
+		});
+	}
+	items.push({
+		scope: "all",
+		icon: "scope-gallery",
+		labelKey: "Entire gallery",
+		descriptionKey:
+			"Search by name across all libraries, groups, and subfolders.",
+	});
+
+	const matchedIndex = items.findIndex((item) => item.scope === contentScope);
+	const currentIndex = matchedIndex === -1 ? 0 : matchedIndex;
+	const current = items[currentIndex];
+	const next = items[(currentIndex + 1) % items.length];
+
+	return {
+		current,
+		isExpandedScope: currentIndex > 0,
+		items,
+		next,
+	};
 }
 
 export function getGallerySearchPresentation({

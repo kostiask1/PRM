@@ -928,6 +928,7 @@
 	"Current library": "Поточна бібліотека",
 	"Entire gallery": "Уся галерея",
 	"Database tokens": "Токени бази",
+	"Click to switch to: {scope}": "Натисніть, щоб перемкнути на: {scope}",
 	"Contains search matches": "Є результати пошуку",
 	"Save": "Зберегти",
 	"Save prompts": "Зберегти промпти",

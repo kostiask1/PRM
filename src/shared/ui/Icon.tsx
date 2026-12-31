@@ -349,6 +349,35 @@ const icons = {
 			<line x1="8.5" y1="10.5" x2="12.5" y2="10.5" />
 		</>
 	),
+	"scope-folder": (
+		<>
+			<path d="M2 19a2 2 0 0 0 2 2h14.5a2 2 0 0 0 1.94-1.51l1.4-5.5A1.5 1.5 0 0 0 20.38 12H7.5a2 2 0 0 0-1.94 1.51L4 19" />
+			<path d="M2 19V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v4" />
+		</>
+	),
+	"scope-library": (
+		<>
+			<path d="M4 4v16" />
+			<path d="M8 8v12" />
+			<path d="M12 6v14" />
+			<path d="m16 6 4 14" />
+		</>
+	),
+	"scope-tokens": (
+		<>
+			<circle cx="12" cy="12" r="9" />
+			<circle cx="12" cy="12" r="5.5" strokeDasharray="2.5 2" />
+			<path d="M12 9.5 14.2 12 12 14.5 9.8 12Z" />
+		</>
+	),
+	"scope-gallery": (
+		<>
+			<rect x="3" y="3" width="7.5" height="7.5" rx="1.5" />
+			<rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5" />
+			<rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5" />
+			<rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5" />
+		</>
+	),
 	list: (
 		<>
 			<line x1="8" y1="6" x2="21" y2="6" />
