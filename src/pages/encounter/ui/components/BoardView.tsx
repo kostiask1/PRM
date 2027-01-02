@@ -437,60 +437,86 @@ export default function BoardView({
 		}
 
 		const rulesLinkPayload = event.dataTransfer.getData("application/x-prm-rules-link");
-		if (!rulesLinkPayload) return;
-		try {
-			const parsed = JSON.parse(rulesLinkPayload) as {
-				type?: unknown;
-				name?: unknown;
-				tab?: unknown;
-			};
-			const rawType = typeof parsed?.type === "string" ? parsed.type : "";
-			const rawName = typeof parsed?.name === "string" ? parsed.name.trim() : "";
-			const rawTab = typeof parsed?.tab === "string" ? parsed.tab.trim() : undefined;
-			if (!rawName) return;
+		if (rulesLinkPayload) {
+			try {
+				const parsed = JSON.parse(rulesLinkPayload) as {
+					type?: unknown;
+					name?: unknown;
+					tab?: unknown;
+				};
+				const rawType = typeof parsed?.type === "string" ? parsed.type : "";
+				const rawName = typeof parsed?.name === "string" ? parsed.name.trim() : "";
+				const rawTab = typeof parsed?.tab === "string" ? parsed.tab.trim() : undefined;
+				if (!rawName) return;
 
-			if (panels?.resolveRuleLink) {
-				const panelItem = await panels.resolveRuleLink(
-					{ type: rawType, name: rawName, tab: rawTab },
-					new AbortController().signal,
-				);
-				if (panelItem) {
-					addAtCell(targetCell, panelItem.kind, panelItem.name, panelItem.data);
-					return;
+				if (panels?.resolveRuleLink) {
+					const panelItem = await panels.resolveRuleLink(
+						{ type: rawType, name: rawName, tab: rawTab },
+						new AbortController().signal,
+					);
+					if (panelItem) {
+						addAtCell(targetCell, panelItem.kind, panelItem.name, panelItem.data);
+						return;
+					}
+					if (rawType !== "creature" && rawType !== "bestiary") {
+						warn(lang.t("Could not find item: {name}", { name: rawName }));
+						return;
+					}
 				}
-				if (rawType !== "creature" && rawType !== "bestiary") {
+
+				const config: Record<
+					string,
+					{ kind: string; load: (value: string) => Promise<unknown> }
+				> = {
+					spell: { kind: "spells", load: getSpellByName },
+					creature: { kind: "bestiary", load: getCreatureByName },
+					bestiary: { kind: "bestiary", load: getCreatureByName },
+					condition: { kind: "conditions", load: getConditionByName },
+					status: { kind: "conditions", load: getConditionByName },
+					disease: { kind: "diseases", load: getDiseaseByName },
+					skill: { kind: "skills", load: getSkillByName },
+					sense: { kind: "senses", load: getSenseByName },
+					variantrule: { kind: "variantrules", load: getVariantRuleByName },
+				};
+				const entry = config[rawType];
+				if (!entry) return;
+				const resolved = await entry.load(rawName);
+				if (!resolved || typeof resolved !== "object") {
 					warn(lang.t("Could not find item: {name}", { name: rawName }));
 					return;
 				}
+				const record = resolved as Record<string, unknown>;
+				const resolvedName =
+					typeof record.name === "string" && record.name.trim() ? record.name : rawName;
+				addAtCell(targetCell, entry.kind, resolvedName, record);
+			} catch {
+				warn(lang.t("Could not add item to panel."));
 			}
+			return;
+		}
 
-			const config: Record<
-				string,
-				{ kind: string; load: (value: string) => Promise<unknown> }
-			> = {
-				spell: { kind: "spells", load: getSpellByName },
-				creature: { kind: "bestiary", load: getCreatureByName },
-				bestiary: { kind: "bestiary", load: getCreatureByName },
-				condition: { kind: "conditions", load: getConditionByName },
-				status: { kind: "conditions", load: getConditionByName },
-				disease: { kind: "diseases", load: getDiseaseByName },
-				skill: { kind: "skills", load: getSkillByName },
-				sense: { kind: "senses", load: getSenseByName },
-				variantrule: { kind: "variantrules", load: getVariantRuleByName },
-			};
-			const entry = config[rawType];
-			if (!entry) return;
-			const resolved = await entry.load(rawName);
-			if (!resolved || typeof resolved !== "object") {
-				warn(lang.t("Could not find item: {name}", { name: rawName }));
-				return;
+		const uriList = event.dataTransfer.getData("text/uri-list");
+		const uriCandidate = uriList
+			.split(/\r?\n/)
+			.map((line) => line.trim())
+			.find((line) => line.length > 0 && !line.startsWith("#"));
+		const plainText = event.dataTransfer.getData("text/plain").trim();
+		const normalizedUrl = normalizeWebEmbedUrl(uriCandidate || plainText);
+		if (normalizedUrl) {
+			if (
+				!addAtCell(
+					targetCell,
+					"web",
+					getWebEmbedDisplayName(normalizedUrl),
+					{ url: normalizedUrl },
+				)
+			) {
+				warn(lang.t("Could not add item to panel."));
 			}
-			const record = resolved as Record<string, unknown>;
-			const resolvedName =
-				typeof record.name === "string" && record.name.trim() ? record.name : rawName;
-			addAtCell(targetCell, entry.kind, resolvedName, record);
-		} catch {
-			warn(lang.t("Could not add item to panel."));
+			return;
+		}
+		if (uriCandidate) {
+			warn(lang.t("Enter a valid http:// or https:// URL."));
 		}
 	}
 	const phases = (
@@ -712,7 +738,9 @@ export default function BoardView({
 												if (
 													types.includes("application/x-prm-participant") ||
 													types.includes("application/x-prm-rules-link") ||
-													types.includes("application/x-prm-image")
+													types.includes("application/x-prm-image") ||
+													types.includes("text/uri-list") ||
+													types.includes("text/plain")
 												) {
 													event.preventDefault();
 													event.dataTransfer.dropEffect = "copy";
