@@ -397,6 +397,13 @@ function testDemoCampaignPhaseAndTiles() {
 		const linkedTiles = customPhase.tileIds.map((id) => board.tiles.find((t) => t.id === id));
 		assert.ok(linkedTiles.some((t) => t?.kind === "variantrules" && t?.name === "Cover"));
 		assert.ok(linkedTiles.some((t) => t?.kind === "notes"));
+		assert.ok(
+			board.tiles.some(
+				(t) =>
+					t?.kind === "web" &&
+					t?.data?.url === "https://www.dungeonsanddragons.com/",
+			),
+		);
 	}
 }
 

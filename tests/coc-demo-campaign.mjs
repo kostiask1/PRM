@@ -109,6 +109,13 @@ test("CoC 7e demo campaign bundle is localized, linked, valid, and wired into co
 		assert.ok(normalizedBoard.tiles.some((t) => t.kind === "variantrules" && t.data?.cocTab === "sanity"));
 		assert.ok(normalizedBoard.tiles.some((t) => t.kind === "variantrules" && t.data?.cocTab === "spells"));
 		assert.ok(normalizedBoard.tiles.some((t) => t.kind === "notes"));
+		assert.ok(
+			normalizedBoard.tiles.some(
+				(t) =>
+					t.kind === "web" &&
+					t.data?.url === "https://roll20.net/compendium/coc/BookIndex#content",
+			),
+		);
 	}
 
 	const coc7UiSource = await fs.readFile("src/app/game-systems/coc7.ts", "utf8");
