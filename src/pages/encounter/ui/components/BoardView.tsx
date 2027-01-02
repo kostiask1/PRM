@@ -664,8 +664,8 @@ export default function BoardView({
 							<div
 								className="EncounterBoard__grid"
 								style={{
-									gridTemplateColumns: "repeat(" + b.cols + ",minmax(220px,1fr))",
-									gridTemplateRows: "repeat(" + b.rows + ",minmax(150px,1fr))",
+									gridTemplateColumns: "repeat(" + b.cols + ",minmax(0,1fr))",
+									gridTemplateRows: "repeat(" + b.rows + ",minmax(0,1fr))",
 								}}
 							>
 							{preview?.preview.map((t) => (
