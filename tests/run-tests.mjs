@@ -67157,14 +67157,14 @@ await run("theme model normalizes document theme values", async () => {
 	assert.equal(getThemeColorScheme(THEMES.DND_FEYWILD), "dark");
 	assert.equal(getThemeColorScheme(THEMES.COC_DOSSIER), "light");
 	assert.equal(getThemeColorScheme(THEMES.COC_INNSMOUTH), "dark");
-	assert.equal(getThemeColorScheme(THEMES.COC_CARCOSA), "dark");
+	assert.equal(getThemeColorScheme(THEMES.COC_ONYX), "dark");
 	assert.deepEqual(
 		getThemesForSystem("dnd55").map((item) => item.id),
 		[THEMES.DND_TOME, THEMES.DND_DRAGONFIRE, THEMES.DND_FEYWILD],
 	);
 	assert.deepEqual(
 		getThemesForSystem("coc7").map((item) => item.id),
-		[THEMES.COC_DOSSIER, THEMES.COC_INNSMOUTH, THEMES.COC_CARCOSA],
+		[THEMES.COC_DOSSIER, THEMES.COC_INNSMOUTH, THEMES.COC_ONYX],
 	);
 	assert.deepEqual(getThemesForSystem("unknown"), []);
 	assert.deepEqual(getThemesForSystem(null), []);
@@ -67176,7 +67176,7 @@ await run("theme model normalizes document theme values", async () => {
 		THEMES.DND_FEYWILD,
 		THEMES.COC_DOSSIER,
 		THEMES.COC_INNSMOUTH,
-		THEMES.COC_CARCOSA,
+		THEMES.COC_ONYX,
 	]) {
 		assert.equal(normalizeSettings({ theme: themeId }).theme, themeId);
 	}
@@ -67216,8 +67216,8 @@ await run("theme model normalizes document theme values", async () => {
 		applyTheme(THEMES.COC_INNSMOUTH);
 		assert.equal(attributes.get("data-theme"), "coc-innsmouth");
 		assert.equal(attributes.get("data-color-scheme"), "dark");
-		applyTheme(THEMES.COC_CARCOSA);
-		assert.equal(attributes.get("data-theme"), "coc-carcosa");
+		applyTheme(THEMES.COC_ONYX);
+		assert.equal(attributes.get("data-theme"), "coc-onyx");
 		assert.equal(attributes.get("data-color-scheme"), "dark");
 		applyTheme("dark-forest");
 		assert.equal(attributes.get("data-theme"), "light");

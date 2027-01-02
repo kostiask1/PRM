@@ -16,7 +16,7 @@ export const THEMES = Object.freeze({
 	DND_FEYWILD: "dnd-feywild",
 	COC_DOSSIER: "coc-dossier",
 	COC_INNSMOUTH: "coc-innsmouth",
-	COC_CARCOSA: "coc-carcosa",
+	COC_ONYX: "coc-onyx",
 } as const);
 
 export type Theme = (typeof THEMES)[keyof typeof THEMES];
@@ -267,17 +267,17 @@ export const THEME_DEFINITIONS: readonly ThemeDefinition[] = Object.freeze([
 		},
 	},
 	{
-		id: THEMES.COC_CARCOSA,
-		labelKey: "Yellow Sign",
+		id: THEMES.COC_ONYX,
+		labelKey: "Mythos Onyx",
 		colorScheme: "dark",
 		systemId: "coc7",
 		preview: {
-			bg: "#12110d",
-			sidebar: "#1a1812",
-			panel: "#211f17",
-			border: "#3d3828",
-			text: "#f0ece0",
-			accent: "#d4b44a",
+			bg: "#09090b",
+			sidebar: "#101014",
+			panel: "#141418",
+			border: "#2b2b33",
+			text: "#f4f4f5",
+			accent: "#52c9a0",
 		},
 	},
 ]);

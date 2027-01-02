@@ -53,7 +53,7 @@ const SUPPORTED_SETTINGS_THEMES = new Set([
 	"dnd-feywild",
 	"coc-dossier",
 	"coc-innsmouth",
-	"coc-carcosa",
+	"coc-onyx",
 ]);
 
 export function normalizeSettings(raw: Record<string, unknown> = {}): Record<string, unknown> {
