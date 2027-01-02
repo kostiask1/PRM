@@ -4,6 +4,7 @@ import {
 	initial,
 	importBoard,
 	normalizeBoardState,
+	normalizeWebEmbedUrl,
 	orderGroupInitiativeParticipants,
 	mutateTile,
 	BoardValidationError,
@@ -17,6 +18,7 @@ import {
 } from "../server/modules/backups/libraryGate.ts";
 import { buildDemoCampaignBundle } from "../src/features/campaign-create/model/demoCampaign.ts";
 import { parseArchivePayload } from "../server/modules/backups/application/backupCommands.ts";
+import { analyzeEmbedHeaders } from "../server/modules/web-embed/checkWebEmbed.ts";
 import * as delta from "../server/modules/drive/driveDelta.ts";
 
 const players = Array.from({ length: 4 }, (_, i) => ({
@@ -37,11 +39,96 @@ assert.equal(
 	mutateTile(board, { action: "add", kind: "notes", name: "Notes" }).tiles.length,
 	4,
 );
+assert.equal(normalizeWebEmbedUrl("https://example.org/"), "https://example.org/");
+assert.equal(normalizeWebEmbedUrl("excalidraw.com"), "https://excalidraw.com/");
+assert.equal(normalizeWebEmbedUrl("localhost:30000"), "http://localhost:30000/");
+for (const badUrl of [
+	"javascript:alert(1)",
+	"data:text/html,<h1>hi</h1>",
+	"file:///etc/passwd",
+	"",
+	"   ",
+	"not a url",
+	"plainword",
+]) {
+	assert.equal(normalizeWebEmbedUrl(badUrl), null);
+}
+const ids = new Map([["a", "new-a"]]);
+const boardWithWeb = mutateTile(board, {
+	action: "add",
+	kind: "web",
+	name: "Excalidraw",
+	data: { url: "https://excalidraw.com/" },
+});
+assert.equal(boardWithWeb.tiles.length, 4);
+assert.equal(importBoard(boardWithWeb, ids, "invalid").tiles[3].kind, "web");
+assert.deepEqual(
+	analyzeEmbedHeaders({
+		status: 200,
+		headers: { "X-Frame-Options": "DENY" },
+		targetUrl: "https://example.org/",
+		requestOrigin: "http://127.0.0.1:5055",
+	}),
+	{
+		embeddable: false,
+		url: "https://example.org/",
+		status: 200,
+		code: "blocked_by_headers",
+		header: "X-Frame-Options: DENY",
+	},
+);
+assert.equal(
+	analyzeEmbedHeaders({
+		status: 403,
+		headers: { "x-frame-options": "SAMEORIGIN" },
+		targetUrl: "https://example.org/room/test",
+		requestOrigin: "http://127.0.0.1:5055",
+	}).code,
+	"blocked_by_headers",
+);
+assert.equal(
+	analyzeEmbedHeaders({
+		status: 200,
+		headers: { "x-frame-options": "SAMEORIGIN" },
+		targetUrl: "http://127.0.0.1:5055/tool",
+		requestOrigin: "http://127.0.0.1:5055",
+	}).embeddable,
+	true,
+);
+assert.equal(
+	analyzeEmbedHeaders({
+		status: 200,
+		headers: { "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'" },
+		targetUrl: "https://example.org/",
+		requestOrigin: "http://127.0.0.1:5055",
+	}).code,
+	"blocked_by_headers",
+);
+assert.equal(
+	analyzeEmbedHeaders({
+		status: 200,
+		headers: {
+			"Content-Security-Policy": "frame-ancestors *",
+			"X-Frame-Options": "DENY",
+		},
+		targetUrl: "https://example.org/",
+		requestOrigin: "http://127.0.0.1:5055",
+	}).embeddable,
+	true,
+);
+assert.equal(
+	analyzeEmbedHeaders({
+		status: 200,
+		headers: {},
+		targetUrl: "https://example.com/",
+		requestOrigin: "http://127.0.0.1:5055",
+	}).embeddable,
+	true,
+);
 assert.throws(
 	() => mutateTile(board, { action: "add", kind: "notes", w: 12, h: 6 }),
 	BoardValidationError,
 );
-const ids = new Map([["a", "new-a"]]);
 assert.equal(importBoard(board, ids, "invalid").tiles[1].name, "local:new-a");
 for (const patch of [
 	{ phases: initial.phases.slice(0, 1) },
@@ -49,6 +136,8 @@ for (const patch of [
 	{ hiddenResources: { a: {} } },
 	{ resources: { a: [{ name: "Blink", left: 3, max: 2, reset: "Manual" }] } },
 	{ tiles: [{ ...initial.tiles[0], kind: "invalid" }] },
+	{ tiles: [{ ...initial.tiles[0], kind: "web" }] },
+	{ tiles: [{ ...initial.tiles[0], kind: "web", data: { url: "javascript:alert(1)" } }] },
 ])
 	assert.throws(() => importBoard({ ...board, ...patch }, ids, "invalid"), /invalid/);
 const round = activate(

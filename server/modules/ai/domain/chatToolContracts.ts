@@ -23,6 +23,7 @@ import {
 	MAX_BOARD_ROWS,
 	RESOURCE_RESETS,
 	TILE_KINDS,
+	normalizeWebEmbedUrl,
 } from "../../../../shared/encounterBoard.ts";
 
 export type ChatWorkspaceSection =
@@ -503,6 +504,7 @@ const encounterTileFieldsSchema: Record<string, ChatToolSchema> = {
 	entityScope: scopeSchema,
 	participantId: { type: "STRING", description: "Participant instanceId for restoring a closed 'live' tile." },
 	imageUrl: { type: "STRING", description: "Image URL (e.g. /api/...) for an 'image' tile." },
+	url: { type: "STRING", description: "HTTP(S) URL for a 'web' embedded page tile." },
 };
 
 const encounterTrackerFieldsSchema: Record<string, ChatToolSchema> = {
@@ -1247,6 +1249,12 @@ function validateTileObject(obj: Record<string, unknown>, path: string, action: 
 		if (kind === "image" && (typeof obj.imageUrl !== "string" || !obj.imageUrl.trim())) {
 			throw new Error(`${path}.imageUrl is required for an 'image' tile.`);
 		}
+		if (kind === "web" && !normalizeWebEmbedUrl(obj.url)) {
+			throw new Error(`${path}.url must be a valid http:// or https:// URL for a 'web' tile.`);
+		}
+	}
+	if (obj.url !== undefined && !normalizeWebEmbedUrl(obj.url)) {
+		throw new Error(`${path}.url must be a valid http:// or https:// URL.`);
 	}
 	if (obj.title !== undefined) validateNonCreatureText(obj.title, `${path}.title`);
 	if (obj.text !== undefined) {

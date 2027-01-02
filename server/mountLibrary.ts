@@ -14,6 +14,7 @@ import { createRandomTablesRouter } from "./routes/randomTables.ts";
 import { createSessionsRouter } from "./routes/sessions.ts";
 import { createSettingsRouter } from "./routes/settings.ts";
 import { createSpellsRouter } from "./routes/spells.ts";
+import { createWebEmbedRouter } from "./routes/webEmbed.ts";
 
 export function mountLibrary(app: Express, context: SystemContext) {
 	const { storage, drive, realtime, historyService, libraryGate, catalog } = context;
@@ -78,6 +79,7 @@ export function mountLibrary(app: Express, context: SystemContext) {
 	app.use("/api/random-tables", createRandomTablesRouter(context));
 	app.use("/api/encounter-templates", createEncounterTemplatesRouter(context));
 	app.use("/api/spells", createSpellsRouter(context));
+	app.use("/api/web-embed", createWebEmbedRouter());
 	if (context.assistant) app.use("/api/ai", createAiRouter(context.assistant, historyService));
 	else app.use("/api/ai", (_req, res) => { res.sendStatus(403); });
 }

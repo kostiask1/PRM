@@ -3,7 +3,7 @@ import { useEncounterRules } from "../../../../shared/ui/index.js";
 import { KeeperImage } from "./KeeperImage.tsx";
 import { Fragment } from "react";
 import { useBoardTabs, usePanelCatalog } from "./PanelCatalog.ts";
-import { EditableField } from "../../../../features/editor/ui/index.js";
+import { EditableField, Input } from "../../../../features/editor/ui/index.js";
 import {
 	createNoteCardComponent,
 	SimplifiedNotesProvider,
@@ -29,7 +29,8 @@ import {
 	CharacterCard,
 	LocationCard,
 } from "../../../../widgets/campaign-entity-card/index.js";
-import { Icon, Modal, Tooltip } from "../../../../shared/ui/index.js";
+import { Button, Icon, Modal, Tooltip } from "../../../../shared/ui/index.js";
+import { WebEmbedTile } from "./WebEmbedTile.tsx";
 import { PanelSearch } from "./PanelSearch.tsx";
 import { PanelScroll } from "./PanelScroll.tsx";
 import {
@@ -56,8 +57,10 @@ import {
 	MAX_BOARD_ROWS,
 	SYSTEM_PHASE_IDS,
 	findFreeCell,
+	getWebEmbedDisplayName,
 	isParticipantInPhase,
 	normalizeBoardState,
+	normalizeWebEmbedUrl,
 	planResizeBoardWithRemoval,
 	resizeBoard,
 	fits,
@@ -133,6 +136,11 @@ export default function BoardView({
 		loading: boolean;
 		sessionNotes: NotePickerItem[];
 		campaignNotes: NotePickerItem[];
+	} | null>(null);
+	const [webPicker, setWebPicker] = useState<{
+		url: string;
+		title: string;
+		error: string;
 	} | null>(null);
 	const [editingTileId, editTile] = useState<string>();
 	const editingTile = editingTileId ? b.tiles.find(t=>t.id===editingTileId) : undefined;
@@ -223,6 +231,7 @@ export default function BoardView({
 				ghost.classList.add("EncounterBoard__ghost");
 				ghost.setAttribute("aria-hidden", "true");
 				ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+				ghost.querySelectorAll("iframe").forEach((node) => node.remove());
 				ghost.style.width = bounds.width + "px";
 				ghost.style.height = bounds.height + "px";
 				document.body.appendChild(ghost);
@@ -282,6 +291,7 @@ export default function BoardView({
 		setCategory("");
 		setEntityPicker(undefined);
 		setNotePicker(null);
+		setWebPicker(null);
 		setGallery(false);
 	}
 	function openEntityPicker(kind: "npc" | "characters" | "locations") {
@@ -383,7 +393,9 @@ export default function BoardView({
 		extra?: Partial<Pick<Tile, "title" | "text" | "images">>,
 	) {
 		if (!cell) return;
-		addAtCell(cell, kind, name, data, extra);
+		if (!addAtCell(cell, kind, name, data, extra)) {
+			warn(lang.t("Could not add item to panel."));
+		}
 		close();
 	}
 	async function handleCellDrop(
@@ -527,6 +539,18 @@ export default function BoardView({
 			) : null;
 		if (t.kind === "image")
 			return <KeeperImage {...zoomProps} name={t.name} src={String(t.data?.url || "")}/>;
+		if (t.kind === "web")
+			return (
+				<WebEmbedTile
+					name={t.name}
+					url={String(t.data?.url || "")}
+					locked={b.locked}
+					interactionDisabled={Boolean(preview || phaseLinks.linkingPhaseId)}
+					onChange={({ name, url }) =>
+						change({ ...t, name, data: { ...t.data, url } })
+					}
+				/>
+			);
 		if (t.kind === "npc" || t.kind === "characters")
 			return (
 				<CharacterCard
@@ -863,7 +887,13 @@ export default function BoardView({
 			{cell && !gallery && (
 				<Modal
 					type="custom"
-					title={notePicker ? lang.t("Notes") : lang.t("Add panel")}
+					title={
+						notePicker
+							? lang.t("Notes")
+							: webPicker
+								? lang.t("Web page")
+								: lang.t("Add panel")
+					}
 					className={
 						category ? undefined : "EncounterBoard__editorModal EncounterBoard__panelModal KeeperPanelModal"
 					}
@@ -871,7 +901,84 @@ export default function BoardView({
 					onConfirm={() => {}}
 					onCancel={close}
 				>
-					{notePicker ? (
+					{webPicker ? (
+						<div className="EncounterBoard__form">
+							<button onClick={() => setWebPicker(null)}>← {lang.t("Back")}</button>
+							<form
+								className="EncounterBoard__editor"
+								noValidate
+								onSubmit={(e) => {
+									e.preventDefault();
+									const normalized = normalizeWebEmbedUrl(webPicker.url);
+									if (!normalized) {
+										setWebPicker({
+											...webPicker,
+											error: lang.t("Enter a valid http:// or https:// URL."),
+										});
+										return;
+									}
+									add(
+										"web",
+										webPicker.title.trim() || getWebEmbedDisplayName(normalized),
+										{ url: normalized },
+									);
+								}}
+							>
+								<label>
+									{lang.t("Page URL")}
+									<Input
+										autoFocus
+										required
+										inputMode="url"
+										placeholder="https://example.com/"
+										value={webPicker.url}
+										onChange={(e) =>
+											setWebPicker({
+												...webPicker,
+												url: e.target.value,
+												error: "",
+											})
+										}
+									/>
+								</label>
+								<label>
+									{lang.t("Panel title (optional)")}
+									<Input
+										placeholder={lang.t("Web page")}
+										value={webPicker.title}
+										onChange={(e) =>
+											setWebPicker({
+												...webPicker,
+												title: e.target.value,
+											})
+										}
+									/>
+								</label>
+								{webPicker.error && (
+									<div role="alert" className="EncounterBoard__webError">
+										{webPicker.error}
+									</div>
+								)}
+								<small>
+									{lang.t(
+										"Some websites forbid embedding in an iframe via security headers. If a site refuses to connect, you can open it in a new tab from the panel bar.",
+									)}
+								</small>
+								<div className="EncounterBoard__editorActions">
+									<Button variant="ghost" type="button" onClick={() => setWebPicker(null)}>
+										{lang.t("Cancel")}
+									</Button>
+									<Button
+										variant="primary"
+										type="submit"
+										onClick={(e) => e.currentTarget.form?.requestSubmit()}
+									>
+										{lang.t("Add panel")}
+									</Button>
+								</div>
+							</form>
+						</div>
+					) : notePicker ? (
 						<div className="EncounterBoard__form EncounterBoard__notePicker">
 							<button onClick={()=>setNotePicker(null)}>← {lang.t("Back")}</button>
 							<button
@@ -969,12 +1076,19 @@ export default function BoardView({
 						<div className="EncounterBoard__form">
 							<PanelSearch slug={controller.renderContext!.campaign.slug} add={add} />
 							<div className="EncounterBoard__groupTitle">{lang.t("Encounter")}</div>
-							<button
-								className="EncounterBoard__active"
-								onClick={() => add("tracker", "Initiative Tracker")}
-							>
-								{lang.t("Initiative Tracker")}
-							</button>
+							<div className="EncounterBoard__line">
+								<button
+									className="EncounterBoard__active"
+									onClick={() => add("tracker", "Initiative Tracker")}
+								>
+									{lang.t("Initiative Tracker")}
+								</button>
+								<button
+									onClick={() => setWebPicker({ url: "", title: "", error: "" })}
+								>
+									{lang.t("Web page")}
+								</button>
+							</div>
 							<div className="EncounterBoard__groupTitle">{lang.t("Campaign")}</div>
 							<div className="EncounterBoard__line">
 								<button onClick={() => setGallery(true)}>{lang.t("Gallery")}</button>

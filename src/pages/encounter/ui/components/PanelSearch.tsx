@@ -7,6 +7,7 @@ import { spellApi } from "../../../../entities/spell/index.js";
 import { campaignApi } from "../../../../entities/campaign/index.js";
 import { Input } from "../../../../features/editor/ui/index.js";
 import { imageApi } from "../../../../features/images/index.js";
+import { getWebEmbedDisplayName, normalizeWebEmbedUrl } from "../../model/board.ts";
 
 type Item = { kind: string; name: string; data?: Record<string, unknown> };
 export function PanelSearch({
@@ -99,7 +100,16 @@ export function PanelSearch({
 		{ kind: "tracker", name: lang.t("Initiative Tracker") },
 		{ kind: "notes", name: lang.t("Notes") },
 	];
-	const results = tools.filter((t) => t.name.toLowerCase().includes(q)).concat(rows);
+	const directUrl = /^https?:\/\//i.test(query.trim())
+		? normalizeWebEmbedUrl(query.trim())
+		: null;
+	const directItems: Item[] = directUrl
+		? [{ kind: "web", name: getWebEmbedDisplayName(directUrl), data: { url: directUrl } }]
+		: [];
+	const results = directItems.concat(
+		tools.filter((t) => t.name.toLowerCase().includes(q)),
+		rows,
+	);
 	return (
 		<>
 			<Input
@@ -122,7 +132,7 @@ export function PanelSearch({
 					if (e.key === "Enter") {
 						e.preventDefault();
 						const first = results[0];
-						if (q && first && !busy) add(first.kind, first.name, first.data);
+						if (q && first && (directUrl || !busy)) add(first.kind, first.name, first.data);
 					}
 				}}
 			/>

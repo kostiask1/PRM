@@ -56,9 +56,45 @@ export const TILE_KINDS = [
 	"characters",
 	"locations",
 	"image",
+	"web",
 ] as const;
 
 export type TileKind = (typeof TILE_KINDS)[number];
+
+export function normalizeWebEmbedUrl(raw: unknown): string | null {
+	const value = typeof raw === "string" ? raw.trim() : "";
+	if (!value || /\s/.test(value)) return null;
+	let candidate = value;
+	const isBareLocalhost = /^localhost(?::\d+)?(?:[/?#]|$)/i.test(value);
+	if (!isBareLocalhost && /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value)) {
+		if (!/^https?:/i.test(value)) return null;
+	} else {
+		const hostPart = value.split(/[/?#]/, 1)[0] ?? "";
+		const isLocalhost = /^localhost(?::\d+)?$/i.test(hostPart);
+		const isIpLiteral =
+			/^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$/.test(hostPart) ||
+			/^\[[0-9a-fA-F:]+\](?::\d+)?$/.test(hostPart);
+		if (!isLocalhost && !isIpLiteral && !hostPart.includes(".")) return null;
+		const isLoopback = isLocalhost || /^(?:127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(hostPart);
+		candidate = `${isLoopback ? "http" : "https"}://${value}`;
+	}
+	try {
+		const parsed = new URL(candidate);
+		if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+		if (!parsed.hostname) return null;
+		return parsed.href;
+	} catch {
+		return null;
+	}
+}
+
+export function getWebEmbedDisplayName(url: string): string {
+	try {
+		return new URL(url).hostname.replace(/^www\./i, "") || url;
+	} catch {
+		return url;
+	}
+}
 
 export const RESOURCE_RESETS = ["Manual", "Phase", "Round", "Recharge", "DM"] as const;
 
@@ -1298,6 +1334,7 @@ export function importBoard(board: Board, ids: Map<string, string>, error: strin
 				typeof t.id !== "string" ||
 				!t.id.trim() ||
 				!TILE_KINDS.some((kind) => kind === t.kind) ||
+				(t.kind === "web" && !normalizeWebEmbedUrl(t.data?.url)) ||
 				(t.text !== undefined && typeof t.text !== "string") ||
 				(t.images !== undefined &&
 					(!Array.isArray(t.images) || t.images.some((v) => typeof v !== "string"))) ||

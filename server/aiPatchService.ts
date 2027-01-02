@@ -17,9 +17,11 @@ import {
 	activate as activateBoardPhase,
 	BoardValidationError,
 	configureBoard,
+	getWebEmbedDisplayName,
 	mutateTile,
 	mutateTracker,
 	normalizeBoardState,
+	normalizeWebEmbedUrl,
 	species as getBoardMonsterSpecies,
 	upsertPhase,
 	type Board,
@@ -5415,9 +5417,23 @@ async function hydrateEncounterTileInput(
 		if (!url) throw invalidAiPlan("imageUrl is required for an 'image' tile.");
 		base.name = asText(raw.title) || "Image";
 		base.data = { url };
+	} else if (kind === "web") {
+		const url = normalizeWebEmbedUrl(raw.url);
+		if (!url) {
+			throw invalidAiPlan("A valid http:// or https:// url is required for a 'web' tile.");
+		}
+		base.name = asText(raw.title) || asText(raw.name) || getWebEmbedDisplayName(url);
+		base.data = { url };
 	} else if (action === "update") {
 		if (raw.title !== undefined) base.title = String(raw.title);
 		if (raw.text !== undefined) base.text = String(raw.text);
+		if (raw.url !== undefined) {
+			const url = normalizeWebEmbedUrl(raw.url);
+			if (!url) {
+				throw invalidAiPlan("A valid http:// or https:// url is required for a 'web' tile.");
+			}
+			base.data = { url };
+		}
 	}
 	return base;
 }
