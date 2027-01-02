@@ -7690,23 +7690,68 @@ await run("Dragging a tile preserves size when it fits and adapts to available s
 	assert.equal(pocketPlan.valid, true);
 	assert.deepEqual(pocketPlan.preview[0], { ...big, x: 3, y: 1, w: 1, h: 1 });
 
-	// Swapping a larger tile onto a smaller tile surrounded by others adapts to available space.
+	// Dragging a larger tile onto multiple occupied tiles swaps their full footprints.
 	const small = { id: "s", kind: "notes", name: "Small", x: 3, y: 1, w: 1, h: 1 };
+	const n1 = { id: "n1", kind: "notes", name: "N1", x: 2, y: 0, w: 2, h: 1 };
+	const n2 = { id: "n2", kind: "notes", name: "N2", x: 2, y: 1, w: 1, h: 1 };
 	const swapBoard = {
 		...initial,
 		cols: 4,
 		rows: 2,
-		tiles: [
-			big,
-			{ id: "n1", kind: "notes", name: "N1", x: 2, y: 0, w: 2, h: 1 },
-			{ id: "n2", kind: "notes", name: "N2", x: 2, y: 1, w: 1, h: 1 },
-			small,
-		],
+		tiles: [big, n1, n2, small],
 	};
 	const swapPlan = planTileChange(swapBoard, big, tileAtPointer(swapBoard, big, 3, 1, false), true);
 	assert.equal(swapPlan.valid, true);
-	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "big"), { ...big, x: 3, y: 1, w: 1, h: 1 });
-	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "s"), { ...small, x: 0, y: 0, w: 1, h: 1 });
+	assert.equal(swapPlan.preview.length, 4);
+	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "big"), { ...big, x: 2, y: 0, w: 2, h: 2 });
+	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "n1"), { ...n1, x: 0, y: 0, w: 2, h: 1 });
+	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "n2"), { ...n2, x: 0, y: 1, w: 1, h: 1 });
+	assert.deepEqual(swapPlan.tiles.find((t) => t.id === "s"), { ...small, x: 1, y: 1, w: 1, h: 1 });
+
+	// Dragging a 1x2 tile onto two stacked 1x1 tiles swaps without shrinking.
+	const stackTop = { id: "st", kind: "notes", name: "Top", x: 1, y: 0, w: 1, h: 1 };
+	const stackBottom = { id: "sb2", kind: "notes", name: "Bottom", x: 1, y: 1, w: 1, h: 1 };
+	const stackBoard = { ...initial, cols: 4, rows: 2, tiles: [tall, stackTop, stackBottom] };
+	const stackPlan = planTileChange(stackBoard, tall, tileAtPointer(stackBoard, tall, 1, 0, false), true);
+	assert.equal(stackPlan.valid, true);
+	assert.equal(stackPlan.preview.length, 3);
+	assert.deepEqual(stackPlan.tiles.find((t) => t.id === "t"), { ...tall, x: 1, y: 0, w: 1, h: 2 });
+	assert.deepEqual(stackPlan.tiles.find((t) => t.id === "st"), { ...stackTop, x: 0, y: 0, w: 1, h: 1 });
+	assert.deepEqual(stackPlan.tiles.find((t) => t.id === "sb2"), { ...stackBottom, x: 0, y: 1, w: 1, h: 1 });
+
+	// Dragging a smaller 1x1 tile onto a larger 2x2 tile falls back to adapted single-tile swap.
+	const tiny = { id: "tiny", kind: "notes", name: "Tiny", x: 2, y: 0, w: 1, h: 1 };
+	const bigTarget = { id: "bt", kind: "notes", name: "BigTarget", x: 0, y: 0, w: 2, h: 2 };
+	const smallOntoBigBoard = { ...initial, cols: 4, rows: 2, tiles: [bigTarget, tiny] };
+	const smallOntoBigPlan = planTileChange(smallOntoBigBoard, tiny, tileAtPointer(smallOntoBigBoard, tiny, 1, 1, false), true);
+	assert.equal(smallOntoBigPlan.valid, true);
+	assert.equal(smallOntoBigPlan.preview.length, 2);
+	assert.deepEqual(smallOntoBigPlan.tiles.find((t) => t.id === "tiny"), { ...tiny, x: 0, y: 0, w: 1, h: 1 });
+	assert.deepEqual(smallOntoBigPlan.tiles.find((t) => t.id === "bt"), { ...bigTarget, x: 2, y: 0, w: 2, h: 2 });
+
+	// Partial self-overlap horizontal slide: 2x2 at (3,0) dragged left onto two 1x1 tiles at (2,0) and (2,1).
+	const slideBigH = { id: "sbh", kind: "web", name: "Site", x: 3, y: 0, w: 2, h: 2 };
+	const slideLeftTop = { id: "slt", kind: "live", name: "Shaman", x: 2, y: 0, w: 1, h: 1 };
+	const slideLeftBottom = { id: "slb", kind: "notes", name: "Note", x: 2, y: 1, w: 1, h: 1 };
+	const slideHBoard = { ...initial, cols: 5, rows: 2, tiles: [slideLeftTop, slideLeftBottom, slideBigH] };
+	const slideHPlan = planTileChange(slideHBoard, slideBigH, tileAtPointer(slideHBoard, slideBigH, 2, 0, false), true);
+	assert.equal(slideHPlan.valid, true);
+	assert.equal(slideHPlan.preview.length, 3);
+	assert.deepEqual(slideHPlan.tiles.find((t) => t.id === "sbh"), { ...slideBigH, x: 2, y: 0, w: 2, h: 2 });
+	assert.deepEqual(slideHPlan.tiles.find((t) => t.id === "slt"), { ...slideLeftTop, x: 4, y: 0, w: 1, h: 1 });
+	assert.deepEqual(slideHPlan.tiles.find((t) => t.id === "slb"), { ...slideLeftBottom, x: 4, y: 1, w: 1, h: 1 });
+
+	// Partial self-overlap vertical slide: 2x2 at (0,1) dragged up onto two 1x1 tiles at (0,0) and (1,0).
+	const slideBigV = { id: "sbv", kind: "web", name: "Site", x: 0, y: 1, w: 2, h: 2 };
+	const slideTopLeft = { id: "stl", kind: "live", name: "TopLeft", x: 0, y: 0, w: 1, h: 1 };
+	const slideTopRight = { id: "str", kind: "notes", name: "TopRight", x: 1, y: 0, w: 1, h: 1 };
+	const slideVBoard = { ...initial, cols: 4, rows: 3, tiles: [slideTopLeft, slideTopRight, slideBigV] };
+	const slideVPlan = planTileChange(slideVBoard, slideBigV, tileAtPointer(slideVBoard, slideBigV, 0, 0, false), true);
+	assert.equal(slideVPlan.valid, true);
+	assert.equal(slideVPlan.preview.length, 3);
+	assert.deepEqual(slideVPlan.tiles.find((t) => t.id === "sbv"), { ...slideBigV, x: 0, y: 0, w: 2, h: 2 });
+	assert.deepEqual(slideVPlan.tiles.find((t) => t.id === "stl"), { ...slideTopLeft, x: 0, y: 2, w: 1, h: 1 });
+	assert.deepEqual(slideVPlan.tiles.find((t) => t.id === "str"), { ...slideTopRight, x: 1, y: 2, w: 1, h: 1 });
 
 	// Resize mode still rejects overlapping resizes without shrinking.
 	assert.equal(planTileChange(constrained, blockerTop, { ...blockerTop, w: 2 }, false).valid, false);

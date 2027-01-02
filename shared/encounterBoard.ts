@@ -1128,6 +1128,10 @@ function fitTileAt(
 	return best;
 }
 
+function tilesOverlap(a: Tile, b: Tile): boolean {
+	return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
 export function planTileChange(board: Board, from: Tile, next: Tile, swap: boolean) {
 	const dest = swap
 		? board.tiles.find((t) => t.id !== from.id && t.x === next.x && t.y === next.y)
@@ -1145,6 +1149,44 @@ export function planTileChange(board: Board, from: Tile, next: Tile, swap: boole
 
 	const others = board.tiles.filter((t) => t.id !== from.id && t.id !== dest?.id);
 	if (dest) {
+		const clampedX = Math.max(0, Math.min(board.cols - from.w, next.x));
+		const clampedY = Math.max(0, Math.min(board.rows - from.h, next.y));
+		const desiredFrom: Tile = { ...from, x: clampedX, y: clampedY };
+		const overlapped = board.tiles.filter(
+			(t) => t.id !== from.id && tilesOverlap(desiredFrom, t),
+		);
+		if (overlapped.length > 0) {
+			const dx = from.x - desiredFrom.x;
+			const dy = from.y - desiredFrom.y;
+			const candidates: [number, number][] = [[dx, dy]];
+			if (dx !== 0) candidates.push([Math.sign(dx) * from.w, 0]);
+			if (dy !== 0) candidates.push([0, Math.sign(dy) * from.h]);
+			if (dx !== 0 && dy !== 0) {
+				candidates.push([Math.sign(dx) * from.w, Math.sign(dy) * from.h]);
+			}
+			const overlappedIds = new Set(overlapped.map((t) => t.id));
+			const unaffected = board.tiles.filter(
+				(t) => t.id !== from.id && !overlappedIds.has(t.id),
+			);
+			if (fits(board, desiredFrom, unaffected)) {
+				const occupiedWithFrom = [...unaffected, desiredFrom];
+				for (const [shiftX, shiftY] of candidates) {
+					const shifted = overlapped.map((t) => ({ ...t, x: t.x + shiftX, y: t.y + shiftY }));
+					if (shifted.every((s) => fits(board, s, occupiedWithFrom))) {
+						const shiftedById = new Map(shifted.map((t) => [t.id, t]));
+						const tiles = board.tiles.map((t) =>
+							t.id === from.id ? desiredFrom : (shiftedById.get(t.id) ?? t),
+						);
+						return {
+							tiles,
+							valid: true,
+							preview: tiles.filter((t) => t.id === from.id || shiftedById.has(t.id)),
+						};
+					}
+				}
+			}
+		}
+
 		const placedFrom = fitTileAt(board, from, dest.x, dest.y, others);
 		const placedDest = placedFrom
 			? fitTileAt(board, dest, from.x, from.y, [...others, placedFrom])
